@@ -1,0 +1,13 @@
+node_modules/
+out/
+release/
+coverage/
+playwright-report/
+test-results/
+.cache/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+*.tsbuildinfo

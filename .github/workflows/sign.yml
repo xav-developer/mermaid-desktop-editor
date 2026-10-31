@@ -1,0 +1,77 @@
+name: Sign and notarize (optional)
+
+# Ручной workflow для подписанных релизов. Не является частью MVP-пайплайна.
+# Требуемые секреты:
+#   CSC_LINK, CSC_KEY_PASSWORD            — сертификат Developer ID Application (macOS)
+#   APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID — notarization
+#   WIN_CSC_LINK, WIN_CSC_KEY_PASSWORD    — сертификат подписи Windows (Authenticode)
+#
+# Без секретов workflow завершится ошибкой на шаге импорта сертификата —
+# это ожидаемо: MVP публикует неподписанные артефакты.
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Платформа для подписи'
+        required: true
+        default: 'mac'
+        type: choice
+        options:
+          - mac
+          - win
+          - both
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    if: inputs.platform == 'mac' || inputs.platform == 'both'
+    runs-on: macos-14
+    env:
+      CSC_LINK: ${{ secrets.CSC_LINK }}
+      CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ELECTRON_CACHE: ${{ github.workspace }}/.cache/electron
+      electron_config_cache: ${{ github.workspace }}/.cache/electron
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build signed and notarized DMG
+        run: npx electron-builder --mac --arm64 --publish never -c.mac.hardenedRuntime=true -c.mac.notarize=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-mac
+          path: release/*.dmg
+
+  win:
+    if: inputs.platform == 'win' || inputs.platform == 'both'
+    runs-on: windows-2025
+    env:
+      CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+      CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+      ELECTRON_CACHE: ${{ github.workspace }}/.cache/electron
+      electron_config_cache: ${{ github.workspace }}/.cache/electron
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build signed portable exe
+        run: npx electron-builder --win --x64 --publish never
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-win
+          path: release/*.exe

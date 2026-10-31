@@ -1,0 +1,375 @@
+import { app, ipcMain } from 'electron'
+import path from 'node:path'
+import { AppError, ERROR_MESSAGES } from '@shared/errors'
+import {
+  IPC,
+  type DiskSnapshot,
+  type DocumentSnapshot,
+  type OpenPathRequest,
+  type SaveErrorCode,
+  type SaveResult
+} from '@shared/ipc'
+import {
+  validateContent,
+  validateDocId,
+  validateOpenPath,
+  validateSaveAsRequest,
+  validateSaveRequest
+} from '@shared/validators'
+import { SUPPORTED_EXTENSIONS } from '@shared/constants'
+import type { TextFileData } from '../services/FileService'
+import type { AppContext } from './context'
+
+export function ensureExtension(filePath: string, extension: string): string {
+  const lower = filePath.toLowerCase()
+  if (SUPPORTED_EXTENSIONS.some((ext) => lower.endsWith(ext))) return filePath
+  return `${filePath}${extension}`
+}
+
+function saveErrorCode(error: AppError): SaveErrorCode {
+  switch (error.code) {
+    case 'SAVE_EACCES':
+      return 'EACCES'
+    case 'SAVE_ENOSPC':
+      return 'ENOSPC'
+    case 'SAVE_EROFS':
+      return 'EROFS'
+    case 'SAVE_ENOENT':
+      return 'ENOENT'
+    case 'SAVE_EISDIR':
+      return 'EISDIR'
+    case 'SAVE_TOO_LARGE':
+      return 'TOO_LARGE'
+    default:
+      return 'UNKNOWN'
+  }
+}
+
+async function diskSnapshot(ctx: AppContext, target: string): Promise<DiskSnapshot> {
+  const stat = await ctx.files.stat(target)
+  if (!stat.exists) {
+    return {
+      exists: false,
+      path: target,
+      content: null,
+      eol: 'lf',
+      bom: false,
+      mtimeMs: null,
+      size: null,
+      hash: null,
+      readOnly: false
+    }
+  }
+  const file = await ctx.files.tryReadTextFile(target)
+  if (!file) {
+    return {
+      exists: true,
+      path: target,
+      content: null,
+      eol: 'lf',
+      bom: false,
+      mtimeMs: stat.mtimeMs,
+      size: stat.size,
+      hash: null,
+      readOnly: true
+    }
+  }
+  return {
+    exists: true,
+    path: target,
+    content: file.content,
+    eol: file.eol,
+    bom: file.bom,
+    mtimeMs: file.mtimeMs,
+    size: file.size,
+    hash: file.hash,
+    readOnly: file.readOnly
+  }
+}
+
+function snapshotOf(ctx: AppContext, docId: string, file: TextFileData): DocumentSnapshot {
+  const record = ctx.registry.getOrThrow(docId)
+  return ctx.registry.snapshot(record, file)
+}
+
+async function openDocument(
+  ctx: AppContext,
+  requestedPath: string,
+  silent: boolean
+): Promise<DocumentSnapshot | null> {
+  const absolute = path.resolve(requestedPath)
+  try {
+    const file = await ctx.files.readTextFile(absolute)
+    const existing = ctx.registry.findByPath(file.realPath)
+    if (existing) {
+      ctx.watcher.noteFileState(existing.docId, {
+        hash: file.hash,
+        mtimeMs: file.mtimeMs,
+        size: file.size
+      })
+      return snapshotOf(ctx, existing.docId, file)
+    }
+    const record = ctx.registry.createRecord()
+    ctx.registry.updateFromFile(record.docId, file, absolute)
+    ctx.watcher.watch(record.docId, file.realPath, {
+      hash: file.hash,
+      mtimeMs: file.mtimeMs,
+      size: file.size
+    })
+    await ctx.settings.addRecentFile(absolute)
+    ctx.rebuildMenu()
+    ctx.logger.info('doc.open', { docId: record.docId.slice(0, 8), size: file.size })
+    return snapshotOf(ctx, record.docId, file)
+  } catch (error) {
+    const appError = error instanceof AppError ? error : new AppError('OPEN_READ_FAILED')
+    ctx.logger.warn('doc.open_failed', { code: appError.code })
+    if (!silent) {
+      await ctx.dialogs.showError(ctx.getWindow(), {
+        title: 'Не удалось открыть файл',
+        message: appError.message
+      })
+    }
+    return null
+  }
+}
+
+async function saveAsFlow(
+  ctx: AppContext,
+  docId: string,
+  content: string,
+  eol: 'lf' | 'crlf',
+  bom: boolean,
+  suggestedName?: string
+): Promise<SaveResult> {
+  const record = ctx.registry.getOrThrow(docId)
+  const defaultName =
+    suggestedName ??
+    (record.displayPath ? record.displayPath : path.join(app.getPath('documents'), 'diagram.mmd'))
+
+  const chosen = await ctx.dialogs.saveDocument(ctx.getWindow(), defaultName)
+  if (!chosen) return { ok: false, canceled: true }
+
+  const finalPath = ensureExtension(chosen, '.mmd')
+  const realTarget = await ctx.files.realpathOrSelf(finalPath)
+
+  const other = ctx.registry.findByPath(realTarget)
+  if (other && other.docId !== docId) {
+    return {
+      ok: false,
+      code: 'CONFLICT',
+      message: 'Этот файл уже открыт в другой вкладке. Закройте её или выберите другое имя.'
+    }
+  }
+
+  try {
+    const written = await ctx.files.writeAtomic(realTarget, content, eol, bom)
+    if (record.path && record.path !== realTarget) ctx.watcher.unwatch(docId)
+    ctx.registry.updateAfterSave(docId, {
+      path: realTarget,
+      displayPath: finalPath,
+      mtimeMs: written.mtimeMs,
+      size: written.size,
+      hash: written.hash,
+      readOnly: false
+    })
+    ctx.watcher.watch(docId, realTarget, {
+      hash: written.hash,
+      mtimeMs: written.mtimeMs,
+      size: written.size
+    })
+    await ctx.settings.addRecentFile(finalPath)
+    await ctx.recovery.drop(docId)
+    ctx.rebuildMenu()
+    ctx.logger.info('doc.save_as', { docId: docId.slice(0, 8), size: written.size })
+    return {
+      ok: true,
+      path: finalPath,
+      mtimeMs: written.mtimeMs,
+      size: written.size,
+      hash: written.hash,
+      eol,
+      bom
+    }
+  } catch (error) {
+    const appError = error instanceof AppError ? error : new AppError('SAVE_UNKNOWN')
+    return { ok: false, code: saveErrorCode(appError), message: appError.message }
+  }
+}
+
+export function registerDocHandlers(ctx: AppContext): void {
+  ipcMain.handle(IPC.docNew, (_event, raw: unknown) => {
+    const content =
+      raw && typeof raw === 'object' && 'content' in raw ? (raw as { content?: unknown }).content : ''
+    const parsed = content === undefined ? { ok: true as const, value: '' } : validateContent(content)
+    const record = ctx.registry.createRecord()
+    const snapshot: DocumentSnapshot = {
+      docId: record.docId,
+      path: null,
+      displayName: ctx.nextUntitledName(),
+      content: parsed.ok ? parsed.value : '',
+      eol: 'lf',
+      bom: false,
+      mtimeMs: null,
+      size: null,
+      hash: null,
+      readOnly: false
+    }
+    ctx.logger.info('doc.new', { docId: record.docId.slice(0, 8) })
+    return snapshot
+  })
+
+  ipcMain.handle(IPC.docOpenDialog, async () => {
+    const paths = await ctx.dialogs.openDocuments(ctx.getWindow())
+    if (!paths) return []
+    const snapshots: DocumentSnapshot[] = []
+    for (const filePath of paths) {
+      const snapshot = await openDocument(ctx, filePath, false)
+      if (snapshot) snapshots.push(snapshot)
+    }
+    return snapshots
+  })
+
+  ipcMain.handle(IPC.docOpenPath, async (_event, raw: unknown) => {
+    if (!raw || typeof raw !== 'object') return null
+    const request = raw as Partial<OpenPathRequest>
+    const validated = validateOpenPath(request.path, process.platform)
+    if (!validated.ok) {
+      await ctx.dialogs.showError(ctx.getWindow(), {
+        title: 'Не удалось открыть файл',
+        message: ERROR_MESSAGES.OPEN_UNSUPPORTED_EXT
+      })
+      return null
+    }
+    return openDocument(ctx, validated.value, request.silent === true)
+  })
+
+  ipcMain.handle(IPC.docSave, async (_event, raw: unknown): Promise<SaveResult> => {
+    const parsed = validateSaveRequest(raw)
+    if (!parsed.ok) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
+    const request = parsed.value
+    const record = ctx.registry.get(request.docId)
+    if (!record) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
+
+    if (!record.path) {
+      return saveAsFlow(ctx, request.docId, request.content, request.eol, request.bom)
+    }
+
+    if (!request.force) {
+      const stat = await ctx.files.stat(record.path)
+      if (stat.exists && request.expectedMtimeMs !== null && stat.mtimeMs !== request.expectedMtimeMs) {
+        const disk = await diskSnapshot(ctx, record.path)
+        return {
+          ok: false,
+          code: 'CONFLICT',
+          message: ERROR_MESSAGES.SAVE_CONFLICT,
+          conflict: disk
+        }
+      }
+      if (stat.exists && request.expectedHash) {
+        const hash = await ctx.files.hashFile(record.path)
+        if (hash && hash !== request.expectedHash) {
+          const disk = await diskSnapshot(ctx, record.path)
+          return {
+            ok: false,
+            code: 'CONFLICT',
+            message: ERROR_MESSAGES.SAVE_CONFLICT,
+            conflict: disk
+          }
+        }
+      }
+    }
+
+    try {
+      const written = await ctx.files.writeAtomic(record.path, request.content, request.eol, request.bom)
+      ctx.registry.updateAfterSave(request.docId, {
+        path: record.path,
+        displayPath: record.displayPath ?? record.path,
+        mtimeMs: written.mtimeMs,
+        size: written.size,
+        hash: written.hash,
+        readOnly: false
+      })
+      ctx.watcher.noteFileState(request.docId, {
+        hash: written.hash,
+        mtimeMs: written.mtimeMs,
+        size: written.size
+      })
+      await ctx.recovery.drop(request.docId)
+      ctx.logger.info('doc.save', { docId: request.docId.slice(0, 8), size: written.size })
+      return {
+        ok: true,
+        path: record.displayPath ?? record.path,
+        mtimeMs: written.mtimeMs,
+        size: written.size,
+        hash: written.hash,
+        eol: request.eol,
+        bom: request.bom
+      }
+    } catch (error) {
+      const appError = error instanceof AppError ? error : new AppError('SAVE_UNKNOWN')
+      ctx.logger.error('doc.save_failed', { code: appError.code })
+      return { ok: false, code: saveErrorCode(appError), message: appError.message }
+    }
+  })
+
+  ipcMain.handle(IPC.docSaveAs, async (_event, raw: unknown): Promise<SaveResult> => {
+    const parsed = validateSaveAsRequest(raw)
+    if (!parsed.ok) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
+    const request = parsed.value
+    if (!ctx.registry.get(request.docId)) {
+      return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
+    }
+    return saveAsFlow(ctx, request.docId, request.content, request.eol, request.bom, request.suggestedName)
+  })
+
+  ipcMain.handle(IPC.docReadDisk, async (_event, raw: unknown): Promise<DiskSnapshot | null> => {
+    const request = raw as { docId?: unknown } | undefined
+    const parsed = validateDocId(request?.docId)
+    if (!parsed.ok) return null
+    const record = ctx.registry.get(parsed.value)
+    if (!record?.path) return null
+    return diskSnapshot(ctx, record.path)
+  })
+
+  ipcMain.handle(IPC.docClose, async (_event, raw: unknown) => {
+    const request = raw as { docId?: unknown; discard?: unknown } | undefined
+    const parsed = validateDocId(request?.docId)
+    if (!parsed.ok) return
+    ctx.watcher.unwatch(parsed.value)
+    ctx.registry.remove(parsed.value)
+    if (request?.discard !== false) await ctx.recovery.drop(parsed.value)
+    ctx.logger.info('doc.close', { docId: parsed.value.slice(0, 8) })
+  })
+
+  ipcMain.handle(IPC.docSetDirty, (_event, raw: unknown) => {
+    const request = raw as { docId?: unknown; dirty?: unknown } | undefined
+    const parsed = validateDocId(request?.docId)
+    if (!parsed.ok || typeof request?.dirty !== 'boolean') return
+    ctx.registry.setDirty(parsed.value, request.dirty)
+  })
+
+  ipcMain.handle(IPC.docStat, async (_event, raw: unknown) => {
+    const request = raw as { docId?: unknown } | undefined
+    const parsed = validateDocId(request?.docId)
+    if (!parsed.ok) return { exists: false, mtimeMs: null, size: null, hash: null }
+    const record = ctx.registry.get(parsed.value)
+    if (!record?.path) return { exists: false, mtimeMs: null, size: null, hash: null }
+    const stat = await ctx.files.stat(record.path)
+    const hash = stat.exists ? await ctx.files.hashFile(record.path) : null
+    return { ...stat, hash }
+  })
+}
+
+export async function readDisk(ctx: AppContext, docId: string): Promise<DiskSnapshot | null> {
+  const record = ctx.registry.get(docId)
+  if (!record?.path) return null
+  return diskSnapshot(ctx, record.path)
+}
+
+export { openDocument, diskSnapshot }
+
+/** Утилита для тестов и сценария «открыть дисковую копию»: basename без расширения. */
+export function defaultExportName(documentName: string, extension: string): string {
+  const withoutExt = documentName.replace(/\.(mmd|mermaid)$/i, '')
+  return `${withoutExt || 'diagram'}.${extension}`
+}

@@ -1,0 +1,312 @@
+/**
+ * Контракты IPC между Main, Preload и Renderer.
+ * Единственный источник правды для имён каналов и типов payload'ов.
+ * См. спецификацию §6.
+ */
+
+export const IPC = {
+  // app
+  appGetInfo: 'app:getInfo',
+  appGetSettings: 'app:getSettings',
+  appUpdateSettings: 'app:updateSettings',
+  appGetSession: 'app:getSession',
+  appSetSession: 'app:setSession',
+  appSetDirtyCount: 'app:setDirtyCount',
+  appCloseResponse: 'app:closeResponse',
+  appShowAbout: 'app:showAbout',
+
+  // doc
+  docNew: 'doc:new',
+  docOpenDialog: 'doc:openDialog',
+  docOpenPath: 'doc:openPath',
+  docSave: 'doc:save',
+  docSaveAs: 'doc:saveAs',
+  docReadDisk: 'doc:readDisk',
+  docClose: 'doc:close',
+  docSetDirty: 'doc:setDirty',
+  docStat: 'doc:stat',
+
+  // dialogs
+  dialogConfirmUnsaved: 'dialog:confirmUnsaved',
+  dialogConflict: 'dialog:conflict',
+  dialogConfirmDiscard: 'dialog:confirmDiscard',
+  dialogError: 'dialog:error',
+
+  // recovery
+  recoveryList: 'recovery:list',
+  recoveryRead: 'recovery:read',
+  recoveryWrite: 'recovery:write',
+  recoveryClear: 'recovery:clear',
+  recoveryDrop: 'recovery:drop',
+
+  // export
+  exportSvg: 'export:svg',
+  exportPng: 'export:png'
+} as const
+
+export const EVENTS = {
+  fileChanged: 'file:changed',
+  fileMissing: 'file:missing',
+  fileAppeared: 'file:appeared',
+  fileWatchError: 'file:watchError',
+  menuCommand: 'menu:command',
+  requestClose: 'app:requestClose',
+  themeChanged: 'app:themeChanged'
+} as const
+
+export type ThemeMode = 'system' | 'light' | 'dark'
+export type ResolvedTheme = 'light' | 'dark'
+export type PngScale = 1 | 2 | 3
+export type PngBackground = 'theme' | 'white' | 'transparent'
+export type Eol = 'lf' | 'crlf'
+
+export interface Settings {
+  version: number
+  ui: {
+    theme: ThemeMode
+    splitRatio: number
+    previewZoom: number
+    showEditor: boolean
+    showPreview: boolean
+  }
+  export: {
+    pngScale: PngScale
+    pngBackground: PngBackground
+  }
+  window: {
+    x?: number
+    y?: number
+    width: number
+    height: number
+    maximized: boolean
+  }
+  session: SessionState
+  recentFiles: string[]
+  lastMermaidVersion: string
+}
+
+export type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends readonly unknown[] ? T[K] : T[K] extends object ? DeepPartial<T[K]> : T[K]
+}
+
+export interface SessionState {
+  openPaths: string[]
+  activePath: string | null
+}
+
+export interface AppInfo {
+  appVersion: string
+  platform: NodeJS.Platform
+  arch: string
+  electron: string
+  chrome: string
+  node: string
+  mermaidVersion: string
+  /** true только при E2E-прогоне (MDE_E2E=1); включает тестовые хуки. */
+  e2e: boolean
+}
+
+export interface DocumentSnapshot {
+  docId: string
+  path: string | null
+  displayName: string
+  content: string
+  eol: Eol
+  bom: boolean
+  mtimeMs: number | null
+  size: number | null
+  hash: string | null
+  readOnly: boolean
+}
+
+export interface OpenPathRequest {
+  path: string
+  /** Не показывать нативный диалог ошибки (восстановление сессии). */
+  silent?: boolean
+}
+
+export interface DiskSnapshot {
+  exists: boolean
+  path: string
+  content: string | null
+  eol: Eol
+  bom: boolean
+  mtimeMs: number | null
+  size: number | null
+  hash: string | null
+  readOnly: boolean
+}
+
+export interface SaveRequest {
+  docId: string
+  content: string
+  eol: Eol
+  bom: boolean
+  expectedHash: string | null
+  expectedMtimeMs: number | null
+  force?: boolean
+}
+
+export interface SaveAsRequest {
+  docId: string
+  content: string
+  eol: Eol
+  bom: boolean
+  suggestedName?: string
+}
+
+export type SaveErrorCode =
+  'EACCES' | 'ENOSPC' | 'EROFS' | 'ENOENT' | 'EISDIR' | 'CONFLICT' | 'TOO_LARGE' | 'UNKNOWN'
+
+export type SaveResult =
+  | {
+      ok: true
+      path: string
+      mtimeMs: number
+      size: number
+      hash: string
+      eol: Eol
+      bom: boolean
+    }
+  | { ok: false; canceled: true }
+  | { ok: false; canceled?: false; code: SaveErrorCode; message: string; conflict?: DiskSnapshot }
+
+export interface FileChangedEvent {
+  docId: string
+  content: string
+  mtimeMs: number
+  size: number
+  hash: string
+  eol: Eol
+  bom: boolean
+}
+
+export interface FileMissingEvent {
+  docId: string
+  reason: 'deleted' | 'renamed' | 'unavailable'
+}
+
+export interface FileAppearedEvent extends DiskSnapshot {
+  docId: string
+}
+
+export interface FileWatchErrorEvent {
+  docId: string
+  message: string
+}
+
+export interface RecoveryEntryMeta {
+  docId: string
+  path: string | null
+  displayName: string
+  savedAt: number
+  size: number
+}
+
+export interface RecoveryEntry extends RecoveryEntryMeta {
+  content: string
+  baseHash: string | null
+  mtimeMs: number | null
+  eol: Eol
+  bom: boolean
+  sequence: number
+}
+
+export interface RecoveryWriteRequest {
+  docId: string
+  path: string | null
+  content: string
+  baseHash: string | null
+  mtimeMs: number | null
+  eol: Eol
+  bom: boolean
+}
+
+export type ExportResult =
+  | { ok: true; path: string; size: number }
+  | { ok: false; canceled: true }
+  | { ok: false; canceled?: false; code: string; message: string }
+
+export interface ExportSvgRequest {
+  suggestedName: string
+  svg: string
+  background?: PngBackground
+}
+
+export interface ExportPngRequest {
+  suggestedName: string
+  /** Санитизированный self-contained SVG. */
+  svg: string
+  width: number
+  height: number
+  scale: PngScale
+  /** Цвет фона (#rrggbb) или null для прозрачного. */
+  background: string | null
+}
+
+export type MenuCommandId =
+  | 'file.new'
+  | 'file.open'
+  | 'file.openRecent'
+  | 'file.save'
+  | 'file.saveAs'
+  | 'file.closeTab'
+  | 'edit.undo'
+  | 'edit.redo'
+  | 'edit.cut'
+  | 'edit.copy'
+  | 'edit.paste'
+  | 'edit.selectAll'
+  | 'edit.find'
+  | 'edit.replace'
+  | 'view.zoomIn'
+  | 'view.zoomOut'
+  | 'view.zoomReset'
+  | 'view.fit'
+  | 'view.toggleTheme'
+  | 'view.toggleEditor'
+  | 'view.togglePreview'
+  | 'help.shortcuts'
+  | 'help.about'
+
+export interface MenuCommand {
+  command: MenuCommandId
+  payload?: unknown
+}
+
+export interface ConfirmUnsavedRequest {
+  fileName: string
+  hasPath: boolean
+}
+
+export type ConfirmUnsavedResult = 'save' | 'discard' | 'cancel'
+
+export interface ConflictDialogRequest {
+  fileName: string
+}
+
+export type ConflictDialogResult = 'reload' | 'keep' | 'openCopy'
+
+export interface ConfirmDiscardRequest {
+  fileName: string
+}
+
+export interface DialogErrorRequest {
+  title: string
+  message: string
+}
+
+export interface SetDirtyRequest {
+  docId: string
+  dirty: boolean
+}
+
+export interface CloseResponse {
+  action: 'close' | 'cancel'
+}
+
+export interface DocCloseRequest {
+  docId: string
+  /** true — закрыть без сохранения и удалить recovery-снимок */
+  discard?: boolean
+}

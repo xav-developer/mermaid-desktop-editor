@@ -1,0 +1,237 @@
+import path from 'node:path'
+import { app, Menu, session } from 'electron'
+import { APP_NAME, CLOSE_TIMEOUT_MS, SETTINGS_FILE, LOG_DIR, RECOVERY_DIR } from '@shared/constants'
+import { EVENTS, type FileChangedEvent } from '@shared/ipc'
+import { buildMenu } from './menu'
+import {
+  devServerUrl,
+  installGlobalGuards,
+  installSessionSecurity,
+  registerAppProtocol,
+  registerAppScheme
+} from './security'
+import { createMainWindow, type MainWindowHandle } from './window'
+import { registerIpcHandlers } from './ipc/register'
+import type { AppContext } from './ipc/context'
+import { Logger } from './services/Logger'
+import { SettingsStore } from './services/SettingsStore'
+import { FileService } from './services/FileService'
+import { DocumentRegistry } from './services/DocumentRegistry'
+import { FileWatcher } from './services/FileWatcher'
+import { RecoveryStore } from './services/RecoveryStore'
+import { DialogService } from './services/DialogService'
+
+app.setName(APP_NAME)
+
+// Тестовый/переносимый профиль (E2E) — до чтения userData.
+const userDataOverride = process.env['MDE_USER_DATA']
+if (userDataOverride) app.setPath('userData', path.resolve(userDataOverride))
+
+registerAppScheme()
+app.enableSandbox()
+
+// CI-раннеры Linux без user namespaces: только E2E, в релизе sandbox всегда включён.
+if (process.env['MDE_E2E_NO_SANDBOX'] === '1') {
+  app.commandLine.appendSwitch('no-sandbox')
+}
+
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) {
+  app.quit()
+} else {
+  void bootstrap()
+}
+
+async function bootstrap(): Promise<void> {
+  await app.whenReady()
+
+  const userData = app.getPath('userData')
+  const logger = new Logger(path.join(userData, LOG_DIR))
+  const settings = new SettingsStore(path.join(userData, SETTINGS_FILE), logger)
+  await settings.load()
+
+  const files = new FileService()
+  const registry = new DocumentRegistry()
+  const recovery = new RecoveryStore(path.join(userData, RECOVERY_DIR), logger)
+  const dialogs = new DialogService(logger)
+  const devUrl = devServerUrl()
+  const isDev = !app.isPackaged
+
+  let windowHandle: MainWindowHandle | null = null
+  let untitledSeq = 0
+  let dirtyCount = 0
+  let quitPending = false
+  let cleanedUp = false
+
+  const cleanup = async (): Promise<void> => {
+    if (cleanedUp) return
+    cleanedUp = true
+    logger.info('app.quit')
+    watcher.dispose()
+    await settings.flush().catch(() => undefined)
+    await logger.flush().catch(() => undefined)
+  }
+
+  const finishClose = (): void => {
+    const win = getWindow()
+    windowHandle?.markAllowClose()
+    if (win && !win.isDestroyed()) win.close()
+    if (quitPending) {
+      quitPending = false
+      void cleanup().finally(() => {
+        app.quit()
+      })
+    }
+  }
+
+  const cancelClose = (): void => {
+    windowHandle?.cancelClose()
+  }
+
+  const getWindow = (): Electron.BrowserWindow | null => {
+    if (windowHandle && !windowHandle.win.isDestroyed()) return windowHandle.win
+    return null
+  }
+
+  const send = (channel: string, payload?: unknown): void => {
+    const win = getWindow()
+    if (!win) return
+    win.webContents.send(channel, payload)
+  }
+
+  const watcher = new FileWatcher(files, logger, (docId, event) => {
+    const record = registry.get(docId)
+    if (!record) return
+    if (event.type === 'changed') {
+      record.hash = event.file.hash
+      record.mtimeMs = event.file.mtimeMs
+      record.size = event.file.size
+      const payload: FileChangedEvent = {
+        docId,
+        content: event.file.content,
+        mtimeMs: event.file.mtimeMs,
+        size: event.file.size,
+        hash: event.file.hash,
+        eol: event.file.eol,
+        bom: event.file.bom
+      }
+      send(EVENTS.fileChanged, payload)
+      return
+    }
+    if (event.type === 'appeared') {
+      record.hash = event.file.hash
+      record.mtimeMs = event.file.mtimeMs
+      record.size = event.file.size
+      send(EVENTS.fileAppeared, {
+        docId,
+        content: event.file.content,
+        mtimeMs: event.file.mtimeMs,
+        size: event.file.size,
+        hash: event.file.hash,
+        eol: event.file.eol,
+        bom: event.file.bom,
+        exists: true,
+        path: record.displayPath ?? '',
+        readOnly: event.file.readOnly
+      })
+      return
+    }
+    if (event.type === 'missing') {
+      send(EVENTS.fileMissing, { docId, reason: event.reason })
+      return
+    }
+    send(EVENTS.fileWatchError, { docId, message: event.message })
+  })
+
+  const ctx: AppContext = {
+    logger,
+    settings,
+    files,
+    registry,
+    watcher,
+    recovery,
+    dialogs,
+    isDev,
+    getWindow,
+    send,
+    setDirtyCount: (count) => {
+      dirtyCount = Math.max(0, count)
+      windowHandle?.setDirtyCount(count)
+    },
+    allowClose: () => windowHandle?.markAllowClose(),
+    cancelClose,
+    finishClose,
+    rebuildMenu: () => rebuild(),
+    nextUntitledName: () => {
+      untitledSeq += 1
+      return `Без имени-${untitledSeq}`
+    }
+  }
+
+  const rebuild = (): void => {
+    Menu.setApplicationMenu(
+      buildMenu({
+        getWindow,
+        getRecentFiles: () => settings.get().recentFiles,
+        isDev
+      })
+    )
+  }
+
+  registerAppProtocol(path.join(__dirname, '../renderer'), isDev)
+  installSessionSecurity(session.defaultSession, { isDev, devServerUrl: devUrl, logger })
+  installGlobalGuards({ isDev, devServerUrl: devUrl, logger })
+  registerIpcHandlers(ctx)
+
+  windowHandle = createMainWindow({ settings, logger, isDev, devServerUrl: devUrl })
+  rebuild()
+
+  await recovery.prune(7).catch(() => undefined)
+
+  app.on('second-instance', () => {
+    const win = getWindow()
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.focus()
+  })
+
+  app.on('activate', () => {
+    if (getWindow()) return
+    windowHandle = createMainWindow({ settings, logger, isDev, devServerUrl: devUrl })
+    rebuild()
+  })
+
+  app.on('before-quit', (event) => {
+    if (cleanedUp) return
+    if (!quitPending && dirtyCount > 0 && getWindow()) {
+      event.preventDefault()
+      quitPending = true
+      const requested = windowHandle?.requestClose() ?? false
+      if (!requested) {
+        quitPending = false
+        void cleanup().finally(() => app.quit())
+        return
+      }
+      const guard = setTimeout(() => {
+        if (!cleanedUp) {
+          void cleanup().finally(() => app.exit(0))
+        }
+      }, CLOSE_TIMEOUT_MS + 2_000)
+      guard.unref?.()
+      return
+    }
+    event.preventDefault()
+    void cleanup().finally(() => app.quit())
+  })
+
+  process.on('uncaughtException', (error) => {
+    logger.error('main.uncaught', { message: error.message.slice(0, 200) })
+  })
+  process.on('unhandledRejection', (reason) => {
+    logger.error('main.unhandled_rejection', { message: String(reason).slice(0, 200) })
+  })
+}
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})

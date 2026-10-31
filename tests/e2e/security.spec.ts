@@ -1,0 +1,133 @@
+import { expect, test } from '@playwright/test'
+import { promises as fs } from 'node:fs'
+import path from 'node:path'
+import { launchApp, setContent, waitForRender } from './helpers'
+
+const MALICIOUS = [
+  'flowchart TD',
+  '  A["<img src=x onerror=alert(1)>"] --> B["<script>alert(2)</script>"]',
+  '  click A "javascript:alert(3)"',
+  '  click B "https://evil.example.com"'
+].join('\n')
+
+test('недоверенный Mermaid-код не исполняет JS и не создаёт внешних ссылок', async () => {
+  const launched = await launchApp()
+  const { page } = launched
+  const dialogs: string[] = []
+  const externalRequests: string[] = []
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.message())
+    void dialog.dismiss()
+  })
+  page.on('request', (request) => {
+    if (/^https?:/i.test(request.url())) externalRequests.push(request.url())
+  })
+
+  try {
+    await setContent(page, MALICIOUS)
+    const outcome = await waitForRender(page)
+    expect(['ok', 'error']).toContain(outcome)
+
+    const dom = await page.evaluate(() => document.querySelector('.preview__canvas')?.innerHTML ?? '')
+    expect(dom).not.toMatch(/<script/i)
+    expect(dom).not.toMatch(/onerror=/i)
+    expect(dom).not.toMatch(/javascript:/i)
+    expect(dom).not.toMatch(/evil\.example\.com/i)
+    expect(dialogs).toEqual([])
+
+    expect(await page.evaluate(() => typeof (window as unknown as { require?: unknown }).require)).toBe(
+      'undefined'
+    )
+    expect(
+      await page.evaluate(() =>
+        Object.keys((window as unknown as { api: Record<string, unknown> }).api).sort()
+      )
+    ).toEqual(['app', 'dialog', 'doc', 'export', 'recovery'])
+  } finally {
+    await launched.close()
+  }
+})
+
+test('директива init не понижает securityLevel', async () => {
+  const launched = await launchApp()
+  const { page } = launched
+  const dialogs: string[] = []
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.message())
+    void dialog.dismiss()
+  })
+  try {
+    const attack = [
+      '%%{init: {"securityLevel":"loose"}}%%',
+      'flowchart TD',
+      '  A["<img src=x onerror=alert(1)>"] --> B',
+      '  click A "javascript:alert(2)"'
+    ].join('\n')
+    await setContent(page, attack)
+    const outcome = await waitForRender(page)
+    expect(['ok', 'error']).toContain(outcome)
+    const dom = await page.evaluate(() => document.querySelector('.preview__canvas')?.innerHTML ?? '')
+    expect(dom).not.toMatch(/onerror=/i)
+    expect(dom).not.toMatch(/javascript:/i)
+    expect(dom).not.toMatch(/<script/i)
+    expect(dialogs).toEqual([])
+  } finally {
+    await launched.close()
+  }
+})
+
+test('kanban ticketBaseUrl не создаёт активных внешних ссылок', async () => {
+  const launched = await launchApp()
+  const { page } = launched
+  try {
+    const kanban = [
+      '---',
+      'config:',
+      '  kanban:',
+      "    ticketBaseUrl: 'https://mermaidchart.atlassian.net/browse/#TICKET#'",
+      '---',
+      'kanban',
+      '  Todo',
+      '    task[Задача]@{ ticket: MC-1 }'
+    ].join('\n')
+    await setContent(page, kanban)
+    expect(await waitForRender(page)).toBe('ok')
+    const hrefs = await page.evaluate(() =>
+      [...document.querySelectorAll('.preview__canvas a, .preview__canvas image, .preview__canvas use')].map(
+        (element) => element.getAttribute('href') ?? element.getAttribute('xlink:href') ?? ''
+      )
+    )
+    expect(hrefs.filter((href) => /^https?:/i.test(href))).toEqual([])
+  } finally {
+    await launched.close()
+  }
+})
+
+test('все типы диаграмм рендерятся через матрицу фикстур', async () => {
+  test.setTimeout(180_000)
+  const launched = await launchApp()
+  const { page } = launched
+  const failures: string[] = []
+  try {
+    const dir = path.resolve(process.cwd(), 'tests/fixtures/diagrams')
+    const files = (await fs.readdir(dir)).sort()
+    for (const file of files) {
+      const code = await fs.readFile(path.join(dir, file), 'utf8')
+      await setContent(page, code)
+      const outcome = await waitForRender(page)
+      if (outcome !== 'ok') {
+        const state = await page.evaluate(() =>
+          (
+            window as unknown as {
+              __MDE_TEST__: { getState: () => { tabs: { render: { error: { message: string } | null } }[] } }
+            }
+          ).__MDE_TEST__.getState()
+        )
+        failures.push(`${file}: ${outcome} ${state.tabs[0]?.render.error?.message ?? ''}`)
+      }
+    }
+    expect(failures).toEqual([])
+  } finally {
+    await launched.close()
+  }
+})

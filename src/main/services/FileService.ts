@@ -1,0 +1,278 @@
+import { constants as fsConstants, promises as fs } from 'node:fs'
+import type { FileHandle } from 'node:fs/promises'
+import { createHash, randomBytes } from 'node:crypto'
+import path from 'node:path'
+import { AppError } from '@shared/errors'
+import { MAX_FILE_BYTES } from '@shared/constants'
+import type { Eol } from '@shared/ipc'
+
+export interface TextFileData {
+  realPath: string
+  content: string
+  eol: Eol
+  bom: boolean
+  hash: string
+  mtimeMs: number
+  size: number
+  readOnly: boolean
+}
+
+export interface WriteResult {
+  path: string
+  mtimeMs: number
+  size: number
+  hash: string
+  eol: Eol
+  bom: boolean
+}
+
+export function sha256(data: Uint8Array): string {
+  return createHash('sha256').update(data).digest('hex')
+}
+
+/** Определение доминирующего переноса строк. */
+export function detectEol(text: string): Eol {
+  let crlf = 0
+  let lf = 0
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) === 10) {
+      if (i > 0 && text.charCodeAt(i - 1) === 13) crlf++
+      else lf++
+    }
+  }
+  return crlf > lf ? 'crlf' : 'lf'
+}
+
+/** Нормализация к LF для внутреннего представления. */
+export function normalizeToLf(text: string): string {
+  return text.replace(/\r\n/g, '\n')
+}
+
+/** Кодирование для записи на диск. */
+export function encodeContent(content: string, eol: Eol, bom: boolean): Buffer {
+  const text = eol === 'crlf' ? content.replace(/\n/g, '\r\n') : content
+  const body = Buffer.from(text, 'utf8')
+  if (!bom) return body
+  return Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), body])
+}
+
+function decodeUtf8OrThrow(buffer: Buffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+  } catch {
+    throw new AppError('OPEN_NOT_UTF8')
+  }
+}
+
+export class FileService {
+  async readTextFile(inputPath: string): Promise<TextFileData> {
+    let stat
+    try {
+      stat = await fs.stat(inputPath)
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code === 'ENOENT') throw new AppError('OPEN_NOT_FOUND')
+      throw new AppError('OPEN_READ_FAILED')
+    }
+    if (!stat.isFile()) throw new AppError('OPEN_IS_DIRECTORY')
+    if (stat.size > MAX_FILE_BYTES) throw new AppError('OPEN_TOO_LARGE')
+
+    let buffer: Buffer
+    try {
+      buffer = await fs.readFile(inputPath)
+    } catch {
+      throw new AppError('OPEN_READ_FAILED')
+    }
+
+    // UTF-16 BOM — не поддерживается, не пытаемся «угадать».
+    if (buffer.length >= 2) {
+      const b0 = buffer[0]
+      const b1 = buffer[1]
+      if ((b0 === 0xff && b1 === 0xfe) || (b0 === 0xfe && b1 === 0xff)) {
+        throw new AppError('OPEN_UTF16')
+      }
+    }
+    if (buffer.subarray(0, 8192).includes(0)) throw new AppError('OPEN_BINARY')
+
+    const bom = buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf
+    const body = bom ? buffer.subarray(3) : buffer
+    const decoded = decodeUtf8OrThrow(Buffer.from(body))
+    const eol = detectEol(decoded)
+    const content = normalizeToLf(decoded)
+
+    let realPath: string
+    try {
+      realPath = await fs.realpath(inputPath)
+    } catch {
+      realPath = inputPath
+    }
+
+    return {
+      realPath,
+      content,
+      eol,
+      bom,
+      hash: sha256(buffer),
+      mtimeMs: stat.mtimeMs,
+      size: stat.size,
+      readOnly: await isReadOnly(realPath)
+    }
+  }
+
+  /** Безопасное чтение для watcher'а: ошибки не выбрасываются наружу. */
+  async tryReadTextFile(target: string): Promise<TextFileData | null> {
+    try {
+      return await this.readTextFile(target)
+    } catch {
+      return null
+    }
+  }
+
+  /** realpath, если файл существует; иначе — realpath каталога + basename. */
+  async realpathOrSelf(target: string): Promise<string> {
+    try {
+      return await fs.realpath(target)
+    } catch {
+      try {
+        const dir = await fs.realpath(path.dirname(target))
+        return path.join(dir, path.basename(target))
+      } catch {
+        return target
+      }
+    }
+  }
+
+  async exists(target: string): Promise<boolean> {
+    try {
+      await fs.access(target)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  async stat(target: string): Promise<{ exists: boolean; mtimeMs: number | null; size: number | null }> {
+    try {
+      const stat = await fs.stat(target)
+      return { exists: true, mtimeMs: stat.mtimeMs, size: stat.size }
+    } catch {
+      return { exists: false, mtimeMs: null, size: null }
+    }
+  }
+
+  async hashFile(target: string): Promise<string | null> {
+    try {
+      const buffer = await fs.readFile(target)
+      return sha256(buffer)
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Атомарная запись: temp + fsync + rename (+ fsync каталога на POSIX).
+   * Гарантирует, что при сбое исходный файл не будет частично перезаписан.
+   */
+  async writeAtomic(realPath: string, content: string, eol: Eol, bom: boolean): Promise<WriteResult> {
+    const dir = path.dirname(realPath)
+    const base = path.basename(realPath)
+    const buffer = encodeContent(content, eol, bom)
+
+    await assertWritableIfExists(realPath)
+
+    let mode: number | undefined
+    try {
+      mode = (await fs.stat(realPath)).mode
+    } catch {
+      mode = undefined
+    }
+
+    const tmp = path.join(dir, `.${base}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`)
+    let handle: FileHandle | undefined
+    try {
+      handle = await fs.open(tmp, 'w', mode !== undefined ? mode & 0o777 : 0o666)
+      await handle.writeFile(buffer)
+      await handle.sync()
+      await handle.close()
+      handle = undefined
+      await fs.rename(tmp, realPath)
+    } catch (error) {
+      if (handle) await handle.close().catch(() => undefined)
+      await fs.rm(tmp, { force: true }).catch(() => undefined)
+      const code = (error as NodeJS.ErrnoException).code
+      if (code === 'EACCES' || code === 'EPERM') throw new AppError('SAVE_EACCES')
+      if (code === 'ENOSPC') throw new AppError('SAVE_ENOSPC')
+      if (code === 'EROFS') throw new AppError('SAVE_EROFS')
+      if (code === 'ENOENT') throw new AppError('SAVE_ENOENT')
+      if (code === 'EISDIR') throw new AppError('SAVE_EISDIR')
+      throw new AppError('SAVE_UNKNOWN')
+    }
+
+    // fsync каталога — чтобы переименование пережило сбой питания (POSIX).
+    if (process.platform !== 'win32') {
+      try {
+        const dirHandle = await fs.open(dir, 'r')
+        await dirHandle.sync()
+        await dirHandle.close()
+      } catch {
+        /* best effort */
+      }
+    }
+
+    const stat = await fs.stat(realPath)
+    return {
+      path: realPath,
+      mtimeMs: stat.mtimeMs,
+      size: stat.size,
+      hash: sha256(buffer),
+      eol,
+      bom
+    }
+  }
+
+  async writeBinaryAtomic(realPath: string, data: Uint8Array): Promise<{ path: string; size: number }> {
+    await assertWritableIfExists(realPath)
+
+    const dir = path.dirname(realPath)
+    const base = path.basename(realPath)
+    const tmp = path.join(dir, `.${base}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`)
+    try {
+      await fs.writeFile(tmp, data)
+      await fs.rename(tmp, realPath)
+    } catch (error) {
+      await fs.rm(tmp, { force: true }).catch(() => undefined)
+      const code = (error as NodeJS.ErrnoException).code
+      if (code === 'EACCES' || code === 'EPERM') throw new AppError('SAVE_EACCES')
+      if (code === 'ENOSPC') throw new AppError('SAVE_ENOSPC')
+      throw new AppError('SAVE_UNKNOWN')
+    }
+    const stat = await fs.stat(realPath)
+    return { path: realPath, size: stat.size }
+  }
+}
+
+/**
+ * Проверяет, что существующий файл доступен для записи. Атомарная замена через rename
+ * обошла бы режим «только чтение» (важно для ожиданий пользователя и спецификации §7.5).
+ */
+async function assertWritableIfExists(target: string): Promise<void> {
+  try {
+    await fs.access(target)
+  } catch {
+    return
+  }
+  try {
+    await fs.access(target, fsConstants.W_OK)
+  } catch {
+    throw new AppError('SAVE_EACCES')
+  }
+}
+
+async function isReadOnly(target: string): Promise<boolean> {
+  try {
+    await fs.access(target, fsConstants.W_OK)
+    return false
+  } catch {
+    return true
+  }
+}

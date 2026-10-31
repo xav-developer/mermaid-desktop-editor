@@ -1,0 +1,115 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import {
+  IPC,
+  EVENTS,
+  type AppInfo,
+  type CloseResponse,
+  type ConfirmDiscardRequest,
+  type ConfirmUnsavedRequest,
+  type ConfirmUnsavedResult,
+  type ConflictDialogRequest,
+  type ConflictDialogResult,
+  type DeepPartial,
+  type DialogErrorRequest,
+  type DiskSnapshot,
+  type DocCloseRequest,
+  type DocumentSnapshot,
+  type ExportPngRequest,
+  type ExportResult,
+  type ExportSvgRequest,
+  type FileAppearedEvent,
+  type FileChangedEvent,
+  type FileMissingEvent,
+  type FileWatchErrorEvent,
+  type MenuCommand,
+  type OpenPathRequest,
+  type RecoveryEntry,
+  type RecoveryEntryMeta,
+  type RecoveryWriteRequest,
+  type SaveAsRequest,
+  type SaveRequest,
+  type SaveResult,
+  type SessionState,
+  type Settings
+} from '@shared/ipc'
+
+type Unsubscribe = () => void
+
+function subscribe<T>(channel: string, callback: (payload: T) => void): Unsubscribe {
+  const listener = (_event: IpcRendererEvent, payload: T): void => callback(payload)
+  ipcRenderer.on(channel, listener)
+  return () => {
+    ipcRenderer.removeListener(channel, listener)
+  }
+}
+
+const api = {
+  app: {
+    getInfo: (): Promise<AppInfo> => ipcRenderer.invoke(IPC.appGetInfo),
+    getSettings: (): Promise<Settings> => ipcRenderer.invoke(IPC.appGetSettings),
+    updateSettings: (patch: DeepPartial<Settings>): Promise<Settings> =>
+      ipcRenderer.invoke(IPC.appUpdateSettings, patch),
+    getSession: (): Promise<SessionState> => ipcRenderer.invoke(IPC.appGetSession),
+    setSession: (session: SessionState): Promise<void> => ipcRenderer.invoke(IPC.appSetSession, session),
+    setDirtyCount: (dirtyCount: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.appSetDirtyCount, { dirtyCount }),
+    respondClose: (action: CloseResponse['action']): Promise<void> =>
+      ipcRenderer.invoke(IPC.appCloseResponse, { action }),
+    showAbout: (): Promise<void> => ipcRenderer.invoke(IPC.appShowAbout),
+    onMenuCommand: (cb: (command: MenuCommand) => void): Unsubscribe =>
+      subscribe<MenuCommand>(EVENTS.menuCommand, cb),
+    onCloseRequest: (cb: () => void): Unsubscribe => subscribe<void>(EVENTS.requestClose, cb),
+    onThemeChanged: (cb: (theme: 'light' | 'dark') => void): Unsubscribe =>
+      subscribe<'light' | 'dark'>(EVENTS.themeChanged, cb)
+  },
+  doc: {
+    create: (options?: { content?: string }): Promise<DocumentSnapshot> =>
+      ipcRenderer.invoke(IPC.docNew, options ?? {}),
+    openDialog: (options?: { multi?: boolean }): Promise<DocumentSnapshot[]> =>
+      ipcRenderer.invoke(IPC.docOpenDialog, options ?? {}),
+    openPath: (request: OpenPathRequest): Promise<DocumentSnapshot | null> =>
+      ipcRenderer.invoke(IPC.docOpenPath, request),
+    save: (request: SaveRequest): Promise<SaveResult> => ipcRenderer.invoke(IPC.docSave, request),
+    saveAs: (request: SaveAsRequest): Promise<SaveResult> => ipcRenderer.invoke(IPC.docSaveAs, request),
+    readDisk: (docId: string): Promise<DiskSnapshot | null> => ipcRenderer.invoke(IPC.docReadDisk, { docId }),
+    close: (request: DocCloseRequest): Promise<void> => ipcRenderer.invoke(IPC.docClose, request),
+    setDirty: (docId: string, dirty: boolean): Promise<void> =>
+      ipcRenderer.invoke(IPC.docSetDirty, { docId, dirty }),
+    stat: (
+      docId: string
+    ): Promise<{ exists: boolean; mtimeMs: number | null; size: number | null; hash: string | null }> =>
+      ipcRenderer.invoke(IPC.docStat, { docId }),
+    onChanged: (cb: (event: FileChangedEvent) => void): Unsubscribe =>
+      subscribe<FileChangedEvent>(EVENTS.fileChanged, cb),
+    onMissing: (cb: (event: FileMissingEvent) => void): Unsubscribe =>
+      subscribe<FileMissingEvent>(EVENTS.fileMissing, cb),
+    onAppeared: (cb: (event: FileAppearedEvent) => void): Unsubscribe =>
+      subscribe<FileAppearedEvent>(EVENTS.fileAppeared, cb),
+    onWatchError: (cb: (event: FileWatchErrorEvent) => void): Unsubscribe =>
+      subscribe<FileWatchErrorEvent>(EVENTS.fileWatchError, cb)
+  },
+  dialog: {
+    confirmUnsaved: (request: ConfirmUnsavedRequest): Promise<ConfirmUnsavedResult> =>
+      ipcRenderer.invoke(IPC.dialogConfirmUnsaved, request),
+    conflict: (request: ConflictDialogRequest): Promise<ConflictDialogResult> =>
+      ipcRenderer.invoke(IPC.dialogConflict, request),
+    confirmDiscard: (request: ConfirmDiscardRequest): Promise<boolean> =>
+      ipcRenderer.invoke(IPC.dialogConfirmDiscard, request),
+    error: (request: DialogErrorRequest): Promise<void> => ipcRenderer.invoke(IPC.dialogError, request)
+  },
+  recovery: {
+    list: (): Promise<RecoveryEntryMeta[]> => ipcRenderer.invoke(IPC.recoveryList),
+    read: (docId: string): Promise<RecoveryEntry | null> => ipcRenderer.invoke(IPC.recoveryRead, { docId }),
+    write: (request: RecoveryWriteRequest): Promise<void> => ipcRenderer.invoke(IPC.recoveryWrite, request),
+    clear: (docId: string): Promise<void> => ipcRenderer.invoke(IPC.recoveryClear, { docId }),
+    drop: (docId: string): Promise<void> => ipcRenderer.invoke(IPC.recoveryDrop, { docId })
+  },
+  export: {
+    svg: (request: ExportSvgRequest): Promise<ExportResult> => ipcRenderer.invoke(IPC.exportSvg, request),
+    png: (request: ExportPngRequest): Promise<ExportResult> => ipcRenderer.invoke(IPC.exportPng, request)
+  }
+}
+
+export type PreloadApi = typeof api
+
+contextBridge.exposeInMainWorld('api', api)

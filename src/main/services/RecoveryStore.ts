@@ -1,0 +1,123 @@
+import { promises as fs } from 'node:fs'
+import path from 'node:path'
+import type { RecoveryEntry, RecoveryEntryMeta, RecoveryWriteRequest } from '@shared/ipc'
+import type { Logger } from './Logger'
+import { basenameOf } from './DocumentRegistry'
+
+const DOC_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+type RecoveryEnvelope = RecoveryEntry
+
+/**
+ * Crash-safe снимки грязных буферов в userData/recovery.
+ * Запись атомарная; имена файлов — только docId (защита от path traversal).
+ */
+export class RecoveryStore {
+  constructor(
+    private readonly dir: string,
+    private readonly logger: Logger
+  ) {}
+
+  private fileFor(docId: string): string {
+    if (!DOC_ID_RE.test(docId)) throw new Error('invalid docId')
+    return path.join(this.dir, `${docId}.json`)
+  }
+
+  async write(req: RecoveryWriteRequest): Promise<void> {
+    const target = this.fileFor(req.docId)
+    await fs.mkdir(this.dir, { recursive: true })
+    const entry: RecoveryEnvelope = {
+      docId: req.docId,
+      path: req.path,
+      displayName: req.path ? basenameOf(req.path) : 'Без имени',
+      content: req.content,
+      baseHash: req.baseHash,
+      mtimeMs: req.mtimeMs,
+      eol: req.eol,
+      bom: req.bom,
+      savedAt: Date.now(),
+      size: Buffer.byteLength(req.content, 'utf8'),
+      sequence: Date.now()
+    }
+    const tmp = `${target}.${process.pid}.tmp`
+    try {
+      await fs.writeFile(tmp, JSON.stringify(entry), 'utf8')
+      await fs.rename(tmp, target)
+    } catch (error) {
+      await fs.rm(tmp, { force: true }).catch(() => undefined)
+      this.logger.error('recovery.write_failed', { code: (error as NodeJS.ErrnoException).code ?? 'UNKNOWN' })
+      throw error
+    }
+  }
+
+  async read(docId: string): Promise<RecoveryEntry | null> {
+    try {
+      const raw = await fs.readFile(this.fileFor(docId), 'utf8')
+      const parsed = JSON.parse(raw) as Partial<RecoveryEntry>
+      if (
+        parsed.docId !== docId ||
+        typeof parsed.content !== 'string' ||
+        (parsed.eol !== 'lf' && parsed.eol !== 'crlf')
+      ) {
+        return null
+      }
+      return {
+        docId,
+        path: typeof parsed.path === 'string' ? parsed.path : null,
+        displayName: typeof parsed.displayName === 'string' ? parsed.displayName : 'Без имени',
+        content: parsed.content,
+        baseHash: typeof parsed.baseHash === 'string' ? parsed.baseHash : null,
+        mtimeMs: typeof parsed.mtimeMs === 'number' ? parsed.mtimeMs : null,
+        eol: parsed.eol,
+        bom: parsed.bom === true,
+        savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
+        size: typeof parsed.size === 'number' ? parsed.size : 0,
+        sequence: typeof parsed.sequence === 'number' ? parsed.sequence : 0
+      }
+    } catch {
+      return null
+    }
+  }
+
+  async list(): Promise<RecoveryEntryMeta[]> {
+    let names: string[]
+    try {
+      names = await fs.readdir(this.dir)
+    } catch {
+      return []
+    }
+    const entries: RecoveryEntryMeta[] = []
+    for (const name of names) {
+      if (!name.endsWith('.json')) continue
+      const docId = name.slice(0, -'.json'.length)
+      if (!DOC_ID_RE.test(docId)) continue
+      const entry = await this.read(docId)
+      if (!entry) continue
+      entries.push({
+        docId: entry.docId,
+        path: entry.path,
+        displayName: entry.displayName,
+        savedAt: entry.savedAt,
+        size: entry.size
+      })
+    }
+    return entries.sort((a, b) => b.savedAt - a.savedAt)
+  }
+
+  async drop(docId: string): Promise<void> {
+    try {
+      await fs.rm(this.fileFor(docId), { force: true })
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Удаляет снимки старше указанного количества дней. */
+  async prune(days = 7): Promise<void> {
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
+    const entries = await this.list()
+    for (const entry of entries) {
+      if (entry.savedAt < cutoff) await this.drop(entry.docId)
+    }
+  }
+}
