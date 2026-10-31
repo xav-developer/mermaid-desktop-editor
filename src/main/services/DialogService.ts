@@ -55,6 +55,7 @@ export class DialogService {
   }
 
   async saveDocument(win: BrowserWindow | null, defaultName: string): Promise<string | null> {
+    if (e2e('MDE_E2E_CANCEL_SAVE') === '1') return null
     const override = e2ePathFor(defaultName, '.mmd')
     if (override) return override
     const options: SaveDialogOptions = {
@@ -73,6 +74,7 @@ export class DialogService {
     defaultName: string,
     kind: 'svg' | 'png'
   ): Promise<string | null> {
+    if (e2e('MDE_E2E_CANCEL_SAVE') === '1') return null
     const override = e2ePathFor(defaultName, `.${kind}`)
     if (override) return override
     const filter =
