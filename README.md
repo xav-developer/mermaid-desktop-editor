@@ -131,35 +131,22 @@ npm run checksums    # release/SHA256SUMS.txt
 
 ### Кросс-сборка Linux/Windows через Docker
 
-Если локальная ОС не совпадает с целевой, артефакты можно собрать в контейнере (использовано для проверки этого репозитория):
+Если локальная ОС не совпадает с целевой, артефакты можно собрать в контейнере:
 
 ```bash
-# Linux x86_64 AppImage (сборка в контейнере; out/ и node_modules не затрагиваются)
-docker run --rm -v "$PWD-build:/project" -v "$HOME/.cache/mde-docker:/cache" -w /project \
-  -e ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ \
-  -e electron_config_cache=/cache/electron \
-  -e ELECTRON_BUILDER_CACHE=/cache/electron-builder \
-  node:24-bookworm-slim \
-  bash -lc "npm ci && npm run build && npx electron-builder --linux AppImage --x64 --publish never"
-
-# Windows x64 portable exe (на arm64-хосте дополнительно нужен multiarch libc для NSIS)
-docker run --rm -v "$PWD-build:/project" -v "$HOME/.cache/mde-docker:/cache" -w /project \
-  -e ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ \
-  -e electron_config_cache=/cache/electron \
-  -e ELECTRON_BUILDER_CACHE=/cache/electron-builder \
-  node:24-bookworm-slim \
-  bash -lc "dpkg --add-architecture amd64 && apt-get update -qq && \
-            apt-get install -y -qq libc6:amd64 libstdc++6:amd64 zlib1g:amd64 >/dev/null && \
-            npm ci && npm run build && npx electron-builder --win portable --x64 --publish never"
+npm run dist:linux:docker   # Linux x86_64 AppImage
+npm run dist:win:docker     # Windows x64 portable exe
 ```
 
-`$PWD-build` — копия репозитория без `node_modules/out/release` (например, `rsync -a --exclude node_modules --exclude out --exclude release ./ ../mmd-build/`). Скрипт `npm run checksums` формирует `SHA256SUMS.txt`.
+Скрипт `scripts/build-docker.mjs`:
 
-> **npm 11 и postinstall.** Если `node_modules/electron/dist` пуст, бинарник Electron не скачался (политика `install-scripts` или недоступный GitHub). Запустите:
->
-> ```bash
-> electron_config_cache=~/.cache/electron node node_modules/electron/install.js
-> ```
+- копирует репозиторий во временный каталог (локальные `node_modules/out` не затрагиваются);
+- запускает `npm ci`, `npm run build` и `electron-builder` в `node:24-bookworm-slim`;
+- на arm64-хосте для Windows дополнительно ставит multiarch `libc6/libstdc++6/zlib1g` (нужно для NSIS);
+- копирует артефакт в `release/` и пересчитывает `SHA256SUMS.txt`.
+
+Требуется Docker. Кэш Electron/electron-builder — `MDE_DOCKER_CACHE` или `/tmp/mde-docker-cache`,
+зеркало Electron — `ELECTRON_MIRROR` (по умолчанию `npmmirror.com`).
 
 ---
 

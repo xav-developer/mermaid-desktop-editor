@@ -1161,7 +1161,7 @@ win:
 - Имена: `Mermaid Desktop Editor-0.1.0-mac-arm64.dmg`, `…-linux-x86_64.AppImage`, `…-win-x64.exe`.
 - `npm run checksums` создаёт `SHA256SUMS.txt` по всем артефактам (сортированный, POSIX-формат), публикуется в релизе.
 - `release.yml` на тег `v*` собирает все три платформы, публикует артефакты + `SHA256SUMS.txt`.
-- Кросс-сборка Linux/Windows возможна локально в Docker (Node 24 + electron-builder); для Windows на arm64-хосте требуется multiarch `libc6/libstdc++6/zlib1g` для NSIS. Это использовано для проверки артефактов и описано в README.
+- Кросс-сборка Linux/Windows возможна локально в Docker (`npm run dist:linux:docker` / `dist:win:docker`); для Windows на arm64-хосте скрипт ставит multiarch `libc6/libstdc++6/zlib1g` для NSIS. Это использовано для проверки артефактов.
 
 ### 15.4. Воспроизводимость
 

@@ -56,6 +56,7 @@
 | E2E в Linux-контейнере | `docker` + `xvfb-run npx playwright test` | ✅ **21/21** (Linux arm64, упакованное приложение) |
 | Структура AppImage | `unsquashfs` по смещению squashfs | ✅ `squashfs-root/mermaid-desktop-editor` + `resources/app.asar` (10.7 МБ) |
 | Структура Windows portable | `7za` (NSIS → app-64.7z → asar) | ✅ `app.asar` 11 МБ, 108 записей, `out/main`, `out/preload`, `out/renderer` |
+| Воспроизводимая кросс-сборка | `npm run dist:linux:docker`, `npm run dist:win:docker` | ✅ артефакты и `SHA256SUMS.txt` пересозданы скриптом |
 | Матрица Mermaid | unit + E2E | ✅ 34/34 фикстуры (33 типа + `info`) |
 
 ### 3.1. E2E-сценарии (20)
@@ -96,8 +97,8 @@
 | `out/` (main/preload/renderer) | ✅ собран |
 | `release/mac-arm64/Mermaid Desktop Editor.app` | ✅ собран, ad-hoc подписан, проверен E2E |
 | `release/Mermaid Desktop Editor-0.1.0-mac-arm64-portable.zip` | ✅ проверочная упаковка `.app` (ad-hoc), SHA-256 в `release/SHA256SUMS.txt` |
-| `release/Mermaid Desktop Editor-0.1.0-linux-x86_64.AppImage` | ✅ собран в Docker (Linux x64), SHA-256 в `release/SHA256SUMS.txt` |
-| `release/Mermaid Desktop Editor-0.1.0-win-x64.exe` | ✅ собран в Docker (Windows x64 portable, NSIS), SHA-256 в `release/SHA256SUMS.txt` |
+| `release/Mermaid Desktop Editor-0.1.0-linux-x86_64.AppImage` | ✅ собран в Docker (`npm run dist:linux:docker`), SHA-256 в `release/SHA256SUMS.txt` |
+| `release/Mermaid Desktop Editor-0.1.0-win-x64.exe` | ✅ собран в Docker (`npm run dist:win:docker`, portable NSIS), SHA-256 в `release/SHA256SUMS.txt` |
 | `release/*.dmg` | ⛔️ не создан в текущей среде: `hdiutil`/`dmgbuild` запрещены песочницей; запрос на расширение прав отклонён. Собирается в CI на `macos-14` |
 | `SHA256SUMS.txt` | ✅ для zip/AppImage/exe; в CI — для dmg/AppImage/exe |
 

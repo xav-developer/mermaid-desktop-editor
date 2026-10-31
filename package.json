@@ -33,6 +33,8 @@
     "dist:dir": "npm run build && electron-builder --dir --publish never",
     "dist:dir:local": "npm run build && electron-builder --dir --publish never -c.electronDist=node_modules/electron/dist",
     "dist:mac:local": "npm run build && electron-builder --mac --arm64 --publish never -c.electronDist=node_modules/electron/dist",
+    "dist:linux:docker": "node scripts/build-docker.mjs linux",
+    "dist:win:docker": "node scripts/build-docker.mjs win",
     "checksums": "node scripts/checksums.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "licenses": "node scripts/licenses.mjs",
