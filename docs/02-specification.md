@@ -1241,7 +1241,8 @@ win:
 | `tests/e2e/export.spec.ts` | SVG/PNG открываются offline, размеры, фон, содержимое PNG, `foreignObject` |
 | `tests/e2e/lifecycle.spec.ts` | меню, темы, закрытие с сохранением/отменой, Save As |
 | `tests/e2e/recovery.spec.ts` | аварийное завершение и восстановление буфера |
-| `tests/e2e/packaged.spec.ts` | рендер в `dist:dir` сборке (R-1) |
+| `tests/e2e/packaged.spec.ts` | рендер в упакованной сборке (R-1) |
+| `tests/e2e/edgecases.spec.ts` | stale-предпросмотр, zoom/pan/fit, reload/keep конфликтов, read-only, лимит размера, отмена Save As, multi-tab сессия |
 | `tests/e2e/perf.spec.ts` | baseline измерений |
 
 ### 16.4. Матрица приёмки ТЗ §7
