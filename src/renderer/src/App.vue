@@ -413,11 +413,16 @@ onMounted(async () => {
 
   const session = await api.app.getSession()
   let opened = 0
+  const missing: string[] = []
   for (const path of session.openPaths) {
     const tab = await documents.openPath(path, true)
     if (tab) opened += 1
+    else missing.push(path)
   }
   if (opened === 0) await documents.createNew('')
+  for (const path of missing.slice(0, 3)) {
+    ui.toast(`Не удалось открыть файл из прошлой сессии: ${path.split(/[\\/]/).pop() ?? path}`, 'error')
+  }
   if (session.activePath) {
     const tab = documents.state.tabs.find((item) => item.path === session.activePath)
     if (tab) documents.activate(tab.docId)

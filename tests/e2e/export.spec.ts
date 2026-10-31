@@ -70,9 +70,12 @@ test('экспорт SVG и PNG: полная диаграмма и коррек
       const data = context.getImageData(0, 0, canvas.width, canvas.height).data
       let opaque = 0
       for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) > 0) opaque += 1
-      return { opaque, total: canvas.width * canvas.height }
+      const cornerAlpha = data[3] ?? 255
+      return { opaque, total: canvas.width * canvas.height, cornerAlpha }
     }, png.toString('base64'))
     expect(stats.opaque).toBeGreaterThan(stats.total * 0.01)
+    // Фон выбран «прозрачный»: угол PNG должен иметь alpha = 0.
+    expect(stats.cornerAlpha).toBe(0)
   } finally {
     await launched.close()
   }

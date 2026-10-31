@@ -195,6 +195,32 @@ test('отмена Save As оставляет документ без файла
   }
 })
 
+test('пропавший файл сессии не открывается и даёт уведомление', async () => {
+  const first = await launchApp()
+  const { page, workDir, userData } = first
+  try {
+    await setContent(page, SAMPLE)
+    await waitForRender(page)
+    const filePath = await saveAndFindFile(page, workDir)
+    await page.waitForTimeout(1000)
+    await first.close({ keepProfile: true, keepFiles: true })
+    await fs.rm(filePath)
+
+    const second = await launchApp({ userData })
+    try {
+      await expect(second.page.locator('.toast')).toContainText('Не удалось открыть файл из прошлой сессии', {
+        timeout: 20_000
+      })
+      const restored = await state(second.page)
+      expect(restored.tabs.every((tab) => tab.path !== filePath)).toBe(true)
+    } finally {
+      await second.close()
+    }
+  } finally {
+    await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
+  }
+})
+
 test('сессия восстанавливает несколько вкладок и активную', async () => {
   const first = await launchApp()
   const { page, workDir, userData } = first

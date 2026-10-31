@@ -76,6 +76,22 @@ test('директива init не понижает securityLevel', async () => 
   }
 })
 
+test('содержимое документов не попадает в логи', async () => {
+  const launched = await launchApp()
+  const { page, userData } = launched
+  try {
+    const secret = 'S3CR3T_DIAGRAM_CONTENT_9f2c'
+    await setContent(page, `flowchart TD\n  ${secret}-->B`)
+    await waitForRender(page)
+    await page.waitForTimeout(1500)
+    const log = await fs.readFile(path.join(userData, 'logs', 'main.log'), 'utf8')
+    expect(log).not.toContain(secret)
+    expect(log).toContain('doc.new')
+  } finally {
+    await launched.close()
+  }
+})
+
 test('kanban ticketBaseUrl не создаёт активных внешних ссылок', async () => {
   const launched = await launchApp()
   const { page } = launched

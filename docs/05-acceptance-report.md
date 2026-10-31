@@ -50,10 +50,10 @@
 | Prettier | `npm run format:check` | ✅ все файлы отформатированы |
 | Unit (Vitest) | `npm run test:unit` | ✅ **51/51** тест, 8 файлов |
 | E2E typecheck | `npm run typecheck:e2e` | ✅ 0 ошибок |
-| E2E (Playwright + Electron) | `npx playwright test` | ✅ **33/33** сценария |
+| E2E (Playwright + Electron) | `npx playwright test` | ✅ **35/35** сценариев |
 | Сборка | `npm run build` | ✅ electron-vite build |
 | Упакованное приложение (macOS) | `electron-builder --dir` + `packaged.spec.ts` | ✅ `.app` запускается, `app://` и чанки Mermaid работают |
-| E2E в Linux-контейнере | `docker` + `xvfb-run npx playwright test` | ✅ **33/33** (Linux arm64, упакованное приложение) |
+| E2E в Linux-контейнере | `docker` + `xvfb-run npx playwright test` | ✅ **35/35** (Linux arm64, упакованное приложение) |
 | Структура AppImage | `unsquashfs` по смещению squashfs | ✅ `squashfs-root/mermaid-desktop-editor` + `resources/app.asar` (10.7 МБ) |
 | Структура Windows portable | `7za` (NSIS → app-64.7z → asar) | ✅ `app.asar` 11 МБ, 108 записей, `out/main`, `out/preload`, `out/renderer` |
 | Воспроизводимая кросс-сборка | `npm run dist:linux:docker`, `npm run dist:win:docker` | ✅ артефакты и `SHA256SUMS.txt` пересозданы скриптом |
@@ -72,6 +72,7 @@
 - `packaged` (1): упакованное `.app`, `app.isPackaged`, загрузка по `app://`, рендер.
 - `edgecases` (8): stale-предпросмотр при ошибке, zoom/pan/fit, конфликты reload/keep, read-only, лимит размера, отмена Save As, multi-tab сессия.
 - `ui` (4): undo/redo, поиск по тексту, сохранение темы и раскладки между запусками, About с версией Mermaid.
+- Дополнительно: прозрачность PNG, отсутствие содержимого документов в логах, уведомление о пропавшем файле сессии.
 - `perf` (1): baseline рендеринга 10/100/400 узлов, пороги CI, `test-results/perf-report.json`.
 
 ---
@@ -87,7 +88,7 @@
 | 5 | Внешние изменения: чистый/грязный буфер | ✅ | `conflict.spec.ts` |
 | 6 | Вкладки, Save As, закрытие, восстановление сессии | ✅ | `acceptance.spec.ts`, `lifecycle.spec.ts` |
 | 7 | Экспорт SVG/PNG целиком, offline | ✅ | `export.spec.ts` |
-| 8 | Запуск релизной сборки на macOS arm64 / Linux / Windows без Node.js | ⚠️ частично | macOS `.app` и Linux-сборка проверены упакованным E2E (33/33); `.dmg` — в CI; Windows `.exe` собран, запуск — CI/manual |
+| 8 | Запуск релизной сборки на macOS arm64 / Linux / Windows без Node.js | ⚠️ частично | macOS `.app` и Linux-сборка проверены упакованным E2E (35/35); `.dmg` — в CI; Windows `.exe` собран, запуск — CI/manual |
 | 9 | Отсутствие сетевых запросов | ✅ | CSP `connect-src 'none'`, `page.on('request')`, пустой список ресурсов; capture-сессия без сети |
 | 10 | Недоверенный ввод: нет JS/чтения файлов/внешних запросов | ✅ | `security.spec.ts` (4 сценария) |
 
