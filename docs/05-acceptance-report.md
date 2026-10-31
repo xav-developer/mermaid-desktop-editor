@@ -52,7 +52,10 @@
 | E2E typecheck | `npm run typecheck:e2e` | ✅ 0 ошибок |
 | E2E (Playwright + Electron) | `npx playwright test` | ✅ **21/21** сценарий |
 | Сборка | `npm run build` | ✅ electron-vite build |
-| Упакованное приложение | `electron-builder --dir` + `packaged.spec.ts` | ✅ `.app` запускается, `app://` и чанки Mermaid работают |
+| Упакованное приложение (macOS) | `electron-builder --dir` + `packaged.spec.ts` | ✅ `.app` запускается, `app://` и чанки Mermaid работают |
+| E2E в Linux-контейнере | `docker` + `xvfb-run npx playwright test` | ✅ **21/21** (Linux arm64, упакованное приложение) |
+| Структура AppImage | `unsquashfs` по смещению squashfs | ✅ `squashfs-root/mermaid-desktop-editor` + `resources/app.asar` (10.7 МБ) |
+| Структура Windows portable | `7za` (NSIS → app-64.7z → asar) | ✅ `app.asar` 11 МБ, 108 записей, `out/main`, `out/preload`, `out/renderer` |
 | Матрица Mermaid | unit + E2E | ✅ 34/34 фикстуры (33 типа + `info`) |
 
 ### 3.1. E2E-сценарии (20)
@@ -80,7 +83,7 @@
 | 5 | Внешние изменения: чистый/грязный буфер | ✅ | `conflict.spec.ts` |
 | 6 | Вкладки, Save As, закрытие, восстановление сессии | ✅ | `acceptance.spec.ts`, `lifecycle.spec.ts` |
 | 7 | Экспорт SVG/PNG целиком, offline | ✅ | `export.spec.ts` |
-| 8 | Запуск релизной сборки на macOS arm64 / Linux / Windows без Node.js | ⚠️ частично | macOS `.app` проверен упакованным E2E; `.dmg` и артефакты Linux/Windows — в CI (см. §5) |
+| 8 | Запуск релизной сборки на macOS arm64 / Linux / Windows без Node.js | ⚠️ частично | macOS `.app` и Linux-сборка проверены упакованным E2E (21/21); `.dmg` — в CI; Windows `.exe` собран, запуск — CI/manual |
 | 9 | Отсутствие сетевых запросов | ✅ | CSP `connect-src 'none'`, `page.on('request')`, пустой список ресурсов; capture-сессия без сети |
 | 10 | Недоверенный ввод: нет JS/чтения файлов/внешних запросов | ✅ | `security.spec.ts` (4 сценария) |
 
@@ -93,11 +96,16 @@
 | `out/` (main/preload/renderer) | ✅ собран |
 | `release/mac-arm64/Mermaid Desktop Editor.app` | ✅ собран, ad-hoc подписан, проверен E2E |
 | `release/Mermaid Desktop Editor-0.1.0-mac-arm64-portable.zip` | ✅ проверочная упаковка `.app` (ad-hoc), SHA-256 в `release/SHA256SUMS.txt` |
-| `release/*.dmg` | ⛔️ не создан в текущей среде: `hdiutil create`/`dmgbuild` запрещены песочницей (`Operation not permitted`) |
-| `*.AppImage`, portable `.exe` | ⛔️ требуют Linux/Windows-раннеров; настроены в CI |
-| `SHA256SUMS.txt` | ✅ для локального zip; в CI — для dmg/AppImage/exe |
+| `release/Mermaid Desktop Editor-0.1.0-linux-x86_64.AppImage` | ✅ собран в Docker (Linux x64), SHA-256 в `release/SHA256SUMS.txt` |
+| `release/Mermaid Desktop Editor-0.1.0-win-x64.exe` | ✅ собран в Docker (Windows x64 portable, NSIS), SHA-256 в `release/SHA256SUMS.txt` |
+| `release/*.dmg` | ⛔️ не создан в текущей среде: `hdiutil`/`dmgbuild` запрещены песочницей; запрос на расширение прав отклонён. Собирается в CI на `macos-14` |
+| `SHA256SUMS.txt` | ✅ для zip/AppImage/exe; в CI — для dmg/AppImage/exe |
 
-> **Причина.** Текущая среда исполнения запрещает низкоуровневые операции `hdiutil` (создание/монтирование образов) и не предоставляет Linux/Windows. Это ограничение среды, а не проекта: `electron-builder --dir` и упакованный запуск на macOS успешно проверены. `.github/workflows/release.yml` собирает dmg/AppImage/exe на `macos-14`/`ubuntu-24.04`/`windows-2025`, публикует их и генерирует `SHA256SUMS.txt`.
+> **Причина по DMG.** Текущая среда исполнения запрещает низкоуровневые операции `hdiutil` (создание/монтирование образов), а расширение прав было отклонено. Это ограничение среды, а не проекта: `.app` собран и проверен, Linux/Windows-артефакты собраны в Docker, а `.github/workflows/release.yml` собирает dmg/AppImage/exe на `macos-14`/`ubuntu-24.04`/`windows-2025`, публикует их и генерирует `SHA256SUMS.txt`.
+>
+> **Linux.** Полный E2E-набор (21/21) прогнан в контейнере `mcr.microsoft.com/playwright:v1.64.1-noble` под `xvfb` на Linux arm64 против упакованного приложения — подтверждены запуск, `app://`, рендеринг, экспорт, конфликты, recovery и безопасность. Артефакт `.AppImage` собран для x86_64.
+>
+> **Windows.** Portable `.exe` собран (NSIS), структура PE/NSIS проверена. Запуск на Windows — в CI/ручном smoke (wine/Windows-раннера в среде нет).
 
 ---
 
@@ -125,5 +133,6 @@
 
 1. Прогнать CI в GitHub Actions: quality, E2E на 3 ОС, сборка dmg/AppImage/exe, `SHA256SUMS.txt`.
 2. Ручной smoke на macOS/Windows/Linux по чек-листу §16.5 спецификации.
-3. Подписать/нотаризовать релиз (опциональный `sign.yml`) — не блокер MVP.
-4. ✅ Baseline производительности зафиксирован (`perf.spec.ts`, §13.1): 10/100/400 узлов — 139/198/710 мс рендера; пороги CI внесены.
+3. Прогнать `packaged.spec.ts` в CI для macOS/Windows и полный smoke на Windows (в CI добавлен шаг «Smoke-тест упакованного приложения»).
+4. Подписать/нотаризовать релиз (опциональный `sign.yml`) — не блокер MVP.
+5. ✅ Baseline производительности зафиксирован (`perf.spec.ts`, §13.1): 10/100/400 узлов — 139/198/710 мс рендера; пороги CI внесены.

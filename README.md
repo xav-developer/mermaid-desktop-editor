@@ -27,7 +27,7 @@
 
 | Платформа | Файл |
 | --- | --- |
-| macOS (Apple Silicon, arm64) | `Mermaid Desktop Editor-<версия>-mac-arm64.dmg` (внутри `.app`) |
+| macOS (Apple Silicon, arm64) | `Mermaid Desktop Editor-<версия>-mac-arm64.dmg` (внутри `.app`); локально также доступен zip с `.app` |
 | Linux (x86_64) | `Mermaid Desktop Editor-<версия>-linux-x86_64.AppImage` |
 | Windows (x86_64) | `Mermaid Desktop Editor-<версия>-win-x64.exe` (portable) |
 
@@ -127,7 +127,33 @@ npm run checksums    # release/SHA256SUMS.txt
 
 `electron-builder` конфигурируется в `electron-builder.yml`. Иконки — `build/icon.{icns,ico,png}`, генерируются `node scripts/generate-icons.mjs` (нужен macOS + Chromium).
 
-> **Примечание о среде сборки.** Создание `.dmg`/`.AppImage` требует системных привилегий (`hdiutil`, FUSE). В ограниченных sandbox-средах эти шаги могут быть недоступны — артефакты собираются в GitHub Actions (`.github/workflows/release.yml`). Распакованное `.app` проверяется локально тестом `tests/e2e/packaged.spec.ts`.
+> **Примечание о среде сборки.** Создание `.dmg` требует системного `hdiutil` (macOS). В ограниченных sandbox-средах он может быть недоступен — `.dmg` собирается в GitHub Actions (`.github/workflows/release.yml`). Распакованное `.app` проверяется локально тестом `tests/e2e/packaged.spec.ts`.
+
+### Кросс-сборка Linux/Windows через Docker
+
+Если локальная ОС не совпадает с целевой, артефакты можно собрать в контейнере (использовано для проверки этого репозитория):
+
+```bash
+# Linux x86_64 AppImage (сборка в контейнере; out/ и node_modules не затрагиваются)
+docker run --rm -v "$PWD-build:/project" -v "$HOME/.cache/mde-docker:/cache" -w /project \
+  -e ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ \
+  -e electron_config_cache=/cache/electron \
+  -e ELECTRON_BUILDER_CACHE=/cache/electron-builder \
+  node:24-bookworm-slim \
+  bash -lc "npm ci && npm run build && npx electron-builder --linux AppImage --x64 --publish never"
+
+# Windows x64 portable exe (на arm64-хосте дополнительно нужен multiarch libc для NSIS)
+docker run --rm -v "$PWD-build:/project" -v "$HOME/.cache/mde-docker:/cache" -w /project \
+  -e ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/ \
+  -e electron_config_cache=/cache/electron \
+  -e ELECTRON_BUILDER_CACHE=/cache/electron-builder \
+  node:24-bookworm-slim \
+  bash -lc "dpkg --add-architecture amd64 && apt-get update -qq && \
+            apt-get install -y -qq libc6:amd64 libstdc++6:amd64 zlib1g:amd64 >/dev/null && \
+            npm ci && npm run build && npx electron-builder --win portable --x64 --publish never"
+```
+
+`$PWD-build` — копия репозитория без `node_modules/out/release` (например, `rsync -a --exclude node_modules --exclude out --exclude release ./ ../mmd-build/`). Скрипт `npm run checksums` формирует `SHA256SUMS.txt`.
 
 > **npm 11 и postinstall.** Если `node_modules/electron/dist` пуст, бинарник Electron не скачался (политика `install-scripts` или недоступный GitHub). Запустите:
 >
