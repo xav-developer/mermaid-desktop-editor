@@ -54,11 +54,14 @@ export function createSettingsStore(api: PreloadApi): SettingsStore {
     setResolved(resolveTheme(state.settings.ui.theme))
   }
 
+  /** Снимок настроек без reactive-прокси: прокси нельзя клонировать через IPC. */
+  const plainSettings = (): Settings => JSON.parse(JSON.stringify(state.settings)) as Settings
+
   const persist = (): void => {
     if (saveTimer) clearTimeout(saveTimer)
     saveTimer = setTimeout(() => {
       saveTimer = null
-      void api.app.updateSettings(state.settings).catch(() => undefined)
+      void api.app.updateSettings(plainSettings()).catch(() => undefined)
     }, 300)
   }
 
@@ -66,7 +69,8 @@ export function createSettingsStore(api: PreloadApi): SettingsStore {
     const loaded = await api.app.getSettings()
     state.settings = loaded
     state.ready = true
-    refresh()
+    state.resolvedTheme = resolveTheme(state.settings.ui.theme)
+    applyDom()
     if (typeof window !== 'undefined' && window.matchMedia) {
       const media = window.matchMedia('(prefers-color-scheme: dark)')
       media.addEventListener('change', () => {
@@ -99,7 +103,7 @@ export function createSettingsStore(api: PreloadApi): SettingsStore {
       clearTimeout(saveTimer)
       saveTimer = null
     }
-    await api.app.updateSettings(state.settings).catch(() => undefined)
+    await api.app.updateSettings(plainSettings()).catch(() => undefined)
   }
 
   const onSystemThemeChange = (callback: (theme: ResolvedTheme) => void): (() => void) => {
