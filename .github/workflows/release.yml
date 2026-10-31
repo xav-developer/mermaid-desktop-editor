@@ -65,6 +65,7 @@ jobs:
           pattern: release-*
           merge-multiple: true
       - run: node scripts/checksums.mjs release
+      - run: node scripts/verify-artifacts.mjs release
       - uses: actions/upload-artifact@v4
         with:
           name: checksums

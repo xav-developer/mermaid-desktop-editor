@@ -57,6 +57,7 @@
 | Структура AppImage | `unsquashfs` по смещению squashfs | ✅ `squashfs-root/mermaid-desktop-editor` + `resources/app.asar` (10.7 МБ) |
 | Структура Windows portable | `7za` (NSIS → app-64.7z → asar) | ✅ `app.asar` 11 МБ, 108 записей, `out/main`, `out/preload`, `out/renderer` |
 | Воспроизводимая кросс-сборка | `npm run dist:linux:docker`, `npm run dist:win:docker` | ✅ артефакты и `SHA256SUMS.txt` пересозданы скриптом |
+| Проверка артефактов | `npm run verify:artifacts` | ✅ сигнатуры ELF/MZ/PK и SHA-256 совпадают |
 | Матрица Mermaid | unit + E2E | ✅ 34/34 фикстуры (33 типа + `info`) |
 
 ### 3.1. E2E-сценарии (20)

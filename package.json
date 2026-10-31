@@ -36,6 +36,7 @@
     "dist:linux:docker": "node scripts/build-docker.mjs linux",
     "dist:win:docker": "node scripts/build-docker.mjs win",
     "checksums": "node scripts/checksums.mjs",
+    "verify:artifacts": "node scripts/verify-artifacts.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "licenses": "node scripts/licenses.mjs",
     "corpus": "node scripts/generate-corpus.mjs"

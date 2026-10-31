@@ -122,7 +122,8 @@ npm run dist:dir:local   # распакованное приложение дл�
 npm run dist:mac:local   # dmg из локального Electron
 npm run dist:linux   # Linux x86_64 → release/*.AppImage
 npm run dist:win     # Windows x64  → release/*.exe (portable)
-npm run checksums    # release/SHA256SUMS.txt
+npm run checksums        # release/SHA256SUMS.txt
+npm run verify:artifacts # проверка сигнатур файлов и SHA-256
 ```
 
 `electron-builder` конфигурируется в `electron-builder.yml`. Иконки — `build/icon.{icns,ico,png}`, генерируются `node scripts/generate-icons.mjs` (нужен macOS + Chromium).
