@@ -23,7 +23,9 @@
 
 ## Установка
 
-Готовые артефакты публикуются в GitHub Releases:
+Готовые артефакты публикуются в GitHub Releases: **https://github.com/xav-developer/mermaid-desktop-editor/releases/latest**
+
+Репозиторий: **https://github.com/xav-developer/mermaid-desktop-editor** (private). CI: GitHub Actions (`ci.yml`, `release.yml`).
 
 | Платформа | Файл |
 | --- | --- |

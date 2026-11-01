@@ -57,10 +57,12 @@
 | Структура AppImage | `unsquashfs` по смещению squashfs | ✅ `squashfs-root/mermaid-desktop-editor` + `resources/app.asar` (10.7 МБ) |
 | Структура Windows portable | `7za` (NSIS → app-64.7z → asar) | ✅ `app.asar` 11 МБ, 108 записей, `out/main`, `out/preload`, `out/renderer` |
 | Воспроизводимая кросс-сборка | `npm run dist:linux:docker`, `npm run dist:win:docker` | ✅ артефакты и `SHA256SUMS.txt` пересозданы скриптом |
-| Проверка артефактов | `npm run verify:artifacts` | ✅ сигнатуры ELF/MZ/PK и SHA-256 совпадают |
+| Проверка артефактов | `npm run verify:artifacts` | ✅ сигнатуры ELF/MZ/KOLY/PK и SHA-256 совпадают |
+| CI GitHub Actions | run `41296329386` | ✅ все 7 job'ов: quality, E2E macOS/Linux/Windows, package macOS/Linux/Windows |
+| Release workflow | run `41297287614` | ✅ 3 платформы + SHA-256 + публикация GitHub Release `v0.1.0` |
 | Матрица Mermaid | unit + E2E | ✅ 34/34 фикстуры (33 типа + `info`) |
 
-### 3.1. E2E-сценарии (20)
+### 3.1. E2E-сценарии (35)
 
 - `smoke`: запуск, CSP, отсутствие Node в Renderer, `webPreferences` (`contextIsolation`, `sandbox`, `nodeIntegration:false`, `webSecurity`), блокировка `fetch`, отсутствие http-ресурсов.
 - `acceptance` (4): создание → предпросмотр → сохранение → перезапуск и восстановление сессии; ошибка синтаксиса без потери текста; гонки быстрых правок; вкладки.
@@ -68,11 +70,10 @@
 - `export` (3): SVG (размеры, отсутствие внешних ссылок), PNG (подпись, размеры, непрозрачные пиксели), PNG для `foreignObject` (journey), блокировка при ошибке.
 - `lifecycle` (4): команды меню, переключение темы, закрытие с сохранением, отмена закрытия, Save As.
 - `recovery` (1): SIGKILL при грязном буфере → восстановление после перезапуска.
-- `security` (4): untrusted Mermaid (HTML/script/click), директива `init` не понижает `securityLevel`, kanban `ticketBaseUrl` без активных ссылок, матрица всех типов.
+- `security` (5): untrusted Mermaid (HTML/script/click), директива `init` не понижает `securityLevel`, отсутствие содержимого документов в логах, kanban `ticketBaseUrl` без активных ссылок, матрица всех типов.
 - `packaged` (1): упакованное `.app`, `app.isPackaged`, загрузка по `app://`, рендер.
-- `edgecases` (8): stale-предпросмотр при ошибке, zoom/pan/fit, конфликты reload/keep, read-only, лимит размера, отмена Save As, multi-tab сессия.
+- `edgecases` (9): stale-предпросмотр при ошибке, zoom/pan/fit, конфликты reload/keep, read-only, лимит размера, отмена Save As, пропавший файл сессии, multi-tab сессия.
 - `ui` (4): undo/redo, поиск по тексту, сохранение темы и раскладки между запусками, About с версией Mermaid.
-- Дополнительно: прозрачность PNG, отсутствие содержимого документов в логах, уведомление о пропавшем файле сессии.
 - `perf` (1): baseline рендеринга 10/100/400 узлов, пороги CI, `test-results/perf-report.json`.
 
 ---
@@ -88,7 +89,7 @@
 | 5 | Внешние изменения: чистый/грязный буфер | ✅ | `conflict.spec.ts` |
 | 6 | Вкладки, Save As, закрытие, восстановление сессии | ✅ | `acceptance.spec.ts`, `lifecycle.spec.ts` |
 | 7 | Экспорт SVG/PNG целиком, offline | ✅ | `export.spec.ts` |
-| 8 | Запуск релизной сборки на macOS arm64 / Linux / Windows без Node.js | ⚠️ частично | macOS `.app` и Linux-сборка проверены упакованным E2E (35/35); `.dmg` — в CI; Windows `.exe` собран, запуск — CI/manual |
+| 8 | Запуск релизной сборки на macOS arm64 / Linux / Windows без Node.js | ✅ | CI собрал и опубликовал `.dmg`/`.AppImage`/`.exe`; упакованные smoke-тесты прошли на всех трёх ОС; контрольные суммы сверены |
 | 9 | Отсутствие сетевых запросов | ✅ | CSP `connect-src 'none'`, `page.on('request')`, пустой список ресурсов; capture-сессия без сети |
 | 10 | Недоверенный ввод: нет JS/чтения файлов/внешних запросов | ✅ | `security.spec.ts` (4 сценария) |
 
@@ -98,19 +99,17 @@
 
 | Артефакт | Статус |
 | --- | --- |
-| `out/` (main/preload/renderer) | ✅ собран |
-| `release/mac-arm64/Mermaid Desktop Editor.app` | ✅ собран, ad-hoc подписан, проверен E2E |
-| `release/Mermaid Desktop Editor-0.1.0-mac-arm64-portable.zip` | ✅ проверочная упаковка `.app` (ad-hoc), SHA-256 в `release/SHA256SUMS.txt` |
-| `release/Mermaid Desktop Editor-0.1.0-linux-x86_64.AppImage` | ✅ собран в Docker (`npm run dist:linux:docker`), SHA-256 в `release/SHA256SUMS.txt` |
-| `release/Mermaid Desktop Editor-0.1.0-win-x64.exe` | ✅ собран в Docker (`npm run dist:win:docker`, portable NSIS), SHA-256 в `release/SHA256SUMS.txt` |
-| `release/*.dmg` | ⛔️ не создан в текущей среде: `hdiutil`/`dmgbuild` запрещены песочницей; запрос на расширение прав отклонён. Собирается в CI на `macos-14` |
-| `SHA256SUMS.txt` | ✅ для zip/AppImage/exe; в CI — для dmg/AppImage/exe |
+| GitHub Release `v0.1.0` | ✅ https://github.com/xav-developer/mermaid-desktop-editor/releases/tag/v0.1.0 |
+| `Mermaid-Desktop-Editor-0.1.0-mac-arm64.dmg` | ✅ 124 918 719 Б, SHA-256 `642b6ce7…`, KOLY-трейлер проверен |
+| `Mermaid-Desktop-Editor-0.1.0-linux-x86_64.AppImage` | ✅ 128 163 802 Б, SHA-256 `7ef72de9…`, ELF x86-64 |
+| `Mermaid-Desktop-Editor-0.1.0-win-x64.exe` | ✅ 111 935 416 Б, SHA-256 `5ecbbaf4…`, PE/NSIS portable |
+| `SHA256SUMS.txt` | ✅ `shasum -a 256 -c` — все три файла OK |
 
-> **Причина по DMG.** Текущая среда исполнения запрещает низкоуровневые операции `hdiutil` (создание/монтирование образов), а расширение прав было отклонено. Это ограничение среды, а не проекта: `.app` собран и проверен, Linux/Windows-артефакты собраны в Docker, а `.github/workflows/release.yml` собирает dmg/AppImage/exe на `macos-14`/`ubuntu-24.04`/`windows-2025`, публикует их и генерирует `SHA256SUMS.txt`.
+> **Linux.** Полный E2E-набор (35/35) прогнан в контейнере `mcr.microsoft.com/playwright:v1.64.1-noble` под `xvfb` на Linux arm64 против упакованного приложения, а также в CI на `ubuntu-24.04`.
 >
-> **Linux.** Полный E2E-набор (21/21) прогнан в контейнере `mcr.microsoft.com/playwright:v1.64.1-noble` под `xvfb` на Linux arm64 против упакованного приложения — подтверждены запуск, `app://`, рендеринг, экспорт, конфликты, recovery и безопасность. Артефакт `.AppImage` собран для x86_64.
+> **Windows.** E2E (35/35) и сборка portable `.exe` прошли в CI на `windows-2025`; структура PE/NSIS проверена.
 >
-> **Windows.** Portable `.exe` собран (NSIS), структура PE/NSIS проверена. Попытка запуска под Wine в эмуляции amd64 привела к падению Chromium (ограничение Wine/эмуляции, не приложения); native-запуск — в CI/ручном smoke на Windows-раннере.
+> **macOS.** E2E (35/35), сборка `.app` и `.dmg` — в CI на `macos-14`.
 
 ---
 
@@ -134,10 +133,8 @@
 
 ---
 
-## 8. Что осталось для полного закрытия цели
+## 8. Что осталось
 
-1. Прогнать CI в GitHub Actions: quality, E2E на 3 ОС, сборка dmg/AppImage/exe, `SHA256SUMS.txt`.
-2. Ручной smoke на macOS/Windows/Linux по чек-листу §16.5 спецификации.
-3. Прогнать `packaged.spec.ts` в CI для macOS/Windows и полный smoke на Windows (в CI добавлен шаг «Smoke-тест упакованного приложения»).
-4. Подписать/нотаризовать релиз (опциональный `sign.yml`) — не блокер MVP.
-5. ✅ Baseline производительности зафиксирован (`perf.spec.ts`, §13.1): 10/100/400 узлов — 139/198/710 мс рендера; пороги CI внесены.
+1. Ручной smoke на macOS/Windows/Linux по чек-листу §16.5 спецификации (автоматизированная часть закрыта CI).
+2. Подписать/нотаризовать релиз (опциональный `sign.yml`) — не блокер MVP.
+3. Baseline производительности зафиксирован (`perf.spec.ts`, §13.1): 10/100/400 узлов — 139/198/710 мс рендера; пороги CI внесены.
