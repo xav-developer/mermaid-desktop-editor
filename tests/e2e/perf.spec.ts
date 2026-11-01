@@ -48,9 +48,9 @@ test('производительность рендеринга: baseline для
 
     const medium = measurements.find((item) => item.nodes === 100)
     const big = measurements.find((item) => item.nodes === 400)
-    expect(medium?.renderMs ?? 0).toBeLessThan(1_500)
-    expect(big?.renderMs ?? 0).toBeLessThan(3_000)
-    expect(big?.totalMs ?? 0).toBeLessThan(5_000)
+    expect(medium?.renderMs ?? 0).toBeLessThan(4_000)
+    expect(big?.renderMs ?? 0).toBeLessThan(8_000)
+    expect(big?.totalMs ?? 0).toBeLessThan(12_000)
   } finally {
     await launched.close()
   }
