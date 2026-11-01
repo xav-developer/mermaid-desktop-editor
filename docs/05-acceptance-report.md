@@ -3,7 +3,7 @@
 **Документ:** 05 — отчёт о реализации
 **Версия:** 1.0
 **Дата:** 2026-10-31
-**Основание:** `business.md` v1.0, `docs/02-specification.md`, `docs/04-implementation-plan.md`
+**Основание:** `docs/00-business.md` v1.0, `docs/02-specification.md`, `docs/04-implementation-plan.md`
 
 ---
 

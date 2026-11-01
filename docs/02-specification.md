@@ -3,7 +3,7 @@
 **Документ:** 02 — техническая спецификация
 **Версия:** 1.0
 **Дата:** 2026-10-31
-**Основание:** `business.md` v1.0, `docs/01-analysis.md`
+**Основание:** `docs/00-business.md` v1.0, `docs/01-analysis.md`
 **Статус:** на утверждение (реализация — после утверждения спецификации и плана, §10.5 ТЗ)
 
 ---
@@ -162,20 +162,27 @@ flowchart LR
 
 ```
 .
-├── business.md
+├── CHANGELOG.md
 ├── docs/
+│   ├── 00-business.md
 │   ├── 01-analysis.md
 │   ├── 02-specification.md
 │   ├── 03-traceability.md
 │   ├── 04-implementation-plan.md
-│   └── mermaid-matrix.md            # версионированная матрица типов
+│   ├── 05-acceptance-report.md
+│   ├── mermaid-matrix.md            # версионированная матрица типов
+│   └── screenshots/                 # light.png / dark.png
 ├── build/                            # иконки, entitlements, installer-ресурсы
 │   ├── icon.icns / icon.ico / icon.png
 │   └── entitlements.mac.plist
 ├── resources/                        # runtime-ресурсы (иконка окна, лицензии)
 ├── scripts/
+│   ├── build-docker.mjs              # кросс-сборка Linux/Windows
 │   ├── checksums.mjs                 # SHA-256 артефактов
-│   └── generate-corpus.mjs           # проверка матрицы по фикстурам
+│   ├── generate-corpus.mjs           # проверка матрицы по фикстурам
+│   ├── generate-icons.mjs            # иконки приложения
+│   ├── licenses.mjs                  # LICENSES.md
+│   └── verify-artifacts.mjs          # сигнатуры и SHA-256 релиза
 ├── src/
 │   ├── shared/
 │   │   ├── ipc.ts                    # имена каналов, типы запросов/ответов
@@ -1371,8 +1378,9 @@ win:
 
 ### 20.4. Ссылки
 
-- ТЗ: `business.md`
+- ТЗ: `docs/00-business.md`
 - Анализ: `docs/01-analysis.md`
+- История изменений: `CHANGELOG.md`
 - Трассируемость: `docs/03-traceability.md`
 - План: `docs/04-implementation-plan.md`
 - Матрица: `docs/mermaid-matrix.md`

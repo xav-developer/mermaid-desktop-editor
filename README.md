@@ -195,12 +195,14 @@ npm run test:e2e
 
 ## Документы
 
+- `docs/00-business.md` — входное ТЗ (перенесено из корня).
 - `docs/01-analysis.md` — анализ ТЗ, риски, решения по открытым вопросам.
 - `docs/02-specification.md` — техническая спецификация.
 - `docs/03-traceability.md` — трассируемость 100 требований P0.
 - `docs/04-implementation-plan.md` — план из 17 этапов.
 - `docs/mermaid-matrix.md` — матрица типов `mermaid@12.2.0`.
 - `docs/05-acceptance-report.md` — отчёт о реализации и проверках.
+- `CHANGELOG.md` — история изменений (Keep a Changelog).
 
 ---
 
