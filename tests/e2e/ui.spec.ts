@@ -3,6 +3,8 @@ import { launchApp, setContent, state, waitForRender } from './helpers'
 
 const isMac = process.platform === 'darwin'
 const mod = isMac ? 'Meta' : 'Control'
+// CodeMirror по умолчанию: redo = Mod-y на Windows/Linux, Mod-Shift-z на macOS.
+const redoKey = isMac ? 'Meta+Shift+z' : 'Control+y'
 
 test('undo/redo в редакторе', async () => {
   const launched = await launchApp()
@@ -17,7 +19,7 @@ test('undo/redo в редакторе', async () => {
 
     await page.keyboard.press(`${mod}+z`)
     await expect.poll(async () => (await state(page)).tabs[0]?.content).not.toContain('B-->C')
-    await page.keyboard.press(`${mod}+Shift+z`)
+    await page.keyboard.press(redoKey)
     await expect.poll(async () => (await state(page)).tabs[0]?.content).toContain('B-->C')
   } finally {
     await launched.close()

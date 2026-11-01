@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { launchApp, setContent, state } from './helpers'
+import { crashApp, launchApp, setContent, state } from './helpers'
 
 test('восстанавливает несохранённый буфер после аварийного завершения', async () => {
   const first = await launchApp()
@@ -13,9 +13,13 @@ test('восстанавливает несохранённый буфер по�
     const recoveryDir = path.join(userData, 'recovery')
     const entries = await fs.readdir(recoveryDir)
     expect(entries.length).toBe(1)
+    const recoveryFile = path.join(recoveryDir, entries[0] as string)
+    expect(await fs.readFile(recoveryFile, 'utf8')).toContain('Восстановление-->Работает')
 
-    first.app.process().kill('SIGKILL')
-    await first.close({ keepProfile: true })
+    await crashApp(first)
+    // Файл recovery должен пережить аварийное завершение.
+    expect(await fs.readFile(recoveryFile, 'utf8')).toContain('Восстановление-->Работает')
+    await fs.rm(first.workDir, { recursive: true, force: true }).catch(() => undefined)
 
     const second = await launchApp({ userData })
     try {
@@ -38,6 +42,6 @@ test('восстанавливает несохранённый буфер по�
       await second.close()
     }
   } finally {
-    await fs.rm(path.join(userData, 'recovery'), { recursive: true, force: true }).catch(() => undefined)
+    await fs.rm(userData, { recursive: true, force: true }).catch(() => undefined)
   }
 })

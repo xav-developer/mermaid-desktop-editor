@@ -1,4 +1,5 @@
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright'
+import { execFileSync } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -103,6 +104,41 @@ interface TestApi {
   closeAll: () => Promise<boolean>
   activate: (docId: string) => void
   waitForRender: (timeoutMs?: number) => Promise<string>
+}
+
+/** Жёстко завершает приложение (имитация аварийного завершения) и ждёт выхода процесса. */
+export async function crashApp(launched: LaunchedApp): Promise<void> {
+  const proc = launched.app.process()
+  const pid = proc.pid
+  const alive = (): boolean => {
+    if (!pid) return false
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch {
+      return false
+    }
+  }
+  const killTree = (): void => {
+    try {
+      if (process.platform === 'win32' && pid) {
+        execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
+      } else {
+        proc.kill('SIGKILL')
+      }
+    } catch {
+      /* процесс уже завершён */
+    }
+  }
+
+  killTree()
+  const started = Date.now()
+  while (alive() && Date.now() - started < 8000) {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  if (alive()) killTree()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  if (alive()) throw new Error('Не удалось завершить процесс приложения')
 }
 
 export async function state(page: Page): Promise<AppState> {
