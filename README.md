@@ -27,9 +27,9 @@
 
 | Платформа | Файл |
 | --- | --- |
-| macOS (Apple Silicon, arm64) | `Mermaid Desktop Editor-<версия>-mac-arm64.dmg` (внутри `.app`); локально также доступен zip с `.app` |
-| Linux (x86_64) | `Mermaid Desktop Editor-<версия>-linux-x86_64.AppImage` |
-| Windows (x86_64) | `Mermaid Desktop Editor-<версия>-win-x64.exe` (portable) |
+| macOS (Apple Silicon, arm64) | `Mermaid-Desktop-Editor-<версия>-mac-arm64.dmg` (внутри `.app`); локально также доступен zip с `.app` |
+| Linux (x86_64) | `Mermaid-Desktop-Editor-<версия>-linux-x86_64.AppImage` |
+| Windows (x86_64) | `Mermaid-Desktop-Editor-<версия>-win-x64.exe` (portable) |
 
 Контрольные суммы — `SHA256SUMS.txt`. Проверка на macOS/Linux:
 
@@ -57,14 +57,14 @@ xattr -dr com.apple.quarantine "/Applications/Mermaid Desktop Editor.app"
 **Linux.** Сделайте файл исполняемым:
 
 ```bash
-chmod +x "Mermaid Desktop Editor-0.1.0-linux-x86_64.AppImage"
-./"Mermaid Desktop Editor-0.1.0-linux-x86_64.AppImage"
+chmod +x "Mermaid-Desktop-Editor-0.1.0-linux-x86_64.AppImage"
+./"Mermaid-Desktop-Editor-0.1.0-linux-x86_64.AppImage"
 ```
 
 AppImage требует FUSE. Если FUSE нет:
 
 ```bash
-./"Mermaid Desktop Editor-0.1.0-linux-x86_64.AppImage" --appimage-extract-and-run
+./"Mermaid-Desktop-Editor-0.1.0-linux-x86_64.AppImage" --appimage-extract-and-run
 ```
 
 Подпись и notarization описаны как отдельная опция (`.github/workflows/sign.yml`); сертификаты не нужны для локальной сборки.

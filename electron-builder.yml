@@ -20,7 +20,7 @@ extraResources:
 
 asar: true
 compression: normal
-artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+artifactName: Mermaid-Desktop-Editor-${version}-${os}-${arch}.${ext}
 
 mac:
   target:
@@ -36,7 +36,7 @@ mac:
   darkModeSupport: true
 
 dmg:
-  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  artifactName: Mermaid-Desktop-Editor-${version}-mac-${arch}.${ext}
 
 linux:
   target:
@@ -53,7 +53,7 @@ linux:
       Categories: Development;Graphics;
 
 appImage:
-  artifactName: ${productName}-${version}-linux-${arch}.${ext}
+  artifactName: Mermaid-Desktop-Editor-${version}-linux-${arch}.${ext}
 
 win:
   target:
@@ -64,6 +64,6 @@ win:
   signAndEditExecutable: false
 
 portable:
-  artifactName: ${productName}-${version}-win-${arch}.${ext}
+  artifactName: Mermaid-Desktop-Editor-${version}-win-${arch}.${ext}
 
 publish: null
