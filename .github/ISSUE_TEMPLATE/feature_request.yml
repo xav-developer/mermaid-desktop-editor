@@ -1,0 +1,40 @@
+name: Feature request
+description: Предложить возможность или улучшение
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Опишите задачу, а не готовое решение: так проще понять сценарий использования.
+        Объём MVP и явные ограничения перечислены в `README.md` и `docs/00-business.md`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу нужно решить
+      description: Что неудобно сейчас и в каком сценарии.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое решение
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Альтернативы и обходные пути
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Приоритет по вашему мнению
+      options:
+        - P0 — блокирует работу
+        - P1 — сильно мешает
+        - P2 — приятное улучшение
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Подтверждение
+      options:
+        - label: Я проверил, что такой запрос ещё не описан в issues
+          required: true

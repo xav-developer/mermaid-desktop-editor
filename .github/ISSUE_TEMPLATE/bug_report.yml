@@ -1,0 +1,70 @@
+name: Bug report
+description: Сообщить о воспроизводимой ошибке в приложении
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за сообщение. Перед отправкой проверьте, что ошибка воспроизводится
+        в последнем релизе и ещё не описана в существующих issues.
+
+        **Не вставляйте сюда содержимое конфиденциальных документов и токены.**
+  - type: input
+    id: version
+    attributes:
+      label: Версия приложения
+      description: Пункт меню «Справка → О программе».
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Операционная система
+      options:
+        - macOS (Apple Silicon, arm64)
+        - Linux (x86_64)
+        - Windows (x86_64)
+        - Другая
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть файл …
+        2. Ввести …
+        3. Нажать …
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: diagram
+    attributes:
+      label: Минимальный пример диаграммы
+      description: Код `.mmd`, на котором воспроизводится ошибка, если он нужен.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи
+      description: Файлы из каталога `userData/logs` (содержимое документов туда не пишется).
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Подтверждение
+      options:
+        - label: Я проверил последний релиз и поиск по существующим issues
+          required: true
+        - label: В сообщении нет конфиденциальных данных
+          required: true
