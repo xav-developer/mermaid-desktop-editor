@@ -6,6 +6,14 @@
   "author": "Mermaid Desktop Editor contributors",
   "license": "MIT",
   "private": true,
+  "homepage": "https://github.com/xav-developer/mermaid-desktop-editor#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xav-developer/mermaid-desktop-editor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xav-developer/mermaid-desktop-editor/issues"
+  },
   "main": "./out/main/index.js",
   "engines": {
     "node": ">=22.12.0"

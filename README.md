@@ -25,7 +25,11 @@
 
 Готовые артефакты публикуются в GitHub Releases: **https://github.com/xav-developer/mermaid-desktop-editor/releases/latest**
 
-Репозиторий: **https://github.com/xav-developer/mermaid-desktop-editor** (private). CI: GitHub Actions (`ci.yml`, `release.yml`).
+Репозиторий: **https://github.com/xav-developer/mermaid-desktop-editor**. CI: GitHub Actions (`ci.yml`, `release.yml`).
+
+> **Сборки не подписаны.** MVP не проходит code signing и notarization, поэтому macOS и Windows
+> покажут предупреждение при первом запуске. Это ожидаемо, а не ошибка; как обойти — в разделе
+> «Неподписанные сборки» ниже. Контрольные суммы — `SHA256SUMS.txt`.
 
 | Платформа | Файл |
 | --- | --- |
@@ -208,4 +212,4 @@ npm run test:e2e
 
 ## Лицензия
 
-MIT. Сторонние компоненты — см. `LICENSES.md`.
+MIT — полный текст в [`LICENSE`](LICENSE). Сторонние компоненты — см. [`LICENSES.md`](LICENSES.md).
