@@ -3,34 +3,87 @@
  * Сообщения не содержат содержимого документов (см. спецификацию §12.7).
  */
 
+import { t } from './i18n'
 export const ERROR_MESSAGES = {
-  OPEN_NOT_FOUND: 'Файл не найден.',
-  OPEN_IS_DIRECTORY: 'Это каталог, а не файл.',
-  OPEN_UNSUPPORTED_EXT: 'Поддерживаются файлы .mmd и .mermaid.',
-  OPEN_TOO_LARGE: 'Файл больше 10 МБ — редактирование таких файлов не поддерживается.',
-  OPEN_BINARY: 'Файл выглядит бинарным и не может быть открыт как Mermaid-код.',
-  OPEN_NOT_UTF8: 'Файл не в кодировке UTF-8. Пересохраните его в UTF-8 и попробуйте снова.',
-  OPEN_UTF16: 'Файл в кодировке UTF-16. Пересохраните его в UTF-8 и попробуйте снова.',
-  OPEN_READ_FAILED: 'Не удалось прочитать файл.',
-  SAVE_EACCES: 'Нет прав на запись в этот файл. Используйте «Сохранить как…».',
-  SAVE_ENOSPC: 'На диске недостаточно места. Изменения сохранены в буфере и в резервной копии.',
-  SAVE_EROFS: 'Файловая система доступна только для чтения.',
-  SAVE_ENOENT: 'Каталог для сохранения больше не существует.',
-  SAVE_EISDIR: 'По этому пути находится каталог.',
-  SAVE_CONFLICT: 'Файл был изменён на диске после открытия.',
-  SAVE_TOO_LARGE: 'Содержимое слишком велико для сохранения.',
-  SAVE_UNKNOWN: 'Не удалось сохранить файл.',
-  DIALOG_UNKNOWN: 'Не удалось выполнить операцию.',
-  EXPORT_NO_RENDER: 'Экспорт недоступен: в диаграмме ошибка.',
-  EXPORT_TOO_LARGE: 'Изображение слишком большое для экспорта. Уменьшите масштаб.',
-  EXPORT_EXTERNAL: 'Диаграмма содержит внешний ресурс; экспорт без сети невозможен.',
-  EXPORT_BAD_SVG: 'Не удалось подготовить SVG к экспорту.',
-  EXPORT_BAD_PNG: 'Не удалось подготовить PNG к сохранению.',
-  EXPORT_WRITE_FAILED: 'Не удалось записать файл экспорта.',
-  RECOVERY_FAILED: 'Не удалось сохранить резервную копию.',
-  INVALID_REQUEST: 'Некорректный запрос.',
-  UNKNOWN: 'Неизвестная ошибка.'
-} as const
+  get OPEN_NOT_FOUND() {
+    return t('OPEN_NOT_FOUND')
+  },
+  get OPEN_IS_DIRECTORY() {
+    return t('OPEN_IS_DIRECTORY')
+  },
+  get OPEN_UNSUPPORTED_EXT() {
+    return t('OPEN_UNSUPPORTED_EXT')
+  },
+  get OPEN_TOO_LARGE() {
+    return t('OPEN_TOO_LARGE')
+  },
+  get OPEN_BINARY() {
+    return t('OPEN_BINARY')
+  },
+  get OPEN_NOT_UTF8() {
+    return t('OPEN_NOT_UTF8')
+  },
+  get OPEN_UTF16() {
+    return t('OPEN_UTF16')
+  },
+  get OPEN_READ_FAILED() {
+    return t('OPEN_READ_FAILED')
+  },
+  get SAVE_EACCES() {
+    return t('SAVE_EACCES')
+  },
+  get SAVE_ENOSPC() {
+    return t('SAVE_ENOSPC')
+  },
+  get SAVE_EROFS() {
+    return t('SAVE_EROFS')
+  },
+  get SAVE_ENOENT() {
+    return t('SAVE_ENOENT')
+  },
+  get SAVE_EISDIR() {
+    return t('SAVE_EISDIR')
+  },
+  get SAVE_CONFLICT() {
+    return t('SAVE_CONFLICT')
+  },
+  get SAVE_TOO_LARGE() {
+    return t('SAVE_TOO_LARGE')
+  },
+  get SAVE_UNKNOWN() {
+    return t('SAVE_UNKNOWN')
+  },
+  get DIALOG_UNKNOWN() {
+    return t('DIALOG_UNKNOWN')
+  },
+  get EXPORT_NO_RENDER() {
+    return t('EXPORT_NO_RENDER')
+  },
+  get EXPORT_TOO_LARGE() {
+    return t('EXPORT_TOO_LARGE')
+  },
+  get EXPORT_EXTERNAL() {
+    return t('EXPORT_EXTERNAL')
+  },
+  get EXPORT_BAD_SVG() {
+    return t('EXPORT_BAD_SVG')
+  },
+  get EXPORT_BAD_PNG() {
+    return t('EXPORT_BAD_PNG')
+  },
+  get EXPORT_WRITE_FAILED() {
+    return t('EXPORT_WRITE_FAILED')
+  },
+  get RECOVERY_FAILED() {
+    return t('RECOVERY_FAILED')
+  },
+  get INVALID_REQUEST() {
+    return t('INVALID_REQUEST')
+  },
+  get UNKNOWN() {
+    return t('UNKNOWN')
+  }
+}
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES
 

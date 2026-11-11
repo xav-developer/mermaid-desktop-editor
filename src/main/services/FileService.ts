@@ -4,9 +4,11 @@ import { createHash, randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { AppError } from '@shared/errors'
 import { MAX_FILE_BYTES } from '@shared/constants'
-import type { Eol } from '@shared/ipc'
+import type { Eol, DocumentFormat } from '@shared/ipc'
 
 export interface TextFileData {
+  identity: { dev: number; ino: number; nlink: number }
+  format: DocumentFormat
   realPath: string
   content: string
   eol: Eol
@@ -49,8 +51,13 @@ export function normalizeToLf(text: string): string {
 }
 
 /** Кодирование для записи на диск. */
-export function encodeContent(content: string, eol: Eol, bom: boolean): Buffer {
-  const text = eol === 'crlf' ? content.replace(/\n/g, '\r\n') : content
+export function encodeContent(
+  content: string,
+  eol: Eol,
+  bom: boolean,
+  format: DocumentFormat = 'mermaid'
+): Buffer {
+  const text = format === 'markdown' ? content : eol === 'crlf' ? content.replace(/\n/g, '\r\n') : content
   const body = Buffer.from(text, 'utf8')
   if (!bom) return body
   return Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), body])
@@ -58,14 +65,17 @@ export function encodeContent(content: string, eol: Eol, bom: boolean): Buffer {
 
 function decodeUtf8OrThrow(buffer: Buffer): string {
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buffer)
   } catch {
     throw new AppError('OPEN_NOT_UTF8')
   }
 }
 
 export class FileService {
-  async readTextFile(inputPath: string): Promise<TextFileData> {
+  async readTextFile(
+    inputPath: string,
+    format: DocumentFormat = path.extname(inputPath).toLowerCase() === '.md' ? 'markdown' : 'mermaid'
+  ): Promise<TextFileData> {
     let stat
     try {
       stat = await fs.stat(inputPath)
@@ -98,7 +108,7 @@ export class FileService {
     const body = bom ? buffer.subarray(3) : buffer
     const decoded = decodeUtf8OrThrow(Buffer.from(body))
     const eol = detectEol(decoded)
-    const content = normalizeToLf(decoded)
+    const content = format === 'markdown' ? decoded : normalizeToLf(decoded)
 
     let realPath: string
     try {
@@ -109,6 +119,8 @@ export class FileService {
 
     return {
       realPath,
+      identity: { dev: stat.dev, ino: stat.ino, nlink: stat.nlink },
+      format,
       content,
       eol,
       bom,
@@ -120,9 +132,9 @@ export class FileService {
   }
 
   /** Безопасное чтение для watcher'а: ошибки не выбрасываются наружу. */
-  async tryReadTextFile(target: string): Promise<TextFileData | null> {
+  async tryReadTextFile(target: string, format?: DocumentFormat): Promise<TextFileData | null> {
     try {
-      return await this.readTextFile(target)
+      return await this.readTextFile(target, format)
     } catch {
       return null
     }
@@ -173,10 +185,17 @@ export class FileService {
    * Атомарная запись: temp + fsync + rename (+ fsync каталога на POSIX).
    * Гарантирует, что при сбое исходный файл не будет частично перезаписан.
    */
-  async writeAtomic(realPath: string, content: string, eol: Eol, bom: boolean): Promise<WriteResult> {
+  async writeAtomic(
+    realPath: string,
+    content: string,
+    eol: Eol,
+    bom: boolean,
+    format: DocumentFormat = 'mermaid'
+  ): Promise<WriteResult> {
     const dir = path.dirname(realPath)
     const base = path.basename(realPath)
-    const buffer = encodeContent(content, eol, bom)
+    const buffer = encodeContent(content, eol, bom, format)
+    if (buffer.byteLength > MAX_FILE_BYTES) throw new AppError('SAVE_TOO_LARGE')
 
     await assertWritableIfExists(realPath)
 

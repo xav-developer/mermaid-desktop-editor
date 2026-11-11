@@ -1,9 +1,11 @@
 import { app, ipcMain } from 'electron'
 import path from 'node:path'
+import { t } from '@shared/i18n'
 import { AppError, ERROR_MESSAGES } from '@shared/errors'
 import {
   IPC,
   type DiskSnapshot,
+  type DocumentFormat,
   type DocumentSnapshot,
   type OpenPathRequest,
   type SaveErrorCode,
@@ -45,7 +47,7 @@ function saveErrorCode(error: AppError): SaveErrorCode {
   }
 }
 
-async function diskSnapshot(ctx: AppContext, target: string): Promise<DiskSnapshot> {
+async function diskSnapshot(ctx: AppContext, target: string, format?: DocumentFormat): Promise<DiskSnapshot> {
   const stat = await ctx.files.stat(target)
   if (!stat.exists) {
     return {
@@ -60,7 +62,7 @@ async function diskSnapshot(ctx: AppContext, target: string): Promise<DiskSnapsh
       readOnly: false
     }
   }
-  const file = await ctx.files.tryReadTextFile(target)
+  const file = await ctx.files.tryReadTextFile(target, format)
   if (!file) {
     return {
       exists: true,
@@ -78,6 +80,7 @@ async function diskSnapshot(ctx: AppContext, target: string): Promise<DiskSnapsh
     exists: true,
     path: target,
     content: file.content,
+    format: file.format,
     eol: file.eol,
     bom: file.bom,
     mtimeMs: file.mtimeMs,
@@ -100,6 +103,11 @@ async function openDocument(
   const absolute = path.resolve(requestedPath)
   try {
     const file = await ctx.files.readTextFile(absolute)
+    if (ctx.registry.isReserved(file.realPath)) {
+      if (!silent)
+        await ctx.dialogs.showError(ctx.getWindow(), { title: t('openFailed'), message: t('targetBusy') })
+      return null
+    }
     const existing = ctx.registry.findByPath(file.realPath)
     if (existing) {
       ctx.watcher.noteFileState(existing.docId, {
@@ -112,6 +120,8 @@ async function openDocument(
     const record = ctx.registry.createRecord()
     ctx.registry.updateFromFile(record.docId, file, absolute)
     ctx.watcher.watch(record.docId, file.realPath, {
+      format: file.format,
+      identity: file.identity,
       hash: file.hash,
       mtimeMs: file.mtimeMs,
       size: file.size
@@ -125,7 +135,7 @@ async function openDocument(
     ctx.logger.warn('doc.open_failed', { code: appError.code })
     if (!silent) {
       await ctx.dialogs.showError(ctx.getWindow(), {
-        title: 'Не удалось открыть файл',
+        title: t('openFailed'),
         message: appError.message
       })
     }
@@ -146,23 +156,45 @@ async function saveAsFlow(
     suggestedName ??
     (record.displayPath ? record.displayPath : path.join(app.getPath('documents'), 'diagram.mmd'))
 
-  const chosen = await ctx.dialogs.saveDocument(ctx.getWindow(), defaultName)
+  const chosen = await ctx.dialogs.saveDocument(ctx.getWindow(), defaultName, record.format)
   if (!chosen) return { ok: false, canceled: true }
 
-  const finalPath = ensureExtension(chosen, '.mmd')
+  const finalPath = ensureExtension(chosen, record.format === 'markdown' ? '.md' : '.mmd')
+  if ((path.extname(finalPath).toLowerCase() === '.md') !== (record.format === 'markdown')) {
+    return {
+      ok: false,
+      code: 'UNKNOWN',
+      message: t('formatMismatch')
+    }
+  }
   const realTarget = await ctx.files.realpathOrSelf(finalPath)
 
   const other = ctx.registry.findByPath(realTarget)
-  if (other && other.docId !== docId) {
+  const release = ctx.registry.reserve(realTarget, docId)
+  if ((other && other.docId !== docId) || !release) {
     return {
       ok: false,
       code: 'CONFLICT',
-      message: 'Этот файл уже открыт в другой вкладке. Закройте её или выберите другое имя.'
+      message: t('targetBusy')
     }
   }
 
   try {
-    const written = await ctx.files.writeAtomic(realTarget, content, eol, bom)
+    const shownDisk = await diskSnapshot(ctx, realTarget, record.format)
+    if (shownDisk.exists) {
+      if (!shownDisk.hash) return { ok: false, code: 'EACCES', message: ERROR_MESSAGES.SAVE_EACCES }
+      if (!(await ctx.dialogs.confirmOverwrite(ctx.getWindow(), shownDisk)))
+        return { ok: false, canceled: true }
+    }
+    const checkedDisk = await diskSnapshot(ctx, realTarget, record.format)
+    if (
+      checkedDisk.exists !== shownDisk.exists ||
+      checkedDisk.hash !== shownDisk.hash ||
+      checkedDisk.mtimeMs !== shownDisk.mtimeMs
+    ) {
+      return { ok: false, code: 'CONFLICT', message: ERROR_MESSAGES.SAVE_CONFLICT }
+    }
+    const written = await ctx.files.writeAtomic(realTarget, content, eol, bom, record.format)
     if (record.path && record.path !== realTarget) ctx.watcher.unwatch(docId)
     ctx.registry.updateAfterSave(docId, {
       path: realTarget,
@@ -173,12 +205,12 @@ async function saveAsFlow(
       readOnly: false
     })
     ctx.watcher.watch(docId, realTarget, {
+      format: record.format,
       hash: written.hash,
       mtimeMs: written.mtimeMs,
       size: written.size
     })
     await ctx.settings.addRecentFile(finalPath)
-    await ctx.recovery.drop(docId)
     ctx.rebuildMenu()
     ctx.logger.info('doc.save_as', { docId: docId.slice(0, 8), size: written.size })
     return {
@@ -193,20 +225,35 @@ async function saveAsFlow(
   } catch (error) {
     const appError = error instanceof AppError ? error : new AppError('SAVE_UNKNOWN')
     return { ok: false, code: saveErrorCode(appError), message: appError.message }
+  } finally {
+    release()
   }
 }
 
 export function registerDocHandlers(ctx: AppContext): void {
+  const handleSerialized = (
+    channel: string,
+    handler: (event: Electron.IpcMainInvokeEvent, raw: unknown) => Promise<unknown>
+  ): void => {
+    ipcMain.handle(channel, (event, raw: unknown) => {
+      const id = validateDocId(raw && typeof raw === 'object' && 'docId' in raw ? raw.docId : undefined)
+      if (!id.ok) return handler(event, raw)
+      return ctx.registry.operations.run(id.value, () => handler(event, raw))
+    })
+  }
   ipcMain.handle(IPC.docNew, (_event, raw: unknown) => {
     const content =
       raw && typeof raw === 'object' && 'content' in raw ? (raw as { content?: unknown }).content : ''
     const parsed = content === undefined ? { ok: true as const, value: '' } : validateContent(content)
-    const record = ctx.registry.createRecord()
+    const format =
+      raw && typeof raw === 'object' && 'format' in raw && raw.format === 'markdown' ? 'markdown' : 'mermaid'
+    const record = ctx.registry.createRecord(format)
     const snapshot: DocumentSnapshot = {
       docId: record.docId,
       path: null,
       displayName: ctx.nextUntitledName(),
       content: parsed.ok ? parsed.value : '',
+      format,
       eol: 'lf',
       bom: false,
       mtimeMs: null,
@@ -216,6 +263,15 @@ export function registerDocHandlers(ctx: AppContext): void {
     }
     ctx.logger.info('doc.new', { docId: record.docId.slice(0, 8) })
     return snapshot
+  })
+
+  handleSerialized(IPC.docRebind, async (_event, raw: unknown) => {
+    const parsed = validateDocId(raw && typeof raw === 'object' && 'docId' in raw ? raw.docId : undefined)
+    if (!parsed.ok) return null
+    const chosen = await ctx.dialogs.openDocuments(ctx.getWindow(), true)
+    const target = chosen?.[0]
+    if (!target || !validateOpenPath(target, process.platform).ok) return null
+    return rebindDocument(ctx, parsed.value, target)
   })
 
   ipcMain.handle(IPC.docOpenDialog, async () => {
@@ -235,7 +291,7 @@ export function registerDocHandlers(ctx: AppContext): void {
     const validated = validateOpenPath(request.path, process.platform)
     if (!validated.ok) {
       await ctx.dialogs.showError(ctx.getWindow(), {
-        title: 'Не удалось открыть файл',
+        title: t('openFailed'),
         message: ERROR_MESSAGES.OPEN_UNSUPPORTED_EXT
       })
       return null
@@ -243,21 +299,23 @@ export function registerDocHandlers(ctx: AppContext): void {
     return openDocument(ctx, validated.value, request.silent === true)
   })
 
-  ipcMain.handle(IPC.docSave, async (_event, raw: unknown): Promise<SaveResult> => {
+  handleSerialized(IPC.docSave, async (_event, raw: unknown): Promise<SaveResult> => {
     const parsed = validateSaveRequest(raw)
     if (!parsed.ok) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
     const request = parsed.value
     const record = ctx.registry.get(request.docId)
     if (!record) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
+    if (request.format !== record.format)
+      return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
 
     if (!record.path) {
       return saveAsFlow(ctx, request.docId, request.content, request.eol, request.bom)
     }
 
-    if (!request.force) {
+    {
       const stat = await ctx.files.stat(record.path)
       if (stat.exists && request.expectedMtimeMs !== null && stat.mtimeMs !== request.expectedMtimeMs) {
-        const disk = await diskSnapshot(ctx, record.path)
+        const disk = await diskSnapshot(ctx, record.path, record.format)
         return {
           ok: false,
           code: 'CONFLICT',
@@ -268,7 +326,7 @@ export function registerDocHandlers(ctx: AppContext): void {
       if (stat.exists && request.expectedHash) {
         const hash = await ctx.files.hashFile(record.path)
         if (hash && hash !== request.expectedHash) {
-          const disk = await diskSnapshot(ctx, record.path)
+          const disk = await diskSnapshot(ctx, record.path, record.format)
           return {
             ok: false,
             code: 'CONFLICT',
@@ -280,7 +338,13 @@ export function registerDocHandlers(ctx: AppContext): void {
     }
 
     try {
-      const written = await ctx.files.writeAtomic(record.path, request.content, request.eol, request.bom)
+      const written = await ctx.files.writeAtomic(
+        record.path,
+        request.content,
+        request.eol,
+        request.bom,
+        record.format
+      )
       ctx.registry.updateAfterSave(request.docId, {
         path: record.path,
         displayPath: record.displayPath ?? record.path,
@@ -294,7 +358,6 @@ export function registerDocHandlers(ctx: AppContext): void {
         mtimeMs: written.mtimeMs,
         size: written.size
       })
-      await ctx.recovery.drop(request.docId)
       ctx.logger.info('doc.save', { docId: request.docId.slice(0, 8), size: written.size })
       return {
         ok: true,
@@ -312,11 +375,11 @@ export function registerDocHandlers(ctx: AppContext): void {
     }
   })
 
-  ipcMain.handle(IPC.docSaveAs, async (_event, raw: unknown): Promise<SaveResult> => {
+  handleSerialized(IPC.docSaveAs, async (_event, raw: unknown): Promise<SaveResult> => {
     const parsed = validateSaveAsRequest(raw)
     if (!parsed.ok) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
     const request = parsed.value
-    if (!ctx.registry.get(request.docId)) {
+    if (!ctx.registry.get(request.docId) || ctx.registry.get(request.docId)?.format !== request.format) {
       return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
     }
     return saveAsFlow(ctx, request.docId, request.content, request.eol, request.bom, request.suggestedName)
@@ -328,16 +391,16 @@ export function registerDocHandlers(ctx: AppContext): void {
     if (!parsed.ok) return null
     const record = ctx.registry.get(parsed.value)
     if (!record?.path) return null
-    return diskSnapshot(ctx, record.path)
+    return diskSnapshot(ctx, record.path, record.format)
   })
 
-  ipcMain.handle(IPC.docClose, async (_event, raw: unknown) => {
+  handleSerialized(IPC.docClose, async (_event, raw: unknown) => {
     const request = raw as { docId?: unknown; discard?: unknown } | undefined
     const parsed = validateDocId(request?.docId)
     if (!parsed.ok) return
+    if (request?.discard !== false) await ctx.recovery.drop(parsed.value)
     ctx.watcher.unwatch(parsed.value)
     ctx.registry.remove(parsed.value)
-    if (request?.discard !== false) await ctx.recovery.drop(parsed.value)
     ctx.logger.info('doc.close', { docId: parsed.value.slice(0, 8) })
   })
 
@@ -363,10 +426,54 @@ export function registerDocHandlers(ctx: AppContext): void {
 export async function readDisk(ctx: AppContext, docId: string): Promise<DiskSnapshot | null> {
   const record = ctx.registry.get(docId)
   if (!record?.path) return null
-  return diskSnapshot(ctx, record.path)
+  return diskSnapshot(ctx, record.path, record.format)
 }
 
 export { openDocument, diskSnapshot }
+
+export async function rebindDocument(
+  ctx: AppContext,
+  docId: string,
+  target: string,
+  identity?: TextFileData['identity']
+): Promise<DiskSnapshot | null> {
+  const record = ctx.registry.get(docId)
+  if (!record) return null
+  const file = await ctx.files.tryReadTextFile(target)
+  if (!file || file.format !== record.format) return null
+  if (!validateOpenPath(target, process.platform).ok) return null
+  if (
+    identity &&
+    (file.identity.dev !== identity.dev || file.identity.ino !== identity.ino || file.identity.nlink !== 1)
+  )
+    return null
+  const release = ctx.registry.reserve(file.realPath, docId)
+  if (!release) return null
+  try {
+    ctx.registry.updateFromFile(docId, file, target)
+    ctx.watcher.watch(docId, file.realPath, {
+      format: record.format,
+      hash: file.hash,
+      mtimeMs: file.mtimeMs,
+      size: file.size,
+      identity: file.identity
+    })
+    return {
+      exists: true,
+      path: target,
+      content: file.content,
+      format: file.format,
+      eol: file.eol,
+      bom: file.bom,
+      hash: file.hash,
+      mtimeMs: file.mtimeMs,
+      size: file.size,
+      readOnly: file.readOnly
+    }
+  } finally {
+    release()
+  }
+}
 
 /** Утилита для тестов и сценария «открыть дисковую копию»: basename без расширения. */
 export function defaultExportName(documentName: string, extension: string): string {

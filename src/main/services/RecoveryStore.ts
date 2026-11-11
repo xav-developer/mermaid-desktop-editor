@@ -1,5 +1,9 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import { t } from '@shared/i18n'
+import { randomUUID } from 'node:crypto'
+import { MAX_RECOVERY_BYTES } from '@shared/constants'
+import { SerialQueue } from '@shared/SerialQueue'
 import type { RecoveryEntry, RecoveryEntryMeta, RecoveryWriteRequest } from '@shared/ipc'
 import type { Logger } from './Logger'
 import { basenameOf } from './DocumentRegistry'
@@ -13,6 +17,7 @@ type RecoveryEnvelope = RecoveryEntry
  * Запись атомарная; имена файлов — только docId (защита от path traversal).
  */
 export class RecoveryStore {
+  private readonly queue = new SerialQueue()
   constructor(
     private readonly dir: string,
     private readonly logger: Logger
@@ -23,14 +28,20 @@ export class RecoveryStore {
     return path.join(this.dir, `${docId}.json`)
   }
 
-  async write(req: RecoveryWriteRequest): Promise<void> {
+  write(req: RecoveryWriteRequest): Promise<void> {
+    return this.queue.run(req.docId, () => this.writeSnapshot(req))
+  }
+
+  private async writeSnapshot(req: RecoveryWriteRequest): Promise<void> {
+    if (Buffer.byteLength(req.content, 'utf8') > MAX_RECOVERY_BYTES) throw new Error('TOO_LARGE')
     const target = this.fileFor(req.docId)
     await fs.mkdir(this.dir, { recursive: true })
     const entry: RecoveryEnvelope = {
       docId: req.docId,
       path: req.path,
-      displayName: req.path ? basenameOf(req.path) : 'Без имени',
+      displayName: req.path ? basenameOf(req.path) : t('untitled'),
       content: req.content,
+      format: req.format ?? 'mermaid',
       baseHash: req.baseHash,
       mtimeMs: req.mtimeMs,
       eol: req.eol,
@@ -39,9 +50,15 @@ export class RecoveryStore {
       size: Buffer.byteLength(req.content, 'utf8'),
       sequence: Date.now()
     }
-    const tmp = `${target}.${process.pid}.tmp`
+    const tmp = `${target}.${randomUUID()}.tmp`
     try {
-      await fs.writeFile(tmp, JSON.stringify(entry), 'utf8')
+      const handle = await fs.open(tmp, 'wx', 0o600)
+      try {
+        await handle.writeFile(JSON.stringify(entry), 'utf8')
+        await handle.sync()
+      } finally {
+        await handle.close()
+      }
       await fs.rename(tmp, target)
     } catch (error) {
       await fs.rm(tmp, { force: true }).catch(() => undefined)
@@ -64,8 +81,9 @@ export class RecoveryStore {
       return {
         docId,
         path: typeof parsed.path === 'string' ? parsed.path : null,
-        displayName: typeof parsed.displayName === 'string' ? parsed.displayName : 'Без имени',
+        displayName: typeof parsed.path === 'string' ? basenameOf(parsed.path) : t('untitled'),
         content: parsed.content,
+        format: parsed.format === 'markdown' ? 'markdown' : 'mermaid',
         baseHash: typeof parsed.baseHash === 'string' ? parsed.baseHash : null,
         mtimeMs: typeof parsed.mtimeMs === 'number' ? parsed.mtimeMs : null,
         eol: parsed.eol,
@@ -104,12 +122,8 @@ export class RecoveryStore {
     return entries.sort((a, b) => b.savedAt - a.savedAt)
   }
 
-  async drop(docId: string): Promise<void> {
-    try {
-      await fs.rm(this.fileFor(docId), { force: true })
-    } catch {
-      /* ignore */
-    }
+  drop(docId: string): Promise<void> {
+    return this.queue.run(docId, () => fs.rm(this.fileFor(docId), { force: true }))
   }
 
   /** Удаляет снимки старше указанного количества дней. */

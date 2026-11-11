@@ -1,6 +1,7 @@
 import path from 'node:path'
+import { t, setLanguage } from '@shared/i18n'
 import { app, Menu, session } from 'electron'
-import { APP_NAME, CLOSE_TIMEOUT_MS, SETTINGS_FILE, LOG_DIR, RECOVERY_DIR } from '@shared/constants'
+import { APP_NAME, SETTINGS_FILE, LOG_DIR, RECOVERY_DIR } from '@shared/constants'
 import { EVENTS, type FileChangedEvent } from '@shared/ipc'
 import { buildMenu } from './menu'
 import {
@@ -12,6 +13,7 @@ import {
 } from './security'
 import { createMainWindow, type MainWindowHandle } from './window'
 import { registerIpcHandlers } from './ipc/register'
+import { rebindDocument } from './ipc/docHandlers'
 import type { AppContext } from './ipc/context'
 import { Logger } from './services/Logger'
 import { SettingsStore } from './services/SettingsStore'
@@ -49,6 +51,7 @@ async function bootstrap(): Promise<void> {
   const logger = new Logger(path.join(userData, LOG_DIR))
   const settings = new SettingsStore(path.join(userData, SETTINGS_FILE), logger)
   await settings.load()
+  setLanguage(settings.get().ui.language)
 
   const files = new FileService()
   const registry = new DocumentRegistry()
@@ -59,7 +62,6 @@ async function bootstrap(): Promise<void> {
 
   let windowHandle: MainWindowHandle | null = null
   let untitledSeq = 0
-  let dirtyCount = 0
   let quitPending = false
   let cleanedUp = false
 
@@ -85,6 +87,7 @@ async function bootstrap(): Promise<void> {
   }
 
   const cancelClose = (): void => {
+    quitPending = false
     windowHandle?.cancelClose()
   }
 
@@ -102,12 +105,28 @@ async function bootstrap(): Promise<void> {
   const watcher = new FileWatcher(files, logger, (docId, event) => {
     const record = registry.get(docId)
     if (!record) return
+    if (event.type === 'renamed') {
+      void registry.operations
+        .run(docId, async () => {
+          const current = registry.get(docId)
+          if (!current || current.path !== event.oldPath || (await files.stat(event.oldPath)).exists) return
+          const oldPath = current.displayPath ?? event.oldPath
+          const displayTarget = path.join(path.dirname(oldPath), path.basename(event.file.realPath))
+          const disk = await rebindDocument(ctx, docId, displayTarget, event.file.identity)
+          if (disk) send(EVENTS.fileRebound, { docId, oldPath, disk })
+          else send(EVENTS.fileMissing, { docId, reason: 'renamed' })
+        })
+        .catch(() => send(EVENTS.fileMissing, { docId, reason: 'renamed' }))
+      return
+    }
     if (event.type === 'changed') {
       record.hash = event.file.hash
       record.mtimeMs = event.file.mtimeMs
       record.size = event.file.size
       const payload: FileChangedEvent = {
         docId,
+        path: record.displayPath ?? undefined,
+        format: event.file.format,
         content: event.file.content,
         mtimeMs: event.file.mtimeMs,
         size: event.file.size,
@@ -137,7 +156,7 @@ async function bootstrap(): Promise<void> {
       return
     }
     if (event.type === 'missing') {
-      send(EVENTS.fileMissing, { docId, reason: event.reason })
+      send(EVENTS.fileMissing, { docId, path: record.displayPath ?? undefined, reason: event.reason })
       return
     }
     send(EVENTS.fileWatchError, { docId, message: event.message })
@@ -155,7 +174,6 @@ async function bootstrap(): Promise<void> {
     getWindow,
     send,
     setDirtyCount: (count) => {
-      dirtyCount = Math.max(0, count)
       windowHandle?.setDirtyCount(count)
     },
     allowClose: () => windowHandle?.markAllowClose(),
@@ -164,11 +182,12 @@ async function bootstrap(): Promise<void> {
     rebuildMenu: () => rebuild(),
     nextUntitledName: () => {
       untitledSeq += 1
-      return `Без имени-${untitledSeq}`
+      return `${t('untitled')}-${untitledSeq}`
     }
   }
 
   const rebuild = (): void => {
+    setLanguage(settings.get().ui.language)
     Menu.setApplicationMenu(
       buildMenu({
         getWindow,
@@ -203,8 +222,9 @@ async function bootstrap(): Promise<void> {
 
   app.on('before-quit', (event) => {
     if (cleanedUp) return
-    if (!quitPending && dirtyCount > 0 && getWindow()) {
+    if (getWindow()) {
       event.preventDefault()
+      if (quitPending && windowHandle?.isClosePending()) return
       quitPending = true
       const requested = windowHandle?.requestClose() ?? false
       if (!requested) {
@@ -212,12 +232,6 @@ async function bootstrap(): Promise<void> {
         void cleanup().finally(() => app.quit())
         return
       }
-      const guard = setTimeout(() => {
-        if (!cleanedUp) {
-          void cleanup().finally(() => app.exit(0))
-        }
-      }, CLOSE_TIMEOUT_MS + 2_000)
-      guard.unref?.()
       return
     }
     event.preventDefault()

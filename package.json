@@ -38,6 +38,8 @@
     "dist:mac": "npm run build && electron-builder --mac --arm64 --publish never",
     "dist:linux": "npm run build && electron-builder --linux --x64 --publish never",
     "dist:win": "npm run build && electron-builder --win --x64 --publish never",
+    "dist:mac:signed": "node scripts/signing-preflight.mjs mac && npm run build && electron-builder --config electron-builder.signed.cjs --mac --arm64 --publish never && node scripts/verify-mac-signing.mjs",
+    "dist:win:signed": "node scripts/signing-preflight.mjs win && npm run build && electron-builder --config electron-builder.signed.cjs --win --x64 --publish never && powershell -NoProfile -File scripts/verify-win-signing.ps1",
     "dist:dir": "npm run build && electron-builder --dir --publish never",
     "dist:dir:local": "npm run build && electron-builder --dir --publish never -c.electronDist=node_modules/electron/dist",
     "dist:mac:local": "npm run build && electron-builder --mac --arm64 --publish never -c.electronDist=node_modules/electron/dist",

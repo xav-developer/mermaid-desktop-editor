@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { useLanguage } from '../i18n'
 import type { DeepPartial, ResolvedTheme, Settings, ThemeMode } from '@shared/ipc'
 import { MAX_SPLIT_RATIO, MIN_SPLIT_RATIO } from '@shared/constants'
 import { DEFAULT_SETTINGS, mergeSettings } from '@shared/settings'
@@ -37,6 +38,7 @@ export function createSettingsStore(api: PreloadApi): SettingsStore {
   const listeners = new Set<(theme: ResolvedTheme) => void>()
 
   const applyDom = (): void => {
+    useLanguage(state.settings.ui.language)
     if (typeof document === 'undefined') return
     document.documentElement.dataset['theme'] = state.resolvedTheme
     document.documentElement.classList.toggle('theme-dark', state.resolvedTheme === 'dark')
@@ -51,6 +53,7 @@ export function createSettingsStore(api: PreloadApi): SettingsStore {
   }
 
   const refresh = (): void => {
+    useLanguage(state.settings.ui.language)
     setResolved(resolveTheme(state.settings.ui.theme))
   }
 
@@ -82,7 +85,12 @@ export function createSettingsStore(api: PreloadApi): SettingsStore {
   const update = (patch: DeepPartial<Settings>): void => {
     state.settings = mergeSettings(state.settings, patch)
     refresh()
-    persist()
+    if (patch.ui?.language !== undefined) {
+      // Runtime-язык должен предшествовать следующему dialog IPC; запись Main остаётся debounce.
+      if (saveTimer) clearTimeout(saveTimer)
+      saveTimer = null
+      void api.app.updateSettings(plainSettings()).catch(() => undefined)
+    } else persist()
   }
 
   const setTheme = (mode: ThemeMode): void => {

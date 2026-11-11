@@ -38,6 +38,20 @@ test('восстанавливает несохранённый буфер по�
       const restored = await state(second.page)
       const tab = restored.tabs.find((item) => item.content.includes('Восстановление-->Работает'))
       expect(tab?.saveState).toBe('dirty')
+      await expect(second.page.locator('.dialog')).toHaveCount(0)
+      await crashApp(second)
+      const third = await launchApp({ userData })
+      try {
+        await expect(third.page.locator('.dialog')).toContainText('Восстановление')
+        await third.page.getByRole('button', { name: 'Восстановить' }).click()
+        await expect
+          .poll(async () =>
+            (await state(third.page)).tabs.some((item) => item.content.includes('Восстановление-->Работает'))
+          )
+          .toBe(true)
+      } finally {
+        await third.close()
+      }
     } finally {
       await second.close()
     }

@@ -1,4 +1,5 @@
 import { MAX_PNG_SIDE } from '@shared/constants'
+import { t } from '../i18n'
 import type { PngBackground } from '@shared/ipc'
 
 export interface PreparedSvg {
@@ -30,17 +31,17 @@ export function prepareSvgForExport(
   height: number,
   background: string | null
 ): PrepareResult {
-  if (!rawSvg.trim()) return { ok: false, reason: 'Пустой SVG' }
+  if (!rawSvg.trim()) return { ok: false, reason: t('emptySvg') }
   let doc: Document
   try {
     doc = new DOMParser().parseFromString(rawSvg, 'image/svg+xml')
   } catch {
-    return { ok: false, reason: 'Не удалось разобрать SVG' }
+    return { ok: false, reason: t('parseSvg') }
   }
-  if (doc.querySelector('parsererror')) return { ok: false, reason: 'Не удалось разобрать SVG' }
+  if (doc.querySelector('parsererror')) return { ok: false, reason: t('parseSvg') }
   const root = doc.documentElement
   if (!root || root.localName.toLowerCase() !== 'svg') {
-    return { ok: false, reason: 'SVG не содержит корневого элемента' }
+    return { ok: false, reason: t('svgRoot') }
   }
 
   const viewBox = (root.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number)

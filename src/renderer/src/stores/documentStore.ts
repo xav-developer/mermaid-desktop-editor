@@ -1,12 +1,20 @@
 import { computed, reactive, type ComputedRef } from 'vue'
+import { MAX_RECOVERY_BYTES, RECOVERY_DEBOUNCE_MS, RECOVERY_THROTTLE_MS } from '@shared/constants'
+import { SerialQueue } from '@shared/SerialQueue'
+import { t } from '../i18n'
+import { blockSource, mermaidBlocks, replaceBlock } from '@shared/markdown'
+import type { DocumentFormat } from '@shared/ipc'
 import type {
   DiskSnapshot,
   Eol,
   FileAppearedEvent,
   FileChangedEvent,
   FileMissingEvent,
+  FileReboundEvent,
   RecoveryEntry,
-  SaveResult
+  SaveResult,
+  DocumentViewState,
+  SessionState
 } from '@shared/ipc'
 import type { PreloadApi } from '../../../preload/index'
 
@@ -30,6 +38,9 @@ export interface RenderState {
 }
 
 export interface DocumentTab {
+  editorRevision: number
+  format: DocumentFormat
+  selectedBlock: number
   docId: string
   path: string | null
   displayName: string
@@ -44,11 +55,17 @@ export interface DocumentTab {
   pendingDisk: DiskSnapshot | null
   readOnly: boolean
   errorMessage: string | null
-  forceSave: boolean
+  errorRevision: number
+  confirmedDisk: DiskSnapshot | null
+  pending: boolean
+  closing: boolean
+  recoveryError: 'recoveryOversize' | 'recoveryWriteFailed' | 'recoveryDropFailed' | null
   render: RenderState
   cursor: { line: number; column: number }
+  view: DocumentViewState
   recoveryTimer: ReturnType<typeof setTimeout> | null
   lastRecoveryAt: number
+  recoveryDeadline: number | null
 }
 
 export interface DocumentStore {
@@ -57,23 +74,26 @@ export interface DocumentStore {
   dirtyCount: ComputedRef<number>
   createNew: (content?: string) => Promise<DocumentTab>
   openDialog: () => Promise<void>
-  openPath: (path: string, silent?: boolean) => Promise<DocumentTab | null>
+  openPath: (path: string, silent?: boolean, view?: DocumentViewState) => Promise<DocumentTab | null>
   setContent: (docId: string, content: string) => void
+  setSource: (docId: string, source: string) => void
   setCursor: (docId: string, cursor: { line: number; column: number }) => void
   save: (docId: string) => Promise<boolean>
   saveAs: (docId: string) => Promise<boolean>
   close: (docId: string) => Promise<boolean>
-  closeAll: () => Promise<boolean>
+  closeAll: (beforeRemove?: () => Promise<void>) => Promise<boolean>
   activate: (docId: string) => void
   handleChanged: (event: FileChangedEvent) => Promise<void>
   handleMissing: (event: FileMissingEvent) => void
   handleAppeared: (event: FileAppearedEvent) => Promise<void>
+  handleRebound: (event: FileReboundEvent) => void
+  chooseFile: (docId: string) => Promise<void>
   resolveConflict: (docId: string, action: 'reload' | 'keep' | 'openCopy') => Promise<void>
   setRender: (docId: string, patch: Partial<RenderState>) => void
   applyExternalContent: (docId: string, disk: DiskSnapshot) => void
-  insertExternalContent: (content: string, name: string) => Promise<DocumentTab>
+  insertExternalContent: (content: string, name: string, format?: DocumentFormat) => Promise<DocumentTab>
   restoreRecovery: (entry: RecoveryEntry) => Promise<DocumentTab>
-  sessionPaths: () => { openPaths: string[]; activePath: string | null }
+  sessionPaths: () => SessionState
   findTab: (docId: string) => DocumentTab | undefined
 }
 
@@ -97,6 +117,7 @@ function basename(filePath: string): string {
 }
 
 function tabFromSnapshot(snapshot: {
+  format?: DocumentFormat
   docId: string
   path: string | null
   displayName: string
@@ -108,6 +129,9 @@ function tabFromSnapshot(snapshot: {
   readOnly: boolean
 }): DocumentTab {
   return {
+    editorRevision: 0,
+    format: snapshot.format ?? 'mermaid',
+    selectedBlock: 0,
     docId: snapshot.docId,
     path: snapshot.path,
     displayName: snapshot.displayName,
@@ -122,15 +146,36 @@ function tabFromSnapshot(snapshot: {
     pendingDisk: null,
     readOnly: snapshot.readOnly,
     errorMessage: null,
-    forceSave: false,
+    errorRevision: 0,
+    confirmedDisk: null,
+    pending: false,
+    closing: false,
+    recoveryError: null,
     render: emptyRender(),
     cursor: { line: 1, column: 1 },
+    view: {
+      cursor: { line: 1, column: 1 },
+      scroll: { top: 0, left: 0 },
+      preview: { mode: 'fit', zoom: 1, x: 0, y: 0 }
+    },
     recoveryTimer: null,
-    lastRecoveryAt: 0
+    lastRecoveryAt: 0,
+    recoveryDeadline: null
   }
 }
 
 export function createDocumentStore(api: PreloadApi): DocumentStore {
+  const operations = new SerialQueue()
+  const recoveryOperations = new SerialQueue()
+  let admissions = 0
+  const admit = async <T>(operation: () => Promise<T>): Promise<T> => {
+    admissions++
+    try {
+      return await operation()
+    } finally {
+      admissions--
+    }
+  }
   const state = reactive<{ tabs: DocumentTab[]; activeId: string | null }>({
     tabs: [],
     activeId: null
@@ -143,164 +188,255 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
 
   const findTab = (docId: string): DocumentTab | undefined => state.tabs.find((tab) => tab.docId === docId)
 
+  const reportError = (tab: DocumentTab, message: string): void => {
+    tab.errorMessage = message
+    tab.errorRevision++
+  }
+
   const pushTab = (tab: DocumentTab): DocumentTab => {
     state.tabs.push(tab)
     state.activeId = tab.docId
-    return tab
+    return findTab(tab.docId)!
   }
 
-  const createNew = async (content = ''): Promise<DocumentTab> => {
-    const snapshot = await api.doc.create({ content })
-    return pushTab(tabFromSnapshot(snapshot))
-  }
+  const createNew = (content = ''): Promise<DocumentTab> =>
+    admit(async () => {
+      const snapshot = await api.doc.create({ content })
+      return pushTab(tabFromSnapshot(snapshot))
+    })
 
-  const openPath = async (path: string, silent = false): Promise<DocumentTab | null> => {
-    const existing = state.tabs.find((tab) => tab.path === path)
-    if (existing) {
-      state.activeId = existing.docId
-      return existing
-    }
-    const snapshot = await api.doc.openPath({ path, silent })
-    if (!snapshot) return null
-    const already = state.tabs.find((tab) => tab.docId === snapshot.docId)
-    if (already) {
-      state.activeId = already.docId
-      return already
-    }
-    const tab = tabFromSnapshot(snapshot)
-    state.tabs.push(tab)
-    state.activeId = tab.docId
-    return tab
-  }
-
-  const openDialog = async (): Promise<void> => {
-    const snapshots = await api.doc.openDialog({ multi: true })
-    for (const snapshot of snapshots) {
-      if (state.tabs.some((tab) => tab.docId === snapshot.docId)) {
-        state.activeId = snapshot.docId
-        continue
+  const openPath = async (
+    path: string,
+    silent = false,
+    view?: DocumentViewState
+  ): Promise<DocumentTab | null> =>
+    admit(async () => {
+      const existing = state.tabs.find((tab) => tab.path === path)
+      if (existing) {
+        state.activeId = existing.docId
+        return existing
+      }
+      const snapshot = await api.doc.openPath({ path, silent })
+      if (!snapshot) return null
+      const already = state.tabs.find((tab) => tab.docId === snapshot.docId)
+      if (already) {
+        state.activeId = already.docId
+        return already
       }
       const tab = tabFromSnapshot(snapshot)
+      if (view) {
+        tab.view = view
+        tab.cursor = view.cursor
+        tab.selectedBlock =
+          tab.format === 'markdown'
+            ? Math.max(0, Math.min(view.blockIndex ?? 0, mermaidBlocks(tab.content).length - 1))
+            : 0
+        if (tab.format === 'markdown') tab.view.blockIndex = tab.selectedBlock
+      }
       state.tabs.push(tab)
       state.activeId = tab.docId
+      return findTab(tab.docId)!
+    })
+
+  const openDialog = (): Promise<void> =>
+    admit(async () => {
+      const snapshots = await api.doc.openDialog({ multi: true })
+      for (const snapshot of snapshots) {
+        if (state.tabs.some((tab) => tab.docId === snapshot.docId)) {
+          state.activeId = snapshot.docId
+          continue
+        }
+        const tab = tabFromSnapshot(snapshot)
+        state.tabs.push(tab)
+        state.activeId = tab.docId
+      }
+    })
+
+  const writeRecovery = (tab: DocumentTab): Promise<boolean> => {
+    const request = {
+      docId: tab.docId,
+      path: tab.path,
+      content: tab.content,
+      baseHash: tab.baseHash,
+      format: tab.format,
+      mtimeMs: tab.mtimeMs,
+      eol: tab.eol,
+      bom: tab.bom
     }
+    return recoveryOperations.run(tab.docId, async () => {
+      if (new TextEncoder().encode(request.content).byteLength > MAX_RECOVERY_BYTES) {
+        tab.recoveryError = 'recoveryOversize'
+        return false
+      }
+      try {
+        const result = await api.recovery.write(request)
+        if (!result.ok) throw new Error(result.code)
+        tab.lastRecoveryAt = Date.now()
+        tab.recoveryError = null
+        return true
+      } catch {
+        tab.recoveryError = 'recoveryWriteFailed'
+        return false
+      }
+    })
+  }
+
+  const cancelRecoveryTimer = (tab: DocumentTab): void => {
+    if (tab.recoveryTimer) clearTimeout(tab.recoveryTimer)
+    tab.recoveryTimer = null
+    tab.recoveryDeadline = null
   }
 
   const scheduleRecovery = (tab: DocumentTab): void => {
-    if (tab.content.length > 5 * 1024 * 1024) return
     if (tab.recoveryTimer) clearTimeout(tab.recoveryTimer)
     const now = Date.now()
-    const delay = Math.max(1500, tab.lastRecoveryAt + 10_000 - now)
+    tab.recoveryDeadline ??= now + RECOVERY_THROTTLE_MS
+    const delay = Math.max(0, Math.min(RECOVERY_DEBOUNCE_MS, tab.recoveryDeadline - now))
     tab.recoveryTimer = setTimeout(() => {
       tab.recoveryTimer = null
-      tab.lastRecoveryAt = Date.now()
-      void api.recovery
-        .write({
-          docId: tab.docId,
-          path: tab.path,
-          content: tab.content,
-          baseHash: tab.baseHash,
-          mtimeMs: tab.mtimeMs,
-          eol: tab.eol,
-          bom: tab.bom
-        })
-        .catch(() => undefined)
+      tab.recoveryDeadline = null
+      void writeRecovery(tab)
     }, delay)
   }
 
+  const dropRecoveryIfClean = (tab: DocumentTab): Promise<void> =>
+    recoveryOperations.run(tab.docId, async () => {
+      if (tab.content !== tab.savedContent) return
+      try {
+        await api.recovery.drop(tab.docId)
+      } catch {
+        tab.recoveryError = 'recoveryDropFailed'
+      }
+    })
+
   const setContent = (docId: string, content: string): void => {
     const tab = findTab(docId)
-    if (!tab || tab.content === content) return
+    if (!tab || tab.closing || tab.content === content) return
     tab.content = content
     tab.saveState = content === tab.savedContent ? 'clean' : 'dirty'
     void api.doc.setDirty(docId, tab.saveState !== 'clean')
     if (tab.saveState === 'dirty') scheduleRecovery(tab)
+    else cancelRecoveryTimer(tab)
   }
 
   const setCursor = (docId: string, cursor: { line: number; column: number }): void => {
     const tab = findTab(docId)
-    if (tab) tab.cursor = cursor
+    if (tab) {
+      tab.cursor = cursor
+      tab.view.cursor = cursor
+    }
   }
 
-  const applySaveSuccess = (tab: DocumentTab, result: Extract<SaveResult, { ok: true }>): void => {
+  const setSource = (docId: string, source: string): void => {
+    const tab = findTab(docId)
+    if (!tab) return
+    if (tab.format === 'mermaid') {
+      setContent(docId, source)
+      return
+    }
+    const block = mermaidBlocks(tab.content)[tab.selectedBlock]
+    if (!block || blockSource(tab.content, block) === source) return
+    const updated = replaceBlock(tab.content, block, source)
+    if (updated === null) {
+      reportError(tab, t('fenceRejected'))
+      return
+    }
+    setContent(docId, updated)
+  }
+
+  const applySaveSuccess = (
+    tab: DocumentTab,
+    result: Extract<SaveResult, { ok: true }>,
+    sentContent: string,
+    diskAtStart: DiskSnapshot | null
+  ): void => {
     tab.path = result.path
     tab.displayName = basename(result.path)
-    tab.savedContent = tab.content
+    tab.savedContent = sentContent
     tab.baseHash = result.hash
     tab.mtimeMs = result.mtimeMs
-    tab.saveState = 'clean'
-    tab.diskState = 'ok'
-    tab.pendingDisk = null
-    tab.forceSave = false
+    tab.saveState = tab.content === sentContent ? 'clean' : 'dirty'
+    const laterDisk =
+      tab.pendingDisk !== diskAtStart && tab.pendingDisk?.hash !== result.hash ? tab.pendingDisk : null
+    tab.diskState = laterDisk ? 'external-change' : 'ok'
+    tab.pendingDisk = laterDisk
+    tab.confirmedDisk = null
     tab.errorMessage = null
-    if (tab.recoveryTimer) {
-      clearTimeout(tab.recoveryTimer)
-      tab.recoveryTimer = null
-    }
-    void api.recovery.drop(tab.docId).catch(() => undefined)
-    void api.doc.setDirty(tab.docId, false)
+    if (tab.saveState === 'clean') {
+      cancelRecoveryTimer(tab)
+      void dropRecoveryIfClean(tab)
+    } else scheduleRecovery(tab)
+    void api.doc.setDirty(tab.docId, tab.saveState !== 'clean')
   }
 
-  const save = async (docId: string): Promise<boolean> => {
+  const saveInternal = async (docId: string, as = false): Promise<boolean> => {
     const tab = findTab(docId)
-    if (!tab) return false
-    if (!tab.path) return saveAs(docId)
-    tab.saveState = 'saving'
-    const result = await api.doc.save({
-      docId: tab.docId,
-      content: tab.content,
-      eol: tab.eol,
-      bom: tab.bom,
-      expectedHash: tab.baseHash,
-      expectedMtimeMs: tab.mtimeMs,
-      ...(tab.forceSave ? { force: true } : {})
-    })
-    if (result.ok) {
-      applySaveSuccess(tab, result)
-      return true
-    }
-    if ('canceled' in result && result.canceled) {
-      tab.saveState = tab.content === tab.savedContent ? 'clean' : 'dirty'
+    if (!tab || tab.closing) return false
+    const sentContent = tab.content
+    const diskAtStart = tab.pendingDisk
+    tab.pending = true
+    try {
+      const result =
+        as || !tab.path
+          ? await api.doc.saveAs({
+              docId,
+              content: sentContent,
+              eol: tab.eol,
+              bom: tab.bom,
+              suggestedName: tab.displayName,
+              format: tab.format
+            })
+          : await api.doc.save({
+              docId: tab.docId,
+              format: tab.format,
+              content: sentContent,
+              eol: tab.eol,
+              bom: tab.bom,
+              expectedHash: tab.confirmedDisk?.hash ?? tab.baseHash,
+              expectedMtimeMs: tab.confirmedDisk?.mtimeMs ?? tab.mtimeMs
+            })
+      if (result.ok) {
+        applySaveSuccess(tab, result, sentContent, diskAtStart)
+        return true
+      }
+      if ('canceled' in result && result.canceled) {
+        tab.saveState = tab.content === tab.savedContent ? 'clean' : 'dirty'
+        return false
+      }
+      if (!('canceled' in result) && result.code === 'CONFLICT') {
+        tab.saveState = 'dirty'
+        tab.pendingDisk = result.conflict ?? null
+        if (result.conflict) tab.errorMessage = null
+        else reportError(tab, result.message)
+        tab.diskState = 'external-change'
+        tab.confirmedDisk = null
+        return false
+      }
+      tab.saveState = 'error'
+      reportError(tab, 'message' in result ? result.message : t('SAVE_UNKNOWN'))
       return false
-    }
-    if (!('canceled' in result) && result.code === 'CONFLICT') {
-      tab.saveState = 'dirty'
-      tab.pendingDisk = result.conflict ?? null
-      tab.diskState = 'external-change'
+    } catch {
+      tab.saveState = 'error'
+      reportError(tab, t('SAVE_UNKNOWN'))
       return false
+    } finally {
+      tab.pending = false
     }
-    tab.saveState = 'error'
-    tab.errorMessage = 'message' in result ? result.message : 'Не удалось сохранить файл.'
-    return false
   }
 
-  const saveAs = async (docId: string): Promise<boolean> => {
-    const tab = findTab(docId)
-    if (!tab) return false
-    tab.saveState = 'saving'
-    const result = await api.doc.saveAs({
-      docId: tab.docId,
-      content: tab.content,
-      eol: tab.eol,
-      bom: tab.bom,
-      suggestedName: tab.displayName
-    })
-    if (result.ok) {
-      applySaveSuccess(tab, result)
-      return true
-    }
-    if ('canceled' in result && result.canceled) {
-      tab.saveState = tab.content === tab.savedContent ? 'clean' : 'dirty'
-      return false
-    }
-    tab.saveState = 'error'
-    tab.errorMessage = 'message' in result ? result.message : 'Не удалось сохранить файл.'
-    return false
-  }
+  const save = (docId: string): Promise<boolean> => operations.run(docId, () => saveInternal(docId))
+  const saveAs = (docId: string): Promise<boolean> => operations.run(docId, () => saveInternal(docId, true))
 
   const closeTabInternal = async (tab: DocumentTab, discard: boolean): Promise<void> => {
-    if (tab.recoveryTimer) clearTimeout(tab.recoveryTimer)
-    await api.doc.close({ docId: tab.docId, discard })
+    tab.closing = true
+    cancelRecoveryTimer(tab)
+    try {
+      await recoveryOperations.run(tab.docId, () => api.doc.close({ docId: tab.docId, discard }))
+    } catch (error) {
+      tab.closing = false
+      if (tab.content !== tab.savedContent) scheduleRecovery(tab)
+      throw error
+    }
     const index = state.tabs.findIndex((item) => item.docId === tab.docId)
     if (index >= 0) state.tabs.splice(index, 1)
     if (state.activeId === tab.docId) {
@@ -309,45 +445,72 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     }
   }
 
-  const close = async (docId: string): Promise<boolean> => {
+  const prepareClose = async (docId: string): Promise<string | null> => {
     const tab = findTab(docId)
-    if (!tab) return true
+    if (!tab) return ''
+    const confirmedContent = tab.content
     if (tab.saveState !== 'clean') {
       const choice = await api.dialog.confirmUnsaved({
         fileName: tab.displayName,
         hasPath: Boolean(tab.path)
       })
-      if (choice === 'cancel') return false
+      if (choice === 'cancel' || tab.content !== confirmedContent) return null
       if (choice === 'save') {
-        const saved = await save(tab.docId)
-        if (!saved) return false
-      } else {
-        await closeTabInternal(tab, true)
-        return true
+        const saved = await saveInternal(tab.docId)
+        if (!saved || tab.content !== tab.savedContent) return null
       }
     }
-    await closeTabInternal(tab, true)
-    return true
+    return tab.content
   }
 
-  const closeAll = async (): Promise<boolean> => {
-    for (const tab of [...state.tabs]) {
-      if (tab.saveState !== 'clean') {
-        const choice = await api.dialog.confirmUnsaved({
-          fileName: tab.displayName,
-          hasPath: Boolean(tab.path)
-        })
-        if (choice === 'cancel') return false
-        if (choice === 'save') {
-          const saved = await save(tab.docId)
-          if (!saved) return false
+  const close = (docId: string): Promise<boolean> =>
+    operations.run(docId, async () => {
+      const confirmed = await prepareClose(docId)
+      if (confirmed === null) return false
+      const tab = findTab(docId)
+      if (tab && tab.content !== confirmed) return false
+      if (tab) {
+        try {
+          await closeTabInternal(tab, true)
+        } catch {
+          reportError(tab, t('closeFailed'))
+          return false
         }
       }
+      return true
+    })
+
+  const closeAll = async (beforeRemove?: () => Promise<void>): Promise<boolean> => {
+    const tabs = [...state.tabs]
+    const confirmed = new Map<string, string>()
+    for (const tab of tabs) {
+      const content = await operations.run(tab.docId, () => prepareClose(tab.docId))
+      if (content === null) return false
+      confirmed.set(tab.docId, content)
     }
-    for (const tab of [...state.tabs]) {
-      await closeTabInternal(tab, true)
+    const unchanged = (): boolean =>
+      admissions === 0 && state.tabs.every((tab) => confirmed.get(tab.docId) === tab.content && !tab.pending)
+    if (!unchanged()) return false
+    for (const tab of tabs) tab.closing = true
+    try {
+      await beforeRemove?.()
+      if (!unchanged()) return false
+      for (const tab of tabs) {
+        await operations.run(tab.docId, async () => {
+          if (unchanged() && findTab(tab.docId)) await closeTabInternal(tab, true)
+        })
+        if (!unchanged()) return false
+      }
+      return state.tabs.length === 0
+    } catch {
+      for (const tab of state.tabs) reportError(tab, t('closeFailed'))
+      return false
+    } finally {
+      for (const tab of state.tabs) {
+        tab.closing = false
+        if (tab.content !== tab.savedContent) scheduleRecovery(tab)
+      }
     }
-    return true
   }
 
   const activate = (docId: string): void => {
@@ -357,7 +520,12 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   const applyExternalContent = (docId: string, disk: DiskSnapshot): void => {
     const tab = findTab(docId)
     if (!tab || disk.content === null) return
+    cancelRecoveryTimer(tab)
+    tab.editorRevision++
+    tab.confirmedDisk = null
     tab.content = disk.content
+    tab.selectedBlock = 0
+    if (tab.format === 'markdown') tab.view.blockIndex = 0
     tab.savedContent = disk.content
     tab.eol = disk.eol
     tab.bom = disk.bom
@@ -373,7 +541,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
 
   const handleChanged = async (event: FileChangedEvent): Promise<void> => {
     const tab = findTab(event.docId)
-    if (!tab) return
+    if (!tab || (event.path && tab.path !== event.path)) return
     const disk: DiskSnapshot = {
       exists: true,
       path: tab.path ?? '',
@@ -385,7 +553,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       hash: event.hash,
       readOnly: false
     }
-    if (tab.saveState === 'clean' && tab.content === tab.savedContent) {
+    if (!tab.pending && tab.saveState === 'clean' && tab.content === tab.savedContent) {
       applyExternalContent(tab.docId, disk)
       return
     }
@@ -393,9 +561,35 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     tab.pendingDisk = disk
   }
 
+  const handleRebound = (event: FileReboundEvent): void => {
+    const tab = findTab(event.docId)
+    if (!tab || tab.path !== event.oldPath) return
+    tab.path = event.disk.path
+    tab.displayName = basename(event.disk.path)
+    if (tab.baseHash === event.disk.hash) {
+      tab.mtimeMs = event.disk.mtimeMs
+      tab.diskState = 'ok'
+      tab.pendingDisk = null
+    } else {
+      tab.pendingDisk = event.disk
+      tab.diskState = 'external-change'
+    }
+    tab.confirmedDisk = null
+  }
+
+  const chooseFile = (docId: string): Promise<void> =>
+    operations.run(docId, async () => {
+      const tab = findTab(docId)
+      if (!tab || tab.closing) return
+      const oldPath = tab.path ?? ''
+      const disk = await api.doc.rebind(docId)
+      if (disk) handleRebound({ docId, oldPath, disk })
+      else reportError(tab, t('rebindFailed'))
+    })
+
   const handleMissing = (event: FileMissingEvent): void => {
     const tab = findTab(event.docId)
-    if (!tab) return
+    if (!tab || (event.path && tab.path !== event.path)) return
     tab.diskState = event.reason === 'unavailable' ? 'unavailable' : 'deleted'
     tab.pendingDisk = null
   }
@@ -403,7 +597,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   const handleAppeared = async (event: FileAppearedEvent): Promise<void> => {
     const tab = findTab(event.docId)
     if (!tab) return
-    if (tab.saveState === 'clean') {
+    if (tab.saveState === 'clean' && !tab.pending) {
       applyExternalContent(tab.docId, event)
     } else {
       tab.pendingDisk = { ...event, path: tab.path ?? '' }
@@ -417,37 +611,36 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     const disk = tab.pendingDisk
     if (action === 'reload') {
       // Страховочный снимок локальной версии перед потерей правок.
-      await api.recovery
-        .write({
-          docId: tab.docId,
-          path: tab.path,
-          content: tab.content,
-          baseHash: tab.baseHash,
-          mtimeMs: tab.mtimeMs,
-          eol: tab.eol,
-          bom: tab.bom
-        })
-        .catch(() => undefined)
+      const content = tab.content
+      if (!(await writeRecovery(tab)) || tab.content !== content || tab.pendingDisk !== disk) return
       applyExternalContent(docId, disk)
       return
     }
     if (action === 'keep') {
-      tab.forceSave = true
+      tab.confirmedDisk = { ...disk }
       tab.diskState = 'external-change'
       return
     }
     if (disk.content !== null) {
-      await insertExternalContent(disk.content, `${tab.displayName} (с диска)`)
+      await insertExternalContent(disk.content, t('diskCopyName', { name: tab.displayName }), tab.format)
     }
   }
 
-  const insertExternalContent = async (content: string, name: string): Promise<DocumentTab> => {
-    const snapshot = await api.doc.create({ content })
-    const tab = pushTab(tabFromSnapshot(snapshot))
-    tab.displayName = name
-    tab.saveState = 'dirty'
-    return tab
-  }
+  const insertExternalContent = async (
+    content: string,
+    name: string,
+    format: DocumentFormat = 'mermaid'
+  ): Promise<DocumentTab> =>
+    admit(async () => {
+      const snapshot = await api.doc.create({ content, format })
+      const tab = pushTab(tabFromSnapshot(snapshot))
+      tab.displayName = name
+      tab.saveState = 'dirty'
+      tab.savedContent = ''
+      void api.doc.setDirty(tab.docId, true)
+      scheduleRecovery(tab)
+      return tab
+    })
 
   const setRender = (docId: string, patch: Partial<RenderState>): void => {
     const tab = findTab(docId)
@@ -455,28 +648,43 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     Object.assign(tab.render, patch)
   }
 
-  const restoreRecovery = async (entry: RecoveryEntry): Promise<DocumentTab> => {
-    const snapshot = await api.doc.create({ content: entry.content })
-    const tab = pushTab(tabFromSnapshot(snapshot))
-    if (entry.path) tab.path = null
-    tab.displayName = entry.displayName
-    tab.eol = entry.eol
-    tab.bom = entry.bom
-    tab.savedContent = ''
-    tab.baseHash = entry.baseHash
-    tab.mtimeMs = entry.mtimeMs
-    tab.saveState = 'dirty'
-    tab.diskState = entry.path ? 'external-change' : 'ok'
-    state.activeId = tab.docId
-    return tab
-  }
+  const restoreRecovery = (entry: RecoveryEntry): Promise<DocumentTab> =>
+    admit(async () => {
+      const snapshot = await api.doc.create({ content: entry.content, format: entry.format ?? 'mermaid' })
+      const tab = pushTab(tabFromSnapshot(snapshot))
+      if (entry.path) tab.path = null
+      tab.displayName = entry.displayName
+      tab.eol = entry.eol
+      tab.bom = entry.bom
+      tab.savedContent = ''
+      tab.baseHash = entry.baseHash
+      tab.mtimeMs = entry.mtimeMs
+      tab.saveState = 'dirty'
+      tab.diskState = entry.path ? 'external-change' : 'ok'
+      state.activeId = tab.docId
+      void api.doc.setDirty(tab.docId, true)
+      if (await writeRecovery(tab)) {
+        try {
+          await api.recovery.drop(entry.docId)
+        } catch {
+          tab.recoveryError = 'recoveryDropFailed'
+        }
+      }
+      return tab
+    })
 
-  const sessionPaths = (): { openPaths: string[]; activePath: string | null } => {
+  const sessionPaths = (): SessionState => {
     const openPaths = state.tabs
       .map((tab) => tab.path)
       .filter((path): path is string => typeof path === 'string')
     const activeTab = active.value
-    return { openPaths, activePath: activeTab?.path ?? null }
+    return {
+      openPaths,
+      activePath: activeTab?.path ?? null,
+      views: state.tabs
+        .filter((tab) => tab.path)
+        .map((tab) => ({ path: tab.path!, view: JSON.parse(JSON.stringify(tab.view)) as DocumentViewState }))
+    }
   }
 
   return {
@@ -487,6 +695,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     openDialog,
     openPath,
     setContent,
+    setSource,
     setCursor,
     save,
     saveAs,
@@ -496,6 +705,8 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     handleChanged,
     handleMissing,
     handleAppeared,
+    handleRebound,
+    chooseFile,
     resolveConflict,
     setRender,
     applyExternalContent,

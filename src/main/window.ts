@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { t } from '@shared/i18n'
 import { BrowserWindow, dialog, screen } from 'electron'
 import { APP_NAME, APP_ORIGIN, CLOSE_TIMEOUT_MS } from '@shared/constants'
 import { EVENTS } from '@shared/ipc'
@@ -75,13 +76,11 @@ export function createMainWindow(deps: WindowDeps): MainWindowHandle {
   if (saved.maximized) win.maximize()
   win.setTitle(APP_NAME)
 
-  let dirtyCount = 0
   let allowClose = false
   let closePending = false
   let closeTimer: NodeJS.Timeout | null = null
 
   const requestClose = (): boolean => {
-    if (dirtyCount === 0) return false
     if (closePending) return true
     closePending = true
     win.webContents.send(EVENTS.requestClose)
@@ -90,13 +89,12 @@ export function createMainWindow(deps: WindowDeps): MainWindowHandle {
       if (win.isDestroyed()) return
       const choice = dialog.showMessageBoxSync(win, {
         type: 'warning',
-        buttons: ['Подождать', 'Закрыть без сохранения'],
+        buttons: [t('wait'), t('closeWithoutSave')],
         defaultId: 0,
         cancelId: 0,
-        title: 'Приложение не отвечает',
-        message: 'Редактор не ответил на запрос сохранения.',
-        detail:
-          'Резервные копии несохранённых буферов сохранены и будут предложены при следующем запуске. Закрыть приложение без сохранения?'
+        title: t('unresponsive'),
+        message: t('noCloseReply'),
+        detail: t('recoveryWarning')
       })
       if (choice === 1) {
         allowClose = true
@@ -112,7 +110,7 @@ export function createMainWindow(deps: WindowDeps): MainWindowHandle {
   const handle: MainWindowHandle = {
     win,
     setDirtyCount: (count: number) => {
-      dirtyCount = Math.max(0, count)
+      win.setDocumentEdited(count > 0)
     },
     markAllowClose: () => {
       allowClose = true

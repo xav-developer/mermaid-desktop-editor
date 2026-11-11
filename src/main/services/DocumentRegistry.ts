@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import type { DocumentSnapshot } from '@shared/ipc'
+import { t } from '@shared/i18n'
+import { SerialQueue } from '@shared/SerialQueue'
+import type { DocumentSnapshot, DocumentFormat } from '@shared/ipc'
 import type { TextFileData } from './FileService'
 
 export interface DocRecord {
+  format: DocumentFormat
   docId: string
   /** Разрешённый (realpath) путь; null для нового документа без файла. */
   path: string | null
@@ -20,10 +23,29 @@ export interface DocRecord {
  * Main не хранит содержимое документов (спецификация §5.3).
  */
 export class DocumentRegistry {
+  readonly operations = new SerialQueue()
+  private readonly targets = new Map<string, string>()
+
+  isReserved(target: string): boolean {
+    const key = process.platform === 'win32' || process.platform === 'darwin' ? target.toLowerCase() : target
+    return this.targets.has(key)
+  }
+
+  reserve(target: string, docId: string): (() => void) | null {
+    // Консервативная резервация также защищает ещё не созданные цели на case-insensitive APFS.
+    const key = process.platform === 'win32' || process.platform === 'darwin' ? target.toLowerCase() : target
+    const owner = this.findByPath(target)?.docId ?? this.targets.get(key)
+    if (owner && owner !== docId) return null
+    this.targets.set(key, docId)
+    return () => {
+      if (this.targets.get(key) === docId) this.targets.delete(key)
+    }
+  }
   private readonly records = new Map<string, DocRecord>()
 
-  createRecord(): DocRecord {
+  createRecord(format: DocumentFormat = 'mermaid'): DocRecord {
     const record: DocRecord = {
+      format,
       docId: randomUUID(),
       path: null,
       displayPath: null,
@@ -49,7 +71,11 @@ export class DocumentRegistry {
 
   findByPath(realPath: string): DocRecord | undefined {
     for (const record of this.records.values()) {
-      if (record.path === realPath) return record
+      if (
+        record.path === realPath ||
+        (process.platform === 'win32' && record.path?.toLowerCase() === realPath.toLowerCase())
+      )
+        return record
     }
     return undefined
   }
@@ -61,6 +87,7 @@ export class DocumentRegistry {
   updateFromFile(docId: string, file: TextFileData, displayPath: string): DocRecord {
     const record = this.getOrThrow(docId)
     record.path = file.realPath
+    record.format = file.format
     record.displayPath = displayPath
     record.mtimeMs = file.mtimeMs
     record.size = file.size
@@ -109,8 +136,9 @@ export class DocumentRegistry {
     return {
       docId: record.docId,
       path: record.displayPath,
-      displayName: record.displayPath ? basenameOf(record.displayPath) : 'Без имени',
+      displayName: record.displayPath ? basenameOf(record.displayPath) : t('untitled'),
       content: file.content,
+      format: file.format,
       eol: file.eol,
       bom: file.bom,
       mtimeMs: file.mtimeMs,

@@ -1,0 +1,21 @@
+export const CODEMIRROR_RU: Record<string, string> = {
+  'Go to line': 'Перейти к строке',
+  go: 'Перейти',
+  Find: 'Найти',
+  Replace: 'Заменить',
+  next: 'Далее',
+  previous: 'Назад',
+  all: 'Все',
+  'match case': 'Учитывать регистр',
+  regexp: 'Регулярное выражение',
+  'by word': 'Целое слово',
+  replace: 'Заменить',
+  'replace all': 'Заменить всё',
+  close: 'Закрыть',
+  'current match': 'Текущее совпадение',
+  'on line': 'в строке',
+  'replaced match on line $': 'Совпадение заменено в строке $',
+  'replaced $ matches': 'Заменено совпадений: $',
+  'Control character': 'Управляющий символ',
+  Completions: 'Автодополнение'
+}

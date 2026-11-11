@@ -1,6 +1,7 @@
 import { app, Menu, BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import { EVENTS, type MenuCommandId } from '@shared/ipc'
 import { APP_NAME } from '@shared/constants'
+import { t, getLanguage } from '@shared/i18n'
 
 export interface MenuContext {
   getWindow: () => BrowserWindow | null
@@ -34,28 +35,28 @@ export function buildMenu(ctx: MenuContext): Menu {
           })),
           { type: 'separator' },
           {
-            label: 'Очистить список',
+            label: t('clearRecent'),
             click: () => sendCommand('file.openRecent', { clear: true })
           }
         ]
-      : [{ label: 'Нет недавних файлов', enabled: false }]
+      : [{ label: t('noRecent'), enabled: false }]
 
   const fileMenu: MenuItemConstructorOptions = {
-    label: 'Файл',
+    label: t('file'),
     submenu: [
-      { label: 'Новый', accelerator: 'CmdOrCtrl+N', click: () => sendCommand('file.new') },
-      { label: 'Открыть…', accelerator: 'CmdOrCtrl+O', click: () => sendCommand('file.open') },
-      { label: 'Открыть недавние', submenu: recentSubmenu },
+      { label: t('new'), accelerator: 'CmdOrCtrl+N', click: () => sendCommand('file.new') },
+      { label: t('open'), accelerator: 'CmdOrCtrl+O', click: () => sendCommand('file.open') },
+      { label: t('recent'), submenu: recentSubmenu },
       { type: 'separator' },
-      { label: 'Сохранить', accelerator: 'CmdOrCtrl+S', click: () => sendCommand('file.save') },
+      { label: t('save'), accelerator: 'CmdOrCtrl+S', click: () => sendCommand('file.save') },
       {
-        label: 'Сохранить как…',
+        label: t('saveAs'),
         accelerator: 'CmdOrCtrl+Shift+S',
         click: () => sendCommand('file.saveAs')
       },
       { type: 'separator' },
       {
-        label: 'Закрыть вкладку',
+        label: t('closeTab'),
         accelerator: 'CmdOrCtrl+W',
         click: () => sendCommand('file.closeTab')
       },
@@ -63,25 +64,25 @@ export function buildMenu(ctx: MenuContext): Menu {
         ? []
         : [
             { type: 'separator' } as MenuItemConstructorOptions,
-            { role: 'quit', label: 'Выход' } as MenuItemConstructorOptions
+            { role: 'quit', label: t('quit') } as MenuItemConstructorOptions
           ])
     ]
   }
 
   const editMenu: MenuItemConstructorOptions = {
-    label: 'Правка',
+    label: t('edit'),
     submenu: [
-      { label: 'Отменить', accelerator: 'CmdOrCtrl+Z', click: () => sendCommand('edit.undo') },
-      { label: 'Повторить', accelerator: 'CmdOrCtrl+Shift+Z', click: () => sendCommand('edit.redo') },
+      { label: t('undo'), accelerator: 'CmdOrCtrl+Z', click: () => sendCommand('edit.undo') },
+      { label: t('redo'), accelerator: 'CmdOrCtrl+Shift+Z', click: () => sendCommand('edit.redo') },
       { type: 'separator' },
-      { role: 'cut', label: 'Вырезать' },
-      { role: 'copy', label: 'Копировать' },
-      { role: 'paste', label: 'Вставить' },
-      { role: 'selectAll', label: 'Выделить всё' },
+      { role: 'cut', label: t('cut') },
+      { role: 'copy', label: t('copy') },
+      { role: 'paste', label: t('paste') },
+      { role: 'selectAll', label: t('selectAll') },
       { type: 'separator' },
-      { label: 'Найти', accelerator: 'CmdOrCtrl+F', click: () => sendCommand('edit.find') },
+      { label: t('find'), accelerator: 'CmdOrCtrl+F', click: () => sendCommand('edit.find') },
       {
-        label: 'Найти и заменить',
+        label: t('replace'),
         accelerator: 'CmdOrCtrl+Alt+F',
         click: () => sendCommand('edit.replace')
       }
@@ -89,40 +90,57 @@ export function buildMenu(ctx: MenuContext): Menu {
   }
 
   const viewMenu: MenuItemConstructorOptions = {
-    label: 'Вид',
+    label: t('view'),
     submenu: [
-      { label: 'Увеличить', accelerator: 'CmdOrCtrl+=', click: () => sendCommand('view.zoomIn') },
-      { label: 'Уменьшить', accelerator: 'CmdOrCtrl+-', click: () => sendCommand('view.zoomOut') },
-      { label: 'Сбросить масштаб', accelerator: 'CmdOrCtrl+0', click: () => sendCommand('view.zoomReset') },
+      { label: t('zoomIn'), accelerator: 'CmdOrCtrl+=', click: () => sendCommand('view.zoomIn') },
+      { label: t('zoomOut'), accelerator: 'CmdOrCtrl+-', click: () => sendCommand('view.zoomOut') },
+      { label: t('zoomReset'), accelerator: 'CmdOrCtrl+0', click: () => sendCommand('view.zoomReset') },
       {
-        label: 'Вписать в экран',
+        label: t('fitScreen'),
         accelerator: 'CmdOrCtrl+Shift+0',
         click: () => sendCommand('view.fit')
       },
       { type: 'separator' },
       {
-        label: 'Переключить тему',
+        label: t('theme'),
         accelerator: 'CmdOrCtrl+Alt+T',
         click: () => sendCommand('view.toggleTheme')
       },
       { type: 'separator' },
-      { label: 'Показать редактор', click: () => sendCommand('view.toggleEditor') },
-      { label: 'Показать предпросмотр', click: () => sendCommand('view.togglePreview') },
+      { label: t('showEditor'), click: () => sendCommand('view.toggleEditor') },
+      { label: t('showPreview'), click: () => sendCommand('view.togglePreview') },
+      {
+        label: t('language'),
+        submenu: [
+          {
+            label: 'Русский',
+            type: 'radio',
+            checked: getLanguage() === 'ru',
+            click: () => sendCommand('view.language', 'ru')
+          },
+          {
+            label: 'English',
+            type: 'radio',
+            checked: getLanguage() === 'en',
+            click: () => sendCommand('view.language', 'en')
+          }
+        ]
+      },
       ...(ctx.isDev
         ? ([
             { type: 'separator' },
-            { role: 'reload', label: 'Перезагрузить' },
-            { role: 'toggleDevTools', label: 'Инструменты разработчика' }
+            { role: 'reload', label: t('reload') },
+            { role: 'toggleDevTools', label: t('devtools') }
           ] as MenuItemConstructorOptions[])
         : [])
     ]
   }
 
   const helpMenu: MenuItemConstructorOptions = {
-    label: 'Справка',
+    label: t('help'),
     submenu: [
-      { label: 'Горячие клавиши', click: () => sendCommand('help.shortcuts') },
-      { label: `О программе ${APP_NAME}`, click: () => sendCommand('help.about') }
+      { label: t('shortcuts'), click: () => sendCommand('help.shortcuts') },
+      { label: `${t('about')} ${APP_NAME}`, click: () => sendCommand('help.about') }
     ]
   }
 
@@ -131,15 +149,15 @@ export function buildMenu(ctx: MenuContext): Menu {
         {
           label: app.name,
           submenu: [
-            { label: `О программе ${APP_NAME}`, click: () => sendCommand('help.about') },
+            { label: `${t('about')} ${APP_NAME}`, click: () => sendCommand('help.about') },
             { type: 'separator' },
-            { role: 'services', label: 'Службы' },
+            { role: 'services', label: t('services') },
             { type: 'separator' },
-            { role: 'hide', label: 'Скрыть' },
-            { role: 'hideOthers', label: 'Скрыть остальные' },
-            { role: 'unhide', label: 'Показать все' },
+            { role: 'hide', label: t('hide') },
+            { role: 'hideOthers', label: t('hideOthers') },
+            { role: 'unhide', label: t('showAll') },
             { type: 'separator' },
-            { role: 'quit', label: 'Выйти' }
+            { role: 'quit', label: t('quit') }
           ]
         },
         fileMenu,

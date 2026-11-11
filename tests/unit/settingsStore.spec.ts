@@ -20,6 +20,14 @@ beforeEach(() => {
 })
 
 describe('renderer settingsStore', () => {
+  it('отправляет runtime-язык синхронно до следующей пользовательской операции', async () => {
+    const { api, updateSettings } = createFakeApi()
+    const store = createSettingsStore(api as never)
+    await store.init()
+    store.update({ ui: { language: 'en' } })
+    expect(updateSettings).toHaveBeenCalledOnce()
+    expect(updateSettings.mock.calls[0]?.[0]).toMatchObject({ ui: { language: 'en' } })
+  })
   it('применяет тему к DOM сразу после init', async () => {
     const { api } = createFakeApi()
     const store = createSettingsStore(api as never)

@@ -1,0 +1,318 @@
+export type Language = 'ru' | 'en'
+
+// Пары задают один закрытый набор ключей для обоих языков.
+export const messages = {
+  closeFailed: [
+    'Не удалось закрыть документы. Вкладки остаются доступны; повторите попытку.',
+    'Could not close documents. Remaining tabs are available; please retry.'
+  ],
+  overwrite: ['Перезаписать', 'Overwrite'],
+  overwriteVersion: [
+    'Перезаписать показанную версию файла «{path}»?\nmtime: {mtime}\nSHA-256: {hash}',
+    'Overwrite the displayed file version “{path}”?\nmtime: {mtime}\nSHA-256: {hash}'
+  ],
+  file: ['Файл', 'File'],
+  new: ['Новый', 'New'],
+  newDocument: ['Новый документ', 'New document'],
+  open: ['Открыть…', 'Open…'],
+  recent: ['Открыть недавние', 'Open recent'],
+  clearRecent: ['Очистить список', 'Clear list'],
+  noRecent: ['Нет недавних файлов', 'No recent files'],
+  save: ['Сохранить', 'Save'],
+  saveAs: ['Сохранить как…', 'Save as…'],
+  closeTab: ['Закрыть вкладку', 'Close tab'],
+  quit: ['Выход', 'Quit'],
+  edit: ['Правка', 'Edit'],
+  undo: ['Отменить', 'Undo'],
+  redo: ['Повторить', 'Redo'],
+  cut: ['Вырезать', 'Cut'],
+  copy: ['Копировать', 'Copy'],
+  paste: ['Вставить', 'Paste'],
+  selectAll: ['Выделить всё', 'Select all'],
+  find: ['Найти', 'Find'],
+  replace: ['Найти и заменить', 'Find and replace'],
+  view: ['Вид', 'View'],
+  zoomIn: ['Увеличить', 'Zoom in'],
+  zoomOut: ['Уменьшить', 'Zoom out'],
+  zoomReset: ['Сбросить масштаб', 'Reset zoom'],
+  fit: ['Вписать', 'Fit'],
+  fitScreen: ['Вписать в экран', 'Fit to screen'],
+  theme: ['Переключить тему', 'Toggle theme'],
+  showEditor: ['Показать редактор', 'Show editor'],
+  showPreview: ['Показать предпросмотр', 'Show preview'],
+  reload: ['Перезагрузить', 'Reload'],
+  devtools: ['Инструменты разработчика', 'Developer tools'],
+  help: ['Справка', 'Help'],
+  shortcuts: ['Горячие клавиши', 'Keyboard shortcuts'],
+  about: ['О программе', 'About'],
+  services: ['Службы', 'Services'],
+  hide: ['Скрыть', 'Hide'],
+  hideOthers: ['Скрыть остальные', 'Hide others'],
+  showAll: ['Показать все', 'Show all'],
+  language: ['Язык', 'Language'],
+  close: ['Закрыть', 'Close'],
+  closeName: ['Закрыть {name}', 'Close {name}'],
+  cancel: ['Отмена', 'Cancel'],
+  continue: ['Продолжить', 'Continue'],
+  confirmation: ['Подтверждение', 'Confirmation'],
+  ok: ['ОК', 'OK'],
+  unsaved: ['Несохранённые изменения', 'Unsaved changes'],
+  dontSave: ['Не сохранять', 'Do not save'],
+  saveChanges: ['Сохранить изменения в «{name}»?', 'Save changes to “{name}”?'],
+  loseChanges: ['Если не сохранить, изменения будут потеряны.', 'Unsaved changes will be lost.'],
+  noPath: [
+    'У документа ещё нет файла: потребуется выбрать место сохранения.',
+    'This document has no file yet. Choose where to save it.'
+  ],
+  discardChanges: ['Удалить несохранённые изменения «{name}»?', 'Discard unsaved changes to “{name}”?'],
+  irreversible: ['Это действие нельзя отменить.', 'This action cannot be undone.'],
+  openTitle: ['Открыть Mermaid / Markdown', 'Open Mermaid / Markdown'],
+  saveTitle: ['Сохранить диаграмму', 'Save diagram'],
+  allFiles: ['Все файлы', 'All files'],
+  openFailed: ['Не удалось открыть файл', 'Could not open file'],
+  formatMismatch: [
+    'Выберите расширение исходного формата: .md для Markdown, .mmd или .mermaid для Mermaid.',
+    'Choose the original format: .md for Markdown, .mmd or .mermaid for Mermaid.'
+  ],
+  targetBusy: [
+    'Этот файл уже открыт в другой вкладке. Закройте её или выберите другое имя.',
+    'This file is already open in another tab. Close it or choose another name.'
+  ],
+  wait: ['Подождать', 'Wait'],
+  closeWithoutSave: ['Закрыть без сохранения', 'Close without saving'],
+  unresponsive: ['Приложение не отвечает', 'Application is not responding'],
+  noCloseReply: [
+    'Редактор не ответил на запрос сохранения.',
+    'The editor did not respond to the save request.'
+  ],
+  recoveryWarning: [
+    'Последние изменения могут отсутствовать в recovery. Закрыть приложение без сохранения?',
+    'Recovery may not contain the latest changes. Close without saving?'
+  ],
+  untitled: ['Без имени', 'Untitled'],
+  diskCopyName: ['{name} (с диска)', '{name} (disk copy)'],
+  saved: ['Сохранено', 'Saved'],
+  recentCleared: ['Список недавних файлов очищен', 'Recent files cleared'],
+  exportDisabled: [
+    'Экспорт недоступен: исправьте ошибку в диаграмме',
+    'Export unavailable: fix the diagram error'
+  ],
+  exported: ['{format} сохранён: {path}', '{format} saved: {path}'],
+  watchFailed: ['Не удалось отслеживать изменения файла', 'Could not watch file changes'],
+  sessionMissing: [
+    'Не удалось открыть файл из прошлой сессии: {path}',
+    'Could not open a file from the previous session: {path}'
+  ],
+  status: ['Статус', 'Status'],
+  recoveryOversize: [
+    'Размер recovery превышает 5 MiB UTF-8. Последняя копия сохранена; сохраните файл вручную.',
+    'Recovery exceeds 5 MiB UTF-8. The last copy is retained; save the file manually.'
+  ],
+  recoveryWriteFailed: [
+    'Не удалось записать recovery. Сохраните файл вручную; последняя копия не удалена.',
+    'Could not write recovery. Save manually; the last copy was not deleted.'
+  ],
+  recoveryDropFailed: ['Не удалось удалить recovery.', 'Could not delete recovery.'],
+  recoveryCorrupt: ['Резервная копия повреждена', 'Recovery copy is damaged'],
+  restored: ['Документ восстановлен', 'Document restored'],
+  recoveryTitle: ['Восстановление несохранённых документов', 'Recover unsaved documents'],
+  recoveryIntro: [
+    'После предыдущего запуска остались несохранённые изменения. Восстановите их или удалите резервные копии.',
+    'Unsaved changes remain from the previous session. Restore them or delete the recovery copies.'
+  ],
+  restore: ['Восстановить', 'Restore'],
+  delete: ['Удалить', 'Delete'],
+  withoutFile: ['без файла', 'no file'],
+  conflictTitle: ['Файл изменён на диске', 'File changed on disk'],
+  conflictIntro: [
+    'Файл «{name}» изменён внешней программой. Выберите итоговую версию.',
+    'File “{name}” was changed externally. Choose the resulting version.'
+  ],
+  conflictStale: [
+    'Версии изменились. Закройте сравнение и откройте его снова.',
+    'Versions changed. Close and reopen the comparison.'
+  ],
+  localVersion: ['Локальная версия', 'Local version'],
+  diskVersion: ['Версия с диска', 'Disk version'],
+  commonLines: [
+    'Общие строки: {before} до изменений, {after} после изменений.',
+    'Common lines: {before} before, {after} after the changes.'
+  ],
+  diffLimited: [
+    'Показан ограниченный фрагмент. Полную дисковую копию можно открыть отдельно.',
+    'Only a bounded excerpt is shown. Open the full disk copy separately.'
+  ],
+  conflictChoice: [
+    'Выберите, что сделать. Локальный текст не удаляется без подтверждения.',
+    'Choose an action. Local text is not removed without confirmation.'
+  ],
+  openCopy: ['Открыть дисковую копию в новой вкладке', 'Open disk copy in a new tab'],
+  openCopyHint: [
+    'Локальные правки останутся, версия с диска откроется рядом.',
+    'Local edits remain; the disk version opens alongside them.'
+  ],
+  keep: ['Оставить мою версию', 'Keep my version'],
+  keepHint: [
+    'Следующее сохранение проверит показанную версию диска перед перезаписью.',
+    'The next save checks the displayed disk version before overwriting.'
+  ],
+  reloadDisk: ['Перезагрузить с диска', 'Reload from disk'],
+  reloadHint: [
+    'Локальные правки заменяются только после успешной записи recovery.',
+    'Local edits are replaced only after recovery is successfully written.'
+  ],
+  diskLoaded: ['Загружена версия с диска', 'Disk version loaded'],
+  diskOpened: ['Версия с диска открыта в новой вкладке', 'Disk version opened in a new tab'],
+  chooseMoved: ['Указать перемещённый файл…', 'Locate moved file…'],
+  rebindFailed: [
+    'Не удалось связать документ с выбранным файлом. Проверьте формат и открытые вкладки.',
+    'Could not link the selected file. Check its format and open tabs.'
+  ],
+  editor: ['Редактор Mermaid', 'Mermaid editor'],
+  editorPlaceholder: ['Введите Mermaid-код…', 'Enter Mermaid code…'],
+  block: ['Mermaid-блок', 'Mermaid block'],
+  noBlocks: [
+    'Закрытые Mermaid-блоки не найдены. Markdown не изменяется.',
+    'No closed Mermaid blocks found. Markdown is unchanged.'
+  ],
+  fenceRejected: [
+    'Закрывающий Markdown fence нельзя вставить в Mermaid-блок.',
+    'A closing Markdown fence cannot be inserted into a Mermaid block.'
+  ],
+  noDocuments: ['Нет открытых документов', 'No open documents'],
+  createOrOpen: [
+    'Создайте документ (⌘/Ctrl+N) или откройте .mmd / .mermaid / .md (⌘/Ctrl+O).',
+    'Create a document (⌘/Ctrl+N) or open .mmd / .mermaid / .md (⌘/Ctrl+O).'
+  ],
+  openDocuments: ['Открытые документы', 'Open documents'],
+  splitter: ['Изменить ширину панелей', 'Resize panes'],
+  preview: ['Предпросмотр', 'Preview'],
+  openOrCreate: ['Откройте или создайте документ.', 'Open or create a document.'],
+  emptyDiagram: ['Пустая диаграмма', 'Empty diagram'],
+  startTyping: ['Начните вводить Mermaid-код в редакторе.', 'Start typing Mermaid code in the editor.'],
+  diagramError: ['Ошибка в диаграмме', 'Diagram error'],
+  fixSyntax: [
+    'Исправьте синтаксис — предпросмотр появится автоматически.',
+    'Fix the syntax to restore the preview.'
+  ],
+  renderTimeout: [
+    'Рендеринг занимает слишком много времени. Попробуйте упростить диаграмму.',
+    'Rendering is taking too long. Try simplifying the diagram.'
+  ],
+  simplify: ['Упростите диаграмму или нажмите «Вписать».', 'Simplify the diagram or choose Fit.'],
+  rendering: ['Рендеринг…', 'Rendering…'],
+  pleaseWait: ['Подождите немного.', 'Please wait.'],
+  diagram: ['Диаграмма', 'Diagram'],
+  previewStale: ['Предпросмотр устарел', 'Preview is outdated'],
+  goToLine: ['Перейти к строке {line}', 'Go to line {line}'],
+  line: ['Строка {line}', 'Line {line}'],
+  dismiss: ['Скрыть сообщение', 'Dismiss message'],
+  ready: ['Готово', 'Ready'],
+  error: ['Ошибка', 'Error'],
+  timeout: ['Таймаут', 'Timeout'],
+  ms: ['{ms} мс', '{ms} ms'],
+  saving: ['Сохранение…', 'Saving…'],
+  saveError: ['Ошибка сохранения', 'Save error'],
+  fileDeleted: ['Файл удалён', 'File deleted'],
+  fileUnavailable: ['Файл недоступен', 'File unavailable'],
+  externalChange: ['Изменён на диске', 'Changed on disk'],
+  noDocument: ['Нет документа', 'No document'],
+  notSaved: ['Не сохранено', 'Not saved'],
+  export: ['Экспорт…', 'Export…'],
+  exportTitle: ['Экспорт диаграммы', 'Export diagram'],
+  exportSvg: ['Экспорт в SVG', 'Export SVG'],
+  exportPng: ['Экспорт в PNG', 'Export PNG'],
+  exportHint: ['Экспорт SVG/PNG', 'Export SVG/PNG'],
+  format: ['Формат', 'Format'],
+  vector: ['SVG (векторный)', 'SVG (vector)'],
+  raster: ['PNG (растровый)', 'PNG (raster)'],
+  scale: ['Масштаб', 'Scale'],
+  background: ['Фон', 'Background'],
+  themeColor: ['Цвет темы', 'Theme color'],
+  white: ['Белый', 'White'],
+  transparent: ['Прозрачный', 'Transparent'],
+  exportAction: ['Экспортировать', 'Export'],
+  defaultName: ['Имя файла по умолчанию: {name}', 'Default filename: {name}'],
+  pngLimit: ['(ограничено {side} px)', '(limited to {side} px)'],
+  aboutIntro: [
+    'Автономный редактор Mermaid-диаграмм. Работает без сети, аккаунта и установленного Node.js.',
+    'Offline Mermaid diagram editor. No network, account or installed Node.js required.'
+  ],
+  appVersion: ['Версия приложения', 'Application version'],
+  embeddedNode: ['Node.js (встроенный)', 'Node.js (embedded)'],
+  platform: ['Платформа', 'Platform'],
+  licenses: [
+    'Лицензии сторонних компонентов: см. файл LICENSES.md в поставке.',
+    'Third-party licenses: see LICENSES.md in the distribution.'
+  ],
+  parseDiagram: ['Не удалось разобрать диаграмму', 'Could not parse diagram'],
+  svgLarge: ['SVG слишком большой', 'SVG is too large'],
+  svgEntity: ['SVG содержит ENTITY', 'SVG contains ENTITY'],
+  parseSvg: ['Не удалось разобрать SVG', 'Could not parse SVG'],
+  svgRoot: ['SVG не содержит корневого элемента', 'SVG has no root element'],
+  emptySvg: ['Пустой SVG', 'Empty SVG'],
+  captureFailed: ['Не удалось получить изображение диаграммы', 'Could not capture the diagram'],
+  OPEN_NOT_FOUND: ['Файл не найден.', 'File not found.'],
+  OPEN_IS_DIRECTORY: ['Это каталог, а не файл.', 'This is a directory, not a file.'],
+  OPEN_UNSUPPORTED_EXT: [
+    'Поддерживаются файлы .mmd, .mermaid и .md.',
+    'Supported files: .mmd, .mermaid and .md.'
+  ],
+  OPEN_TOO_LARGE: [
+    'Файл больше 10 MiB — редактирование не поддерживается.',
+    'Files larger than 10 MiB are not supported.'
+  ],
+  OPEN_BINARY: [
+    'Файл выглядит бинарным и не может быть открыт как Mermaid-код.',
+    'This appears to be a binary file, not Mermaid source.'
+  ],
+  OPEN_NOT_UTF8: ['Файл не в UTF-8. Пересохраните его в UTF-8.', 'The file is not UTF-8. Save it as UTF-8.'],
+  OPEN_UTF16: ['Файл в UTF-16. Пересохраните его в UTF-8.', 'The file is UTF-16. Save it as UTF-8.'],
+  OPEN_READ_FAILED: ['Не удалось прочитать файл.', 'Could not read file.'],
+  SAVE_EACCES: ['Нет прав на запись. Используйте «Сохранить как…».', 'No write permission. Use Save as.'],
+  SAVE_ENOSPC: [
+    'На диске недостаточно места. Правки остаются в редакторе; проверьте статус recovery.',
+    'Not enough disk space. Edits remain in the editor; check recovery status.'
+  ],
+  SAVE_EROFS: ['Файловая система доступна только для чтения.', 'The filesystem is read-only.'],
+  SAVE_ENOENT: [
+    'Каталог для сохранения больше не существует.',
+    'The destination directory no longer exists.'
+  ],
+  SAVE_EISDIR: ['По этому пути находится каталог.', 'The path is a directory.'],
+  SAVE_CONFLICT: ['Файл был изменён на диске после открытия.', 'The file changed on disk after opening.'],
+  SAVE_TOO_LARGE: ['Содержимое слишком велико для сохранения.', 'Content is too large to save.'],
+  SAVE_UNKNOWN: ['Не удалось сохранить файл.', 'Could not save file.'],
+  DIALOG_UNKNOWN: ['Не удалось выполнить операцию.', 'Could not perform operation.'],
+  EXPORT_NO_RENDER: [
+    'Экспорт недоступен: в диаграмме ошибка.',
+    'Export unavailable: diagram contains an error.'
+  ],
+  EXPORT_TOO_LARGE: [
+    'Изображение слишком большое для экспорта. Уменьшите масштаб.',
+    'Image is too large to export. Reduce the scale.'
+  ],
+  EXPORT_EXTERNAL: [
+    'Диаграмма содержит внешний ресурс; экспорт без сети невозможен.',
+    'Diagram contains an external resource; offline export is not possible.'
+  ],
+  EXPORT_BAD_SVG: ['Не удалось подготовить SVG к экспорту.', 'Could not prepare SVG for export.'],
+  EXPORT_BAD_PNG: ['Не удалось подготовить PNG к сохранению.', 'Could not prepare PNG for saving.'],
+  EXPORT_WRITE_FAILED: ['Не удалось записать файл экспорта.', 'Could not write export file.'],
+  RECOVERY_FAILED: ['Не удалось сохранить резервную копию.', 'Could not save recovery copy.'],
+  INVALID_REQUEST: ['Некорректный запрос.', 'Invalid request.'],
+  UNKNOWN: ['Неизвестная ошибка.', 'Unknown error.']
+} as const satisfies Record<string, readonly [string, string]>
+
+export type MessageKey = keyof typeof messages
+let language: Language = 'ru'
+export function setLanguage(value: Language): void {
+  language = value
+}
+export function getLanguage(): Language {
+  return language
+}
+export function t(key: MessageKey, params: Record<string, string | number> = {}, locale = language): string {
+  const text = messages[key][locale === 'ru' ? 0 : 1]
+  return text.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match))
+}

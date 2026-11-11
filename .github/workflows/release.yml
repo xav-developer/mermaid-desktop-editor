@@ -21,16 +21,15 @@ jobs:
       matrix:
         include:
           - os: macos-14
-            script: dist:mac
+            script: dist:mac:signed
           - os: ubuntu-24.04
             script: dist:linux
           - os: windows-2025
-            script: dist:win
+            script: dist:win:signed
     runs-on: ${{ matrix.os }}
     env:
       ELECTRON_CACHE: ${{ github.workspace }}/.cache/electron
       electron_config_cache: ${{ github.workspace }}/.cache/electron
-      CSC_IDENTITY_AUTO_DISCOVERY: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,7 +39,14 @@ jobs:
       - run: npm ci
       - run: npm run ${{ matrix.script }}
         shell: bash
-      - name: Upload unsigned artifacts
+        env:
+          CSC_LINK: ${{ matrix.os == 'windows-2025' && secrets.WIN_CSC_LINK || secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ matrix.os == 'windows-2025' && secrets.WIN_CSC_KEY_PASSWORD || secrets.CSC_KEY_PASSWORD }}
+          CSC_NAME: ${{ secrets.CSC_NAME }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Upload verified artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.os }}
@@ -98,10 +104,10 @@ jobs:
             release/*.exe
             release/SHA256SUMS.txt
           body: |
-            Неподписанные сборки MVP.
+            macOS и Windows: подписи проверены до загрузки артефактов. SHA-256 вычислен после подписи и stapling.
 
-            - macOS arm64: `.dmg` (снимите карантин: `xattr -dr com.apple.quarantine "/Applications/Mermaid Desktop Editor.app"`)
+            - macOS arm64: `.dmg` (Developer ID, notarization, stapling, Gatekeeper)
             - Linux x86_64: `.AppImage` (`chmod +x`, при отсутствии FUSE — `--appimage-extract-and-run`)
-            - Windows x64: portable `.exe` (SmartScreen → «Подробнее» → «Выполнить в любом случае»)
+            - Windows x64: portable `.exe` (Authenticode wrapper и внутреннего приложения; SmartScreen также учитывает репутацию)
 
             Проверка контрольных сумм: см. `SHA256SUMS.txt`.

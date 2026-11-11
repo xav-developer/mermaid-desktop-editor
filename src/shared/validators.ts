@@ -30,7 +30,9 @@ import type {
   RecoveryWriteRequest,
   SaveAsRequest,
   SaveRequest,
-  Settings
+  Settings,
+  SessionState,
+  DocumentViewState
 } from './ipc'
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; code: ErrorCode; message?: string }
@@ -123,6 +125,8 @@ export function validateSuggestedName(value: unknown): ValidationResult<string> 
 
 export function validateSaveRequest(value: unknown): ValidationResult<SaveRequest> {
   if (!isRecord(value)) return invalid()
+  if (value.format !== undefined && value.format !== 'mermaid' && value.format !== 'markdown')
+    return invalid()
   const docId = validateDocId(value.docId)
   if (!docId.ok) return docId
   const content = validateContent(value.content)
@@ -140,7 +144,7 @@ export function validateSaveRequest(value: unknown): ValidationResult<SaveReques
     return invalid()
   }
 
-  if (value.force !== undefined && typeof value.force !== 'boolean') return invalid()
+  if (value.force !== undefined) return invalid()
 
   return {
     ok: true,
@@ -151,13 +155,15 @@ export function validateSaveRequest(value: unknown): ValidationResult<SaveReques
       bom: bom.value,
       expectedHash,
       expectedMtimeMs,
-      ...(value.force === true ? { force: true } : {})
+      format: value.format ?? 'mermaid'
     }
   }
 }
 
 export function validateSaveAsRequest(value: unknown): ValidationResult<SaveAsRequest> {
   if (!isRecord(value)) return invalid()
+  if (value.format !== undefined && value.format !== 'mermaid' && value.format !== 'markdown')
+    return invalid()
   const docId = validateDocId(value.docId)
   if (!docId.ok) return docId
   const content = validateContent(value.content)
@@ -181,17 +187,21 @@ export function validateSaveAsRequest(value: unknown): ValidationResult<SaveAsRe
       content: content.value,
       eol: eol.value,
       bom: bom.value,
-      ...(suggestedName !== undefined ? { suggestedName } : {})
+      ...(suggestedName !== undefined ? { suggestedName } : {}),
+      format: value.format ?? 'mermaid'
     }
   }
 }
 
 export function validateRecoveryWrite(value: unknown): ValidationResult<RecoveryWriteRequest> {
   if (!isRecord(value)) return invalid()
+  if (value.format !== undefined && value.format !== 'mermaid' && value.format !== 'markdown')
+    return invalid()
   const docId = validateDocId(value.docId)
   if (!docId.ok) return docId
   const content = validateContent(value.content, MAX_RECOVERY_BYTES)
   if (!content.ok) return content
+  if (new TextEncoder().encode(content.value).byteLength > MAX_RECOVERY_BYTES) return invalid()
   const eol = validateEol(value.eol)
   if (!eol.ok) return eol
   const bom = validateBoolean(value.bom)
@@ -225,6 +235,7 @@ export function validateRecoveryWrite(value: unknown): ValidationResult<Recovery
       content: content.value,
       baseHash,
       mtimeMs,
+      format: value.format ?? 'mermaid',
       eol: eol.value,
       bom: bom.value
     }
@@ -286,9 +297,7 @@ export function validateCloseResponse(value: unknown): ValidationResult<CloseRes
     : invalid()
 }
 
-export function validateSessionState(
-  value: unknown
-): ValidationResult<{ openPaths: string[]; activePath: string | null }> {
+export function validateSessionState(value: unknown): ValidationResult<SessionState> {
   if (!isRecord(value)) return invalid()
   if (!Array.isArray(value.openPaths)) return invalid()
   if (value.openPaths.length > 100) return invalid()
@@ -298,7 +307,61 @@ export function validateSessionState(
     openPaths.push(entry)
   }
   if (value.activePath !== null && typeof value.activePath !== 'string') return invalid()
-  return { ok: true, value: { openPaths, activePath: value.activePath } }
+  const views: NonNullable<SessionState['views']> = []
+  if (value.views !== undefined) {
+    if (!Array.isArray(value.views) || value.views.length > 100) return invalid()
+    for (const entry of value.views) {
+      if (!isRecord(entry) || typeof entry.path !== 'string' || !openPaths.includes(entry.path))
+        return invalid()
+      const view = validateDocumentView(entry.view)
+      if (!view) return invalid()
+      views.push({ path: entry.path, view })
+    }
+  }
+  return {
+    ok: true,
+    value: { openPaths, activePath: value.activePath, ...(value.views !== undefined ? { views } : {}) }
+  }
+}
+
+export function validateDocumentView(value: unknown): DocumentViewState | null {
+  if (!isRecord(value) || !isRecord(value.cursor) || !isRecord(value.scroll) || !isRecord(value.preview))
+    return null
+  const { cursor, scroll, preview } = value
+  if (
+    value.blockIndex !== undefined &&
+    (!isFiniteNumber(value.blockIndex) ||
+      !Number.isInteger(value.blockIndex) ||
+      value.blockIndex < 0 ||
+      value.blockIndex > 50000)
+  )
+    return null
+  if (
+    !isFiniteNumber(cursor.line) ||
+    !Number.isInteger(cursor.line) ||
+    cursor.line < 1 ||
+    !isFiniteNumber(cursor.column) ||
+    !Number.isInteger(cursor.column) ||
+    cursor.column < 1
+  )
+    return null
+  if (!isFiniteNumber(scroll.top) || scroll.top < 0 || !isFiniteNumber(scroll.left) || scroll.left < 0)
+    return null
+  if (
+    (preview.mode !== 'fit' && preview.mode !== 'manual') ||
+    !isFiniteNumber(preview.zoom) ||
+    preview.zoom < MIN_PREVIEW_ZOOM ||
+    preview.zoom > MAX_PREVIEW_ZOOM ||
+    !isFiniteNumber(preview.x) ||
+    !isFiniteNumber(preview.y)
+  )
+    return null
+  return {
+    ...(value.blockIndex !== undefined ? { blockIndex: value.blockIndex as number } : {}),
+    cursor: { line: cursor.line, column: cursor.column },
+    scroll: { top: scroll.top, left: scroll.left },
+    preview: { mode: preview.mode, zoom: preview.zoom, x: preview.x, y: preview.y }
+  }
 }
 
 export function validateDirtyCount(value: unknown): ValidationResult<number> {
@@ -320,6 +383,10 @@ export function validateSettingsPatch(value: unknown): ValidationResult<DeepPart
   if (value.ui !== undefined) {
     if (!isRecord(value.ui)) return invalid()
     const ui: NonNullable<DeepPartial<Settings>['ui']> = {}
+    if (value.ui.language !== undefined) {
+      if (value.ui.language !== 'ru' && value.ui.language !== 'en') return invalid()
+      ui.language = value.ui.language
+    }
     if (value.ui.theme !== undefined) {
       if (value.ui.theme !== 'system' && value.ui.theme !== 'light' && value.ui.theme !== 'dark') {
         return invalid()

@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
-import { IPC } from '@shared/ipc'
+import { IPC, type RecoveryWriteResult } from '@shared/ipc'
+import { MAX_RECOVERY_BYTES } from '@shared/constants'
 import {
   validateConfirmUnsaved,
   validateConflictDialog,
@@ -43,13 +44,23 @@ export function registerDialogHandlers(ctx: AppContext): void {
     return ctx.recovery.read(parsed.value)
   })
 
-  ipcMain.handle(IPC.recoveryWrite, async (_event, raw: unknown) => {
+  ipcMain.handle(IPC.recoveryWrite, async (_event, raw: unknown): Promise<RecoveryWriteResult> => {
+    if (
+      raw &&
+      typeof raw === 'object' &&
+      'content' in raw &&
+      typeof raw.content === 'string' &&
+      Buffer.byteLength(raw.content, 'utf8') > MAX_RECOVERY_BYTES
+    ) {
+      return { ok: false, code: 'TOO_LARGE' }
+    }
     const parsed = validateRecoveryWrite(raw)
-    if (!parsed.ok) return
+    if (!parsed.ok) return { ok: false, code: 'INVALID_REQUEST' }
     try {
       await ctx.recovery.write(parsed.value)
+      return { ok: true }
     } catch {
-      /* запись recovery не должна ломать редактирование */
+      return { ok: false, code: 'WRITE_FAILED' }
     }
   })
 

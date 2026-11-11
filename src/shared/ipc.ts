@@ -25,6 +25,7 @@ export const IPC = {
   docClose: 'doc:close',
   docSetDirty: 'doc:setDirty',
   docStat: 'doc:stat',
+  docRebind: 'doc:rebind',
 
   // dialogs
   dialogConfirmUnsaved: 'dialog:confirmUnsaved',
@@ -46,6 +47,7 @@ export const IPC = {
 
 export const EVENTS = {
   fileChanged: 'file:changed',
+  fileRebound: 'file:rebound',
   fileMissing: 'file:missing',
   fileAppeared: 'file:appeared',
   fileWatchError: 'file:watchError',
@@ -59,10 +61,12 @@ export type ResolvedTheme = 'light' | 'dark'
 export type PngScale = 1 | 2 | 3
 export type PngBackground = 'theme' | 'white' | 'transparent'
 export type Eol = 'lf' | 'crlf'
+export type DocumentFormat = 'mermaid' | 'markdown'
 
 export interface Settings {
   version: number
   ui: {
+    language: 'ru' | 'en'
     theme: ThemeMode
     splitRatio: number
     previewZoom: number
@@ -92,6 +96,14 @@ export type DeepPartial<T> = {
 export interface SessionState {
   openPaths: string[]
   activePath: string | null
+  views?: Array<{ path: string; view: DocumentViewState }>
+}
+
+export interface DocumentViewState {
+  blockIndex?: number
+  cursor: { line: number; column: number }
+  scroll: { top: number; left: number }
+  preview: { mode: 'fit' | 'manual'; zoom: number; x: number; y: number }
 }
 
 export interface AppInfo {
@@ -107,6 +119,7 @@ export interface AppInfo {
 }
 
 export interface DocumentSnapshot {
+  format?: DocumentFormat
   docId: string
   path: string | null
   displayName: string
@@ -126,6 +139,7 @@ export interface OpenPathRequest {
 }
 
 export interface DiskSnapshot {
+  format?: DocumentFormat
   exists: boolean
   path: string
   content: string | null
@@ -138,16 +152,17 @@ export interface DiskSnapshot {
 }
 
 export interface SaveRequest {
+  format?: DocumentFormat
   docId: string
   content: string
   eol: Eol
   bom: boolean
   expectedHash: string | null
   expectedMtimeMs: number | null
-  force?: boolean
 }
 
 export interface SaveAsRequest {
+  format?: DocumentFormat
   docId: string
   content: string
   eol: Eol
@@ -172,6 +187,8 @@ export type SaveResult =
   | { ok: false; canceled?: false; code: SaveErrorCode; message: string; conflict?: DiskSnapshot }
 
 export interface FileChangedEvent {
+  format?: DocumentFormat
+  path?: string
   docId: string
   content: string
   mtimeMs: number
@@ -181,7 +198,14 @@ export interface FileChangedEvent {
   bom: boolean
 }
 
+export interface FileReboundEvent {
+  docId: string
+  oldPath: string
+  disk: DiskSnapshot
+}
+
 export interface FileMissingEvent {
+  path?: string
   docId: string
   reason: 'deleted' | 'renamed' | 'unavailable'
 }
@@ -204,6 +228,7 @@ export interface RecoveryEntryMeta {
 }
 
 export interface RecoveryEntry extends RecoveryEntryMeta {
+  format?: DocumentFormat
   content: string
   baseHash: string | null
   mtimeMs: number | null
@@ -213,6 +238,7 @@ export interface RecoveryEntry extends RecoveryEntryMeta {
 }
 
 export interface RecoveryWriteRequest {
+  format?: DocumentFormat
   docId: string
   path: string | null
   content: string
@@ -221,6 +247,9 @@ export interface RecoveryWriteRequest {
   eol: Eol
   bom: boolean
 }
+
+export type RecoveryWriteResult =
+  { ok: true } | { ok: false; code: 'INVALID_REQUEST' | 'TOO_LARGE' | 'WRITE_FAILED' }
 
 export type ExportResult =
   | { ok: true; path: string; size: number }
@@ -264,6 +293,7 @@ export type MenuCommandId =
   | 'view.zoomReset'
   | 'view.fit'
   | 'view.toggleTheme'
+  | 'view.language'
   | 'view.toggleEditor'
   | 'view.togglePreview'
   | 'help.shortcuts'

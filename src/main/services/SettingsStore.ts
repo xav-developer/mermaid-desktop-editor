@@ -2,7 +2,8 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { DEFAULT_SETTINGS, mergeSettings, normalizeSettings } from '@shared/settings'
 import { SETTINGS_DEBOUNCE_MS } from '@shared/constants'
-import type { DeepPartial, Settings } from '@shared/ipc'
+import type { DeepPartial, Settings, SessionState } from '@shared/ipc'
+import { SerialQueue } from '@shared/SerialQueue'
 import type { Logger } from './Logger'
 
 /**
@@ -12,7 +13,7 @@ import type { Logger } from './Logger'
 export class SettingsStore {
   private current: Settings = structuredClone(DEFAULT_SETTINGS)
   private timer: NodeJS.Timeout | null = null
-  private saving: Promise<void> | null = null
+  private readonly writes = new SerialQueue()
 
   constructor(
     private readonly filePath: string,
@@ -47,10 +48,14 @@ export class SettingsStore {
     return this.current
   }
 
-  async setSession(openPaths: string[], activePath: string | null): Promise<void> {
+  async setSession(
+    openPaths: string[],
+    activePath: string | null,
+    views?: SessionState['views']
+  ): Promise<void> {
     this.current = normalizeSettings({
       ...this.current,
-      session: { openPaths, activePath }
+      session: { openPaths, activePath, ...(views ? { views } : {}) }
     })
     this.scheduleSave()
   }
@@ -65,20 +70,12 @@ export class SettingsStore {
     if (this.timer) clearTimeout(this.timer)
     this.timer = setTimeout(() => {
       this.timer = null
-      void this.saveNow()
+      void this.saveNow().catch(() => undefined)
     }, SETTINGS_DEBOUNCE_MS)
   }
 
-  private async saveNow(): Promise<void> {
-    if (this.saving) {
-      await this.saving
-    }
-    this.saving = this.write()
-    try {
-      await this.saving
-    } finally {
-      this.saving = null
-    }
+  private saveNow(): Promise<void> {
+    return this.writes.run('settings', () => this.write())
   }
 
   private async write(): Promise<void> {
@@ -92,6 +89,7 @@ export class SettingsStore {
     } catch (error) {
       await fs.rm(tmp, { force: true }).catch(() => undefined)
       this.logger.error('settings.save_failed', { code: (error as NodeJS.ErrnoException).code ?? 'UNKNOWN' })
+      throw error
     }
   }
 

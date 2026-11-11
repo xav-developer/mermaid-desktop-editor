@@ -43,6 +43,10 @@ test('упакованная сборка загружает app:// и ренд�
     await page.waitForFunction(() => Boolean((window as unknown as { __MDE_TEST__?: unknown }).__MDE_TEST__))
 
     expect(await app.evaluate(({ app: electronApp }) => electronApp.isPackaged)).toBe(true)
+    const resourcesPath = await app.evaluate(() => process.resourcesPath)
+    expect(await fs.readFile(path.join(resourcesPath, 'LICENSE'), 'utf8')).toBe(
+      await fs.readFile('LICENSE', 'utf8')
+    )
     const url = page.url()
     expect(url.startsWith('app://bundle/')).toBe(true)
 

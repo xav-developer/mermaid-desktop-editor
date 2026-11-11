@@ -2,6 +2,7 @@ import { RENDER_DEBOUNCE_MS, RENDER_TIMEOUT_MS } from '@shared/constants'
 import type { ResolvedTheme } from '@shared/ipc'
 import { buildMermaidConfig } from './diagramConfig'
 import { sanitizeSvg } from './sanitizeSvg'
+import { t } from '../i18n'
 
 type MermaidApi = typeof import('mermaid').default
 
@@ -141,7 +142,7 @@ export class MermaidRenderer {
 
     const parsed = await mermaid.parse(code, { suppressErrors: true }).catch(() => false)
     if (!parsed) {
-      const error = this.parseError ?? { message: 'Не удалось разобрать диаграмму' }
+      const error = this.parseError ?? { message: t('parseDiagram') }
       return { kind: 'error', ...error }
     }
 

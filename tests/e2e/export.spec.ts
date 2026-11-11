@@ -45,7 +45,7 @@ test('экспорт SVG и PNG: полная диаграмма и коррек
 
     await page.getByRole('button', { name: 'Экспорт…' }).click()
     await page.locator('#export-format').selectOption('png')
-    await page.locator('#export-scale').selectOption('2')
+    await page.locator('#export-scale').selectOption('3')
     await page.locator('#export-bg').selectOption('transparent')
     await page.getByRole('button', { name: 'Экспортировать' }).click()
 
@@ -54,8 +54,8 @@ test('экспорт SVG и PNG: полная диаграмма и коррек
     expect([...png.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
     const width = png.readUInt32BE(16)
     const height = png.readUInt32BE(20)
-    expect(width).toBe(Math.round((expected?.width ?? 0) * 2))
-    expect(height).toBe(Math.round((expected?.height ?? 0) * 2))
+    expect(width).toBe(Math.round((expected?.width ?? 0) * 3))
+    expect(height).toBe(Math.round((expected?.height ?? 0) * 3))
 
     const stats = await page.evaluate(async (base64) => {
       const image = new Image()
@@ -76,6 +76,30 @@ test('экспорт SVG и PNG: полная диаграмма и коррек
     expect(stats.opaque).toBeGreaterThan(stats.total * 0.01)
     // Фон выбран «прозрачный»: угол PNG должен иметь alpha = 0.
     expect(stats.cornerAlpha).toBe(0)
+    await expect
+      .poll(async () => {
+        const raw = await fs
+          .readFile(path.join(launched.userData, 'settings.json'), 'utf8')
+          .catch((error: NodeJS.ErrnoException) => {
+            if (error.code === 'ENOENT') return null
+            throw error
+          })
+        if (raw === null) return null
+        const settings = JSON.parse(raw) as { export: { pngScale: number; pngBackground: string } }
+        return settings.export
+      })
+      .toEqual({ pngScale: 3, pngBackground: 'transparent' })
+    await page.getByRole('button', { name: 'Экспорт…' }).click()
+    await page.locator('#export-format').selectOption('png')
+    await expect(page.locator('#export-scale')).toHaveValue('3')
+    await expect(page.locator('#export-bg')).toHaveValue('transparent')
+    await page.locator('#export-scale').selectOption('1')
+    await page.locator('#export-bg').selectOption('white')
+    await page.getByRole('button', { name: 'Отмена', exact: true }).click()
+    await page.getByRole('button', { name: 'Экспорт…' }).click()
+    await page.locator('#export-format').selectOption('png')
+    await expect(page.locator('#export-scale')).toHaveValue('3')
+    await expect(page.locator('#export-bg')).toHaveValue('transparent')
   } finally {
     await launched.close()
   }

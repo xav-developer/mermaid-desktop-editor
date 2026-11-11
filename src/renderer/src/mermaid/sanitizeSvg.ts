@@ -4,6 +4,8 @@
  * отсутствие скриптов, обработчиков событий и внешних ресурсов.
  */
 
+import { t } from '../i18n'
+
 const FORBIDDEN_ELEMENTS = new Set([
   'script',
   'iframe',
@@ -162,8 +164,8 @@ function dimensionsFromSvg(root: Element): { width: number; height: number } {
 }
 
 export function sanitizeSvg(raw: string): SanitizeResult {
-  if (!raw || raw.length > 20 * 1024 * 1024) return { ok: false, reason: 'SVG слишком большой' }
-  if (/<!ENTITY/i.test(raw)) return { ok: false, reason: 'SVG содержит ENTITY' }
+  if (!raw || raw.length > 20 * 1024 * 1024) return { ok: false, reason: t('svgLarge') }
+  if (/<!ENTITY/i.test(raw)) return { ok: false, reason: t('svgEntity') }
 
   // Mermaid иногда генерирует xlink:href без объявления xmlns:xlink (например, kanban),
   // из-за чего строгий XML-парсер падает. Нормализуем к SVG2-атрибуту href.
@@ -176,12 +178,12 @@ export function sanitizeSvg(raw: string): SanitizeResult {
   try {
     doc = new DOMParser().parseFromString(input, 'image/svg+xml')
   } catch {
-    return { ok: false, reason: 'Не удалось разобрать SVG' }
+    return { ok: false, reason: t('parseSvg') }
   }
-  if (doc.querySelector('parsererror')) return { ok: false, reason: 'Не удалось разобрать SVG' }
+  if (doc.querySelector('parsererror')) return { ok: false, reason: t('parseSvg') }
   const root = doc.documentElement
   if (!root || root.localName.toLowerCase() !== 'svg') {
-    return { ok: false, reason: 'SVG не содержит корневого элемента' }
+    return { ok: false, reason: t('svgRoot') }
   }
 
   for (const child of [...root.children]) sanitizeElement(child, false)

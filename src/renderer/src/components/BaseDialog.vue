@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n'
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = defineProps<{ title: string; wide?: boolean }>()
@@ -65,7 +66,7 @@ onBeforeUnmount(() => {
     >
       <header class="dialog__header">
         <h2 class="dialog__title">{{ props.title }}</h2>
-        <button class="dialog__close" type="button" aria-label="Закрыть" @click="emit('close')">×</button>
+        <button class="dialog__close" type="button" :aria-label="t('close')" @click="emit('close')">×</button>
       </header>
       <div class="dialog__body">
         <slot />

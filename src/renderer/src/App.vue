@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MERMAID_VERSION, SESSION_DEBOUNCE_MS } from '@shared/constants'
 import type {
   AppInfo,
+  DiskSnapshot,
   MenuCommand,
   PngBackground,
   PngScale,
@@ -28,6 +29,8 @@ import ConflictDialog from './components/ConflictDialog.vue'
 import RecoveryDialog from './components/RecoveryDialog.vue'
 import ExportDialog from './components/ExportDialog.vue'
 import ToastHost from './components/ToastHost.vue'
+import { documentSource } from './editor/documentSource'
+import { t } from './i18n'
 
 const api = getApi()
 const documents = createDocumentStore(api)
@@ -64,6 +67,7 @@ const previewStyle = computed(() => {
 
 const errorInfo = computed(() => {
   if (errorDismissed.value) return null
+  if (activeTab.value?.errorMessage) return { message: activeTab.value.errorMessage, line: undefined }
   const render = activeTab.value?.render
   if (!render) return null
   if (render.kind === 'error' && render.error) {
@@ -71,25 +75,34 @@ const errorInfo = computed(() => {
   }
   if (render.kind === 'timeout') {
     return {
-      message: 'Рендеринг занимает слишком много времени. Попробуйте упростить диаграмму.',
+      message: t('renderTimeout'),
       line: undefined
     }
   }
   return null
 })
 
+watch(
+  [() => activeTab.value?.docId, () => activeTab.value?.errorMessage, () => activeTab.value?.errorRevision],
+  () => {
+    errorDismissed.value = false
+  }
+)
+
+// Захват до v-show: после скрытия DOM уже не содержит достоверного scroll offset.
+watch(
+  showEditor,
+  (visible) => {
+    if (!visible) editorRef.value?.capture()
+  },
+  { flush: 'sync' }
+)
+
 const unsubscribers: Array<() => void> = []
 let sessionTimer: ReturnType<typeof setTimeout> | null = null
-const renderKeys = new Map<string, string>()
-
-function hashString(value: string): string {
-  let hash = 2166136261
-  for (let i = 0; i < value.length; i++) {
-    hash ^= value.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
-  }
-  return (hash >>> 0).toString(36)
-}
+const renderKeys = new Map<string, { key: string; outcome: RenderOutcome }>()
+let renderGeneration = 0
+let sessionPaused = true
 
 function applyOutcome(docId: string, outcome: RenderOutcome): void {
   switch (outcome.kind) {
@@ -131,19 +144,39 @@ function applyOutcome(docId: string, outcome: RenderOutcome): void {
 }
 
 function scheduleRender(tab: DocumentTab): void {
-  const key = `${tab.docId}:${tab.content.length}:${hashString(tab.content)}:${theme.value}`
-  if (renderKeys.get(tab.docId) === key) return
-  renderKeys.set(tab.docId, key)
+  const source = documentSource(tab)
+  const renderTheme = theme.value
+  const key = `${renderTheme}:${source}`
+  const generation = ++renderGeneration
+  mermaidRenderer.cancel()
+  const completed = renderKeys.get(tab.docId)
+  if (completed?.key === key) {
+    applyOutcome(tab.docId, completed.outcome)
+    return
+  }
   documents.setRender(tab.docId, { kind: 'rendering' })
-  mermaidRenderer.schedule(tab.docId, tab.content, theme.value, (outcome) => {
+  mermaidRenderer.schedule(tab.docId, source, renderTheme, (outcome) => {
+    if (
+      generation !== renderGeneration ||
+      activeTab.value?.docId !== tab.docId ||
+      documentSource(tab) !== source ||
+      theme.value !== renderTheme ||
+      !documents.findTab(tab.docId)
+    )
+      return
+    renderKeys.set(tab.docId, { key, outcome })
     applyOutcome(tab.docId, outcome)
   })
 }
 
 watch(
-  [() => activeTab.value?.docId, () => activeTab.value?.content, theme],
+  [() => activeTab.value?.docId, () => activeTab.value && documentSource(activeTab.value), theme],
   () => {
     if (activeTab.value) scheduleRender(activeTab.value)
+    else {
+      renderGeneration++
+      mermaidRenderer.cancel()
+    }
     errorDismissed.value = false
   },
   { immediate: false }
@@ -163,11 +196,21 @@ watch(
 )
 
 watch(
-  () => documents.state.tabs.map((tab) => `${tab.docId}:${tab.diskState}:${tab.saveState}`).join('|'),
+  () =>
+    documents.state.tabs
+      .map(
+        (tab) =>
+          `${tab.docId}:${tab.diskState}:${tab.saveState}:${tab.pendingDisk?.hash}:${tab.pendingDisk?.mtimeMs}:${tab.confirmedDisk?.hash}:${tab.confirmedDisk?.mtimeMs}`
+      )
+      .join('|'),
   () => {
     if (ui.state.dialog === 'recovery') return
     const conflictTab = documents.state.tabs.find(
-      (tab) => tab.diskState === 'external-change' && tab.pendingDisk && tab.saveState !== 'clean'
+      (tab) =>
+        tab.diskState === 'external-change' &&
+        tab.pendingDisk &&
+        (tab.confirmedDisk?.hash !== tab.pendingDisk.hash ||
+          tab.confirmedDisk?.mtimeMs !== tab.pendingDisk.mtimeMs)
     )
     if (conflictTab && !ui.state.conflictDocId) ui.openConflict(conflictTab.docId)
   }
@@ -184,6 +227,7 @@ watch(
 )
 
 function persistSession(): void {
+  if (sessionPaused) return
   if (sessionTimer) clearTimeout(sessionTimer)
   sessionTimer = setTimeout(() => {
     sessionTimer = null
@@ -192,9 +236,15 @@ function persistSession(): void {
 }
 
 watch(
-  () =>
-    documents.state.tabs.map((tab) => `${tab.docId}:${tab.path ?? ''}`).join('|') + documents.state.activeId,
+  () => JSON.stringify(documents.sessionPaths()),
   () => persistSession()
+)
+
+watch(
+  () => documents.state.tabs.map((tab) => tab.docId),
+  (ids) => {
+    for (const id of renderKeys.keys()) if (!ids.includes(id)) renderKeys.delete(id)
+  }
 )
 
 async function saveActiveDoc(saveAs = false): Promise<void> {
@@ -208,7 +258,7 @@ async function saveActiveDoc(saveAs = false): Promise<void> {
       ui.toast(tab.errorMessage, 'error')
     }
   } else {
-    ui.toast('Сохранено', 'success')
+    ui.toast(t('saved'), 'success')
   }
 }
 
@@ -224,7 +274,7 @@ async function handleMenuCommand(command: MenuCommand): Promise<void> {
       const payload = command.payload as { path?: string; clear?: boolean } | undefined
       if (payload?.clear) {
         settings.update({ recentFiles: [] })
-        ui.toast('Список недавних файлов очищен')
+        ui.toast(t('recentCleared'))
         break
       }
       if (payload?.path) await documents.openPath(payload.path)
@@ -276,6 +326,10 @@ async function handleMenuCommand(command: MenuCommand): Promise<void> {
     case 'view.toggleTheme':
       settings.toggleTheme()
       break
+    case 'view.language':
+      if (command.payload === 'ru' || command.payload === 'en')
+        settings.update({ ui: { language: command.payload } })
+      break
     case 'view.toggleEditor':
       settings.update({ ui: { showEditor: !showEditor.value } })
       break
@@ -314,7 +368,7 @@ function startDrag(event: PointerEvent): void {
 
 function openExport(): void {
   if (!activeTab.value?.render.svg || activeTab.value.render.kind !== 'ok') {
-    ui.toast('Экспорт недоступен: исправьте ошибку в диаграмме', 'error')
+    ui.toast(t('exportDisabled'), 'error')
     return
   }
   ui.openDialog('export')
@@ -327,7 +381,7 @@ async function runExport(options: {
 }): Promise<void> {
   const tab = activeTab.value
   if (!tab?.render.svg || tab.render.kind !== 'ok') {
-    ui.toast('Экспорт недоступен: исправьте ошибку в диаграмме', 'error')
+    ui.toast(t('exportDisabled'), 'error')
     return
   }
   const background = options.format === 'png' ? backgroundFor(options.background, theme.value) : null
@@ -342,7 +396,7 @@ async function runExport(options: {
       suggestedName: exportFileName(tab.displayName, 'svg'),
       svg: prepared.value.svg
     })
-    if (result.ok) ui.toast(`SVG сохранён: ${result.path}`, 'success')
+    if (result.ok) ui.toast(t('exported', { format: 'SVG', path: result.path }), 'success')
     else if (!('canceled' in result) || !result.canceled) ui.toast(result.message, 'error')
     return
   }
@@ -355,7 +409,8 @@ async function runExport(options: {
     background
   })
   if (result.ok) {
-    ui.toast(`PNG сохранён: ${result.path}`, 'success')
+    settings.update({ export: { pngScale: options.scale, pngBackground: options.background } })
+    ui.toast(t('exported', { format: 'PNG', path: result.path }), 'success')
   } else if (!('canceled' in result) || !result.canceled) {
     ui.toast(result.message, 'error')
   }
@@ -364,30 +419,51 @@ async function runExport(options: {
 async function restoreRecovery(entry: RecoveryEntryMeta): Promise<void> {
   const full = await api.recovery.read(entry.docId)
   if (!full) {
-    ui.toast('Резервная копия повреждена', 'error')
+    ui.toast(t('recoveryCorrupt'), 'error')
     return
   }
-  await documents.restoreRecovery(full)
-  await api.recovery.drop(entry.docId)
+  const restored = await documents.restoreRecovery(full)
+  if (restored.recoveryError) {
+    ui.toast(t(restored.recoveryError), 'error')
+    // При отказе drop вкладка и новая копия уже созданы: не предлагаем повторный restore.
+    if (restored.recoveryError !== 'recoveryDropFailed') return
+  }
   recoveryEntries.value = recoveryEntries.value.filter((item) => item.docId !== entry.docId)
   if (recoveryEntries.value.length === 0) ui.closeDialog()
-  ui.toast('Документ восстановлен', 'success')
+  if (!restored.recoveryError) ui.toast(t('restored'), 'success')
 }
 
 async function discardRecovery(entry: RecoveryEntryMeta): Promise<void> {
-  await api.recovery.drop(entry.docId)
+  try {
+    await api.recovery.drop(entry.docId)
+  } catch {
+    ui.toast(t('recoveryDropFailed'), 'error')
+    return
+  }
   recoveryEntries.value = recoveryEntries.value.filter((item) => item.docId !== entry.docId)
   if (recoveryEntries.value.length === 0) ui.closeDialog()
 }
 
-async function resolveConflict(action: 'reload' | 'keep' | 'openCopy'): Promise<void> {
+async function resolveConflict(
+  action: 'reload' | 'keep' | 'openCopy',
+  shownLocal: string,
+  shownDisk: DiskSnapshot | null
+): Promise<void> {
   const docId = ui.state.conflictDocId
   if (!docId) return
+  const tab = documents.findTab(docId)
+  if (
+    !tab ||
+    tab.content !== shownLocal ||
+    tab.pendingDisk?.hash !== shownDisk?.hash ||
+    tab.pendingDisk?.mtimeMs !== shownDisk?.mtimeMs
+  )
+    return
   await documents.resolveConflict(docId, action)
   ui.closeConflict()
-  if (action === 'keep') ui.toast('Ваша версия останется; при сохранении файл будет перезаписан')
-  if (action === 'reload') ui.toast('Загружена версия с диска')
-  if (action === 'openCopy') ui.toast('Версия с диска открыта в новой вкладке')
+  if (action === 'keep') ui.toast(t('keepHint'))
+  if (action === 'reload' && !documents.findTab(docId)?.recoveryError) ui.toast(t('diskLoaded'))
+  if (action === 'openCopy') ui.toast(t('diskOpened'))
 }
 
 function goToLine(line: number): void {
@@ -402,26 +478,44 @@ onMounted(async () => {
   unsubscribers.push(api.app.onMenuCommand((command) => void handleMenuCommand(command)))
   unsubscribers.push(
     api.app.onCloseRequest(async () => {
-      const canClose = await documents.closeAll()
-      await api.app.respondClose(canClose ? 'close' : 'cancel')
+      sessionPaused = true
+      if (sessionTimer) clearTimeout(sessionTimer)
+      editorRef.value?.capture()
+      try {
+        const canClose = await documents.closeAll(async () => {
+          await api.app.setSession(documents.sessionPaths())
+          await settings.flush()
+        })
+        if (!canClose) {
+          sessionPaused = false
+          persistSession()
+        }
+        await api.app.respondClose(canClose ? 'close' : 'cancel')
+      } catch {
+        sessionPaused = false
+        await api.app.respondClose('cancel')
+      }
     })
   )
   unsubscribers.push(api.doc.onChanged((event) => void documents.handleChanged(event)))
   unsubscribers.push(api.doc.onMissing((event) => documents.handleMissing(event)))
   unsubscribers.push(api.doc.onAppeared((event) => void documents.handleAppeared(event)))
-  unsubscribers.push(api.doc.onWatchError(() => ui.toast('Не удалось отслеживать изменения файла', 'error')))
+  unsubscribers.push(api.doc.onRebound(documents.handleRebound))
+  unsubscribers.push(api.doc.onWatchError(() => ui.toast(t('watchFailed'), 'error')))
 
   const session = await api.app.getSession()
   let opened = 0
   const missing: string[] = []
   for (const path of session.openPaths) {
-    const tab = await documents.openPath(path, true)
-    if (tab) opened += 1
-    else missing.push(path)
+    const view = session.views?.find((entry) => entry.path === path)?.view
+    const tab = await documents.openPath(path, true, view)
+    if (tab) {
+      opened += 1
+    } else missing.push(path)
   }
   if (opened === 0) await documents.createNew('')
   for (const path of missing.slice(0, 3)) {
-    ui.toast(`Не удалось открыть файл из прошлой сессии: ${path.split(/[\\/]/).pop() ?? path}`, 'error')
+    ui.toast(t('sessionMissing', { path: path.split(/[\\/]/).pop() ?? path }), 'error')
   }
   if (session.activePath) {
     const tab = documents.state.tabs.find((item) => item.path === session.activePath)
@@ -429,6 +523,7 @@ onMounted(async () => {
   }
 
   recoveryEntries.value = await api.recovery.list().catch(() => [])
+  sessionPaused = false
   if (recoveryEntries.value.length > 0) ui.openDialog('recovery')
 
   if (activeTab.value) scheduleRender(activeTab.value)
@@ -447,6 +542,7 @@ function installTestHooks(): void {
   const testWindow = window as unknown as { __MDE_TEST__?: unknown }
   testWindow.__MDE_TEST__ = {
     getState: () => ({
+      cacheSizes: { render: renderKeys.size, editor: editorRef.value?.cacheSize() ?? 0 },
       activeId: documents.state.activeId,
       tabs: documents.state.tabs.map((tab) => ({
         docId: tab.docId,
@@ -458,6 +554,9 @@ function installTestHooks(): void {
         eol: tab.eol,
         bom: tab.bom,
         cursor: tab.cursor,
+        view: tab.view,
+        closing: tab.closing,
+        recoveryError: tab.recoveryError,
         render: {
           kind: tab.render.kind,
           diagramType: tab.render.diagramType,
@@ -519,14 +618,48 @@ onBeforeUnmount(() => {
         <EditorPane
           ref="editorRef"
           :tab="activeTab"
+          :tabs="documents.state.tabs"
           :theme="theme"
-          @change="(docId, content) => documents.setContent(docId, content)"
+          :visible="showEditor"
+          @change="(docId, content) => documents.setSource(docId, content)"
           @cursor="(docId, line, column) => documents.setCursor(docId, { line, column })"
+          @block="
+            (docId, index) => {
+              const tab = documents.findTab(docId)
+              if (tab) {
+                tab.selectedBlock = index
+                tab.view.blockIndex = index
+              }
+            }
+          "
+          @scroll="
+            (docId, scroll) => {
+              const tab = documents.findTab(docId)
+              if (tab) tab.view.scroll = scroll
+            }
+          "
         />
       </div>
-      <Splitter v-if="bothVisible" :dragging="splitDragging" @start="startDrag" />
+      <Splitter
+        v-if="bothVisible"
+        :dragging="splitDragging"
+        :ratio="ratio"
+        @ratio="settings.setSplitRatio"
+        @start="startDrag"
+      />
       <div v-show="showPreview" class="pane-wrap" :style="previewStyle">
-        <PreviewPane ref="previewRef" :tab="activeTab" @export="openExport" @locate="goToLine" />
+        <PreviewPane
+          ref="previewRef"
+          :tab="activeTab"
+          @export="openExport"
+          @locate="goToLine"
+          @view="
+            (docId, patch) => {
+              const tab = documents.findTab(docId)
+              if (tab) Object.assign(tab.view.preview, patch)
+            }
+          "
+        />
       </div>
     </div>
 
@@ -539,6 +672,10 @@ onBeforeUnmount(() => {
     />
 
     <StatusBar :tab="activeTab" :mermaid-version="MERMAID_VERSION" />
+    <div v-if="activeTab && ['deleted', 'unavailable'].includes(activeTab.diskState)">
+      <button type="button" @click="documents.chooseFile(activeTab.docId)">{{ t('chooseMoved') }}</button>
+    </div>
+    <div v-if="activeTab?.recoveryError" role="alert">{{ t(activeTab.recoveryError) }}</div>
 
     <AboutDialog v-if="ui.state.dialog === 'about'" :info="appInfo" @close="ui.closeDialog()" />
     <ShortcutsDialog v-if="ui.state.dialog === 'shortcuts'" :is-mac="isMac" @close="ui.closeDialog()" />
@@ -561,14 +698,17 @@ onBeforeUnmount(() => {
     />
     <ConflictDialog
       v-if="ui.state.conflictDocId && documents.findTab(ui.state.conflictDocId)"
+      :key="ui.state.conflictDocId"
       :file-name="documents.findTab(ui.state.conflictDocId)?.displayName ?? ''"
-      @choose="(action) => void resolveConflict(action)"
+      :local="documents.findTab(ui.state.conflictDocId)?.content ?? ''"
+      :disk="documents.findTab(ui.state.conflictDocId)?.pendingDisk ?? null"
+      @choose="(action, local, disk) => void resolveConflict(action, local, disk)"
       @close="ui.closeConflict()"
     />
 
     <ToastHost :toasts="ui.state.toasts" @dismiss="ui.dismissToast" />
 
-    <BaseDialog v-if="ui.state.statusMessage" title="Статус" @close="ui.setStatus(null)">
+    <BaseDialog v-if="ui.state.statusMessage" :title="t('status')" @close="ui.setStatus(null)">
       <p style="margin: 0">{{ ui.state.statusMessage }}</p>
     </BaseDialog>
   </div>

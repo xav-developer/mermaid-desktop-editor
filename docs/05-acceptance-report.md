@@ -5,6 +5,8 @@
 **Дата:** 2026-10-31
 **Основание:** `docs/00-business.md` v1.0, `docs/02-specification.md`, `docs/04-implementation-plan.md`
 
+> Разделы с результатами 2026-10-31 являются историческими и не подтверждают изменения по `docs/07-improvements.md`. Для текущей реализации нужны отдельные independent review, tests и goal verification. Ручной smoke macOS/Windows/Linux и фактические signed artifacts пока **BLOCKED**, не приняты.
+
 ---
 
 ## 1. Окружение
@@ -129,12 +131,12 @@
 
 ## 7. Известные ограничения продукта
 
-См. `README.md` (раздел «Ограничения MVP») и `docs/02-specification.md` §19.1. Кратко: `.md` вне MVP, переименование извне не отслеживается, diff при конфликте ручной, recovery ≤10 с, PNG ≤16 384 px, ZenUML/`abnf` не поддерживаются, интерфейс на русском.
+Актуальные ограничения доработок — `docs/02-specification.md` §19.1 и `docs/08-improvements-verification.md`. ABNF доступен через `railroad-abnf-beta`, но не через отдельный keyword `abnf`. PNG использует `capturePage`, лимиты — 16 384 физических px и 12 000 DIP, не canvas. Исторический README MVP не является протоколом приёмки новых изменений.
 
 ---
 
 ## 8. Что осталось
 
-1. Ручной smoke на macOS/Windows/Linux по чек-листу §16.5 спецификации (автоматизированная часть закрыта CI).
-2. Подписать/нотаризовать релиз (опциональный `sign.yml`) — не блокер MVP.
+1. **BLOCKED:** ручной smoke текущих изменений на macOS/Windows/Linux по §16.5. Автоматические проверки не заменяют подтверждение человеком.
+2. **BLOCKED:** фактические signed artifacts. В локальной среде нет сертификатов/credentials и Windows desktop. Подготовлены отдельный signed-профиль и проверки Developer ID/notarization/stapling/Gatekeeper и Authenticode wrapper/inner. Workflow не запускался, публикация не выполнялась.
 3. Baseline производительности зафиксирован (`perf.spec.ts`, §13.1): 10/100/400 узлов — 139/198/710 мс рендера; пороги CI внесены.

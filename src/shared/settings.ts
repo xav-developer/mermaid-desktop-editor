@@ -6,10 +6,12 @@ import {
   MIN_SPLIT_RATIO
 } from './constants'
 import type { DeepPartial, Settings } from './ipc'
+import { validateSessionState } from './validators'
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
   ui: {
+    language: 'ru',
     theme: 'system',
     splitRatio: 0.5,
     previewZoom: 1,
@@ -48,6 +50,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const exp = (input.export ?? {}) as Partial<Settings['export']>
   const win = (input.window ?? {}) as Partial<Settings['window']>
   const session = (input.session ?? {}) as Partial<Settings['session']>
+  const parsedSession = validateSessionState(session)
 
   const theme = ui.theme === 'light' || ui.theme === 'dark' || ui.theme === 'system' ? ui.theme : 'system'
   const pngScale = exp.pngScale === 1 || exp.pngScale === 2 || exp.pngScale === 3 ? exp.pngScale : 2
@@ -59,6 +62,7 @@ export function normalizeSettings(raw: unknown): Settings {
   return {
     version: typeof input.version === 'number' ? input.version : defaults.version,
     ui: {
+      language: ui.language === 'en' ? 'en' : 'ru',
       theme,
       splitRatio: clamp(
         typeof ui.splitRatio === 'number' ? ui.splitRatio : defaults.ui.splitRatio,
@@ -83,12 +87,16 @@ export function normalizeSettings(raw: unknown): Settings {
         typeof win.height === 'number' && win.height >= 300 ? Math.round(win.height) : defaults.window.height,
       maximized: typeof win.maximized === 'boolean' ? win.maximized : false
     },
-    session: {
-      openPaths: Array.isArray(session.openPaths)
-        ? session.openPaths.filter((p): p is string => typeof p === 'string' && p.length > 0).slice(0, 100)
-        : [],
-      activePath: typeof session.activePath === 'string' ? session.activePath : null
-    },
+    session: parsedSession.ok
+      ? parsedSession.value
+      : {
+          openPaths: Array.isArray(session.openPaths)
+            ? session.openPaths
+                .filter((p): p is string => typeof p === 'string' && p.length > 0)
+                .slice(0, 100)
+            : [],
+          activePath: typeof session.activePath === 'string' ? session.activePath : null
+        },
     recentFiles: Array.isArray(input.recentFiles)
       ? input.recentFiles.filter((p): p is string => typeof p === 'string' && p.length > 0).slice(0, 20)
       : [],

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n'
 import { computed, ref } from 'vue'
 import BaseDialog from './BaseDialog.vue'
 import type { PngBackground, PngScale } from '@shared/ipc'
@@ -37,16 +38,16 @@ function submit(): void {
 </script>
 
 <template>
-  <BaseDialog title="Экспорт диаграммы" @close="emit('close')">
+  <BaseDialog :title="t('exportTitle')" @close="emit('close')">
     <div class="form-row">
-      <label for="export-format">Формат</label>
+      <label for="export-format">{{ t('format') }}</label>
       <select id="export-format" v-model="format">
-        <option value="svg">SVG (векторный)</option>
-        <option value="png">PNG (растровый)</option>
+        <option value="svg">{{ t('vector') }}</option>
+        <option value="png">{{ t('raster') }}</option>
       </select>
     </div>
     <div v-if="format === 'png'" class="form-row">
-      <label for="export-scale">Масштаб</label>
+      <label for="export-scale">{{ t('scale') }}</label>
       <select id="export-scale" v-model.number="scale">
         <option :value="1">1×</option>
         <option :value="2">2×</option>
@@ -54,21 +55,21 @@ function submit(): void {
       </select>
       <span style="color: var(--fg-muted); font-size: 12px">
         {{ estimate.width }} × {{ estimate.height }} px
-        <template v-if="estimate.limited"> (ограничено {{ MAX_PNG_SIDE }} px)</template>
+        <template v-if="estimate.limited"> {{ t('pngLimit', { side: MAX_PNG_SIDE }) }}</template>
       </span>
     </div>
     <div v-if="format === 'png'" class="form-row">
-      <label for="export-bg">Фон</label>
+      <label for="export-bg">{{ t('background') }}</label>
       <select id="export-bg" v-model="background">
-        <option value="theme">Цвет темы</option>
-        <option value="white">Белый</option>
-        <option value="transparent">Прозрачный</option>
+        <option value="theme">{{ t('themeColor') }}</option>
+        <option value="white">{{ t('white') }}</option>
+        <option value="transparent">{{ t('transparent') }}</option>
       </select>
     </div>
-    <p style="color: var(--fg-muted); margin-bottom: 0">Имя файла по умолчанию: {{ documentName }}</p>
+    <p style="color: var(--fg-muted); margin-bottom: 0">{{ t('defaultName', { name: documentName }) }}</p>
     <template #footer>
-      <button class="btn" type="button" @click="emit('close')">Отмена</button>
-      <button class="btn btn--primary" type="button" @click="submit">Экспортировать</button>
+      <button class="btn" type="button" @click="emit('close')">{{ t('cancel') }}</button>
+      <button class="btn btn--primary" type="button" @click="submit">{{ t('exportAction') }}</button>
     </template>
   </BaseDialog>
 </template>

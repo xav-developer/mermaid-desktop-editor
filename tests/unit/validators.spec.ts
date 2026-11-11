@@ -31,7 +31,8 @@ describe('validators', () => {
   it('validates absolute paths and extensions per platform', () => {
     expect(validateOpenPath('/home/user/diagram.mmd', 'linux').ok).toBe(true)
     expect(validateOpenPath('/home/user/diagram.mermaid', 'darwin').ok).toBe(true)
-    expect(validateOpenPath('/home/user/diagram.md', 'darwin').ok).toBe(false)
+    expect(validateOpenPath('/home/user/diagram.md', 'darwin').ok).toBe(true)
+    expect(validateOpenPath('/home/user/diagram.txt', 'darwin').ok).toBe(false)
     expect(validateOpenPath('diagram.mmd', 'darwin').ok).toBe(false)
     expect(validateOpenPath('C:\\work\\diagram.mmd', 'win32').ok).toBe(true)
     expect(validateOpenPath('C:\\work\\diagram.mmd', 'linux').ok).toBe(false)

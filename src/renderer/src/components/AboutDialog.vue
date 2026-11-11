@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '../i18n'
 import BaseDialog from './BaseDialog.vue'
 import type { AppInfo } from '@shared/ipc'
 
@@ -7,15 +8,15 @@ const emit = defineEmits<{ close: [] }>()
 </script>
 
 <template>
-  <BaseDialog title="О программе" @close="emit('close')">
+  <BaseDialog :title="t('about')" @close="emit('close')">
     <p style="margin-top: 0"><strong>Mermaid Desktop Editor</strong></p>
     <p style="color: var(--fg-muted); margin-top: 0">
-      Автономный редактор Mermaid-диаграмм. Работает без сети, аккаунта и установленного Node.js.
+      {{ t('aboutIntro') }}
     </p>
     <table class="about-table">
       <tbody>
         <tr>
-          <td>Версия приложения</td>
+          <td>{{ t('appVersion') }}</td>
           <td>{{ info?.appVersion ?? '—' }}</td>
         </tr>
         <tr>
@@ -31,17 +32,17 @@ const emit = defineEmits<{ close: [] }>()
           <td>{{ info?.chrome ?? '—' }}</td>
         </tr>
         <tr>
-          <td>Node.js (встроенный)</td>
+          <td>{{ t('embeddedNode') }}</td>
           <td>{{ info?.node ?? '—' }}</td>
         </tr>
         <tr>
-          <td>Платформа</td>
+          <td>{{ t('platform') }}</td>
           <td>{{ info?.platform ?? '—' }} / {{ info?.arch ?? '—' }}</td>
         </tr>
       </tbody>
     </table>
     <p style="color: var(--fg-muted); margin-bottom: 0">
-      Лицензии сторонних компонентов: см. файл LICENSES.md в поставке.
+      {{ t('licenses') }}
     </p>
   </BaseDialog>
 </template>

@@ -14,11 +14,13 @@ import {
   type DiskSnapshot,
   type DocCloseRequest,
   type DocumentSnapshot,
+  type DocumentFormat,
   type ExportPngRequest,
   type ExportResult,
   type ExportSvgRequest,
   type FileAppearedEvent,
   type FileChangedEvent,
+  type FileReboundEvent,
   type FileMissingEvent,
   type FileWatchErrorEvent,
   type MenuCommand,
@@ -26,6 +28,7 @@ import {
   type RecoveryEntry,
   type RecoveryEntryMeta,
   type RecoveryWriteRequest,
+  type RecoveryWriteResult,
   type SaveAsRequest,
   type SaveRequest,
   type SaveResult,
@@ -63,7 +66,7 @@ const api = {
       subscribe<'light' | 'dark'>(EVENTS.themeChanged, cb)
   },
   doc: {
-    create: (options?: { content?: string }): Promise<DocumentSnapshot> =>
+    create: (options?: { content?: string; format?: DocumentFormat }): Promise<DocumentSnapshot> =>
       ipcRenderer.invoke(IPC.docNew, options ?? {}),
     openDialog: (options?: { multi?: boolean }): Promise<DocumentSnapshot[]> =>
       ipcRenderer.invoke(IPC.docOpenDialog, options ?? {}),
@@ -72,6 +75,9 @@ const api = {
     save: (request: SaveRequest): Promise<SaveResult> => ipcRenderer.invoke(IPC.docSave, request),
     saveAs: (request: SaveAsRequest): Promise<SaveResult> => ipcRenderer.invoke(IPC.docSaveAs, request),
     readDisk: (docId: string): Promise<DiskSnapshot | null> => ipcRenderer.invoke(IPC.docReadDisk, { docId }),
+    rebind: (docId: string): Promise<DiskSnapshot | null> => ipcRenderer.invoke(IPC.docRebind, { docId }),
+    onRebound: (cb: (event: FileReboundEvent) => void): Unsubscribe =>
+      subscribe<FileReboundEvent>(EVENTS.fileRebound, cb),
     close: (request: DocCloseRequest): Promise<void> => ipcRenderer.invoke(IPC.docClose, request),
     setDirty: (docId: string, dirty: boolean): Promise<void> =>
       ipcRenderer.invoke(IPC.docSetDirty, { docId, dirty }),
@@ -100,7 +106,8 @@ const api = {
   recovery: {
     list: (): Promise<RecoveryEntryMeta[]> => ipcRenderer.invoke(IPC.recoveryList),
     read: (docId: string): Promise<RecoveryEntry | null> => ipcRenderer.invoke(IPC.recoveryRead, { docId }),
-    write: (request: RecoveryWriteRequest): Promise<void> => ipcRenderer.invoke(IPC.recoveryWrite, request),
+    write: (request: RecoveryWriteRequest): Promise<RecoveryWriteResult> =>
+      ipcRenderer.invoke(IPC.recoveryWrite, request),
     clear: (docId: string): Promise<void> => ipcRenderer.invoke(IPC.recoveryClear, { docId }),
     drop: (docId: string): Promise<void> => ipcRenderer.invoke(IPC.recoveryDrop, { docId })
   },

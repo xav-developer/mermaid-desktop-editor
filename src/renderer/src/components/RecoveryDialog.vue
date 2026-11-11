@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, language } from '../i18n'
 import BaseDialog from './BaseDialog.vue'
 import type { RecoveryEntryMeta } from '@shared/ipc'
 
@@ -11,14 +12,14 @@ const emit = defineEmits<{
 
 function formatTime(timestamp: number): string {
   if (!timestamp) return ''
-  return new Date(timestamp).toLocaleString('ru-RU')
+  return new Date(timestamp).toLocaleString(language.value === 'ru' ? 'ru-RU' : 'en-US')
 }
 </script>
 
 <template>
-  <BaseDialog title="Восстановление несохранённых документов" wide @close="emit('close')">
+  <BaseDialog :title="t('recoveryTitle')" wide @close="emit('close')">
     <p style="margin-top: 0">
-      После предыдущего запуска остались несохранённые изменения. Восстановите их или удалите резервные копии.
+      {{ t('recoveryIntro') }}
     </p>
     <ul class="dialog__list">
       <li v-for="entry in entries" :key="entry.docId" class="dialog__list-item">
@@ -26,11 +27,13 @@ function formatTime(timestamp: number): string {
           <div>
             <strong>{{ entry.displayName }}</strong>
           </div>
-          <div class="meta">{{ entry.path ?? 'без файла' }} · {{ formatTime(entry.savedAt) }}</div>
+          <div class="meta">{{ entry.path ?? t('withoutFile') }} · {{ formatTime(entry.savedAt) }}</div>
         </div>
         <div style="display: flex; gap: 8px; flex: none">
-          <button class="btn btn--primary" type="button" @click="emit('restore', entry)">Восстановить</button>
-          <button class="btn" type="button" @click="emit('discard', entry)">Удалить</button>
+          <button class="btn btn--primary" type="button" @click="emit('restore', entry)">
+            {{ t('restore') }}
+          </button>
+          <button class="btn" type="button" @click="emit('discard', entry)">{{ t('delete') }}</button>
         </div>
       </li>
     </ul>

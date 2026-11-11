@@ -30,7 +30,8 @@ export function registerAppHandlers(ctx: AppContext): void {
   ipcMain.handle(IPC.appUpdateSettings, async (_event, raw: unknown) => {
     const parsed = validateSettingsPatch(raw)
     if (!parsed.ok) return ctx.settings.get()
-    const updated = await ctx.settings.update(parsed.value as DeepPartial<Settings>)
+    const updated = ctx.settings.update(parsed.value as DeepPartial<Settings>)
+    ctx.rebuildMenu()
     return updated
   })
 
@@ -39,7 +40,8 @@ export function registerAppHandlers(ctx: AppContext): void {
   ipcMain.handle(IPC.appSetSession, async (_event, raw: unknown) => {
     const parsed = validateSessionState(raw)
     if (!parsed.ok) return
-    await ctx.settings.setSession(parsed.value.openPaths, parsed.value.activePath)
+    await ctx.settings.setSession(parsed.value.openPaths, parsed.value.activePath, parsed.value.views)
+    await ctx.settings.flush()
   })
 
   ipcMain.handle(IPC.appSetDirtyCount, (_event, raw: unknown) => {

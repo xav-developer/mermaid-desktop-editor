@@ -293,8 +293,50 @@ export function getDiagramInfo(id: string | null | undefined): DiagramTypeInfo |
   return BY_ID.get(id) ?? null
 }
 
-export function getDiagramLabel(id: string | null | undefined): string {
-  return getDiagramInfo(id)?.label ?? 'Диаграмма'
+export function getDiagramLabel(id: string | null | undefined, language: 'ru' | 'en' = 'ru'): string {
+  const info = getDiagramInfo(id)
+  if (language === 'en') return info ? (DIAGRAM_LABELS_EN[info.id] ?? info.syntax) : 'Diagram'
+  return info?.label ?? 'Диаграмма'
+}
+
+const DIAGRAM_LABELS_EN: Record<string, string> = {
+  flowchart: 'Flowchart',
+  'flowchart-v2': 'Flowchart',
+  sequence: 'Sequence diagram',
+  class: 'Class diagram',
+  classDiagram: 'Class diagram',
+  state: 'State diagram',
+  stateDiagram: 'State diagram',
+  er: 'Entity relationship',
+  journey: 'User journey',
+  gantt: 'Gantt chart',
+  pie: 'Pie chart',
+  quadrantChart: 'Quadrant chart',
+  requirement: 'Requirement diagram',
+  gitGraph: 'Git graph',
+  c4: 'C4 diagram',
+  mindmap: 'Mind map',
+  timeline: 'Timeline',
+  sankey: 'Sankey diagram',
+  xychart: 'XY chart',
+  block: 'Block diagram',
+  packet: 'Packet diagram',
+  kanban: 'Kanban board',
+  architecture: 'Architecture diagram',
+  radar: 'Radar chart',
+  eventmodeling: 'Event modeling',
+  treemap: 'Treemap',
+  venn: 'Venn diagram',
+  ishikawa: 'Ishikawa diagram',
+  wardley: 'Wardley map',
+  cynefin: 'Cynefin framework',
+  treeView: 'Tree view',
+  usecase: 'Use case diagram',
+  swimlane: 'Swimlanes',
+  railroadEbnf: 'Railroad diagram (EBNF)',
+  railroadAbnf: 'Railroad diagram (ABNF)',
+  agentflow: 'Agent flow',
+  info: 'Mermaid information'
 }
 
 /** Типы, для которых в Mermaid нет отдельной секции конфигурации. */

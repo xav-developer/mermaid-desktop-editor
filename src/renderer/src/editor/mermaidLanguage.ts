@@ -5,7 +5,7 @@ interface MermaidState {
   inFrontmatter: boolean
 }
 
-const DIAGRAM_KEYWORDS = new Set([
+export const DIAGRAM_KEYWORDS = new Set([
   'flowchart',
   'graph',
   'sequenceDiagram',

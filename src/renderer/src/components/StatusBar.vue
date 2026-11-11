@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, language } from '../i18n'
 import { computed } from 'vue'
 import type { DocumentTab } from '../stores/documentStore'
 import { getDiagramLabel } from '@shared/mermaidTypes'
@@ -9,7 +10,7 @@ const props = defineProps<{
 }>()
 
 const diagramLabel = computed(() =>
-  props.tab?.render.diagramType ? getDiagramLabel(props.tab.render.diagramType) : '—'
+  props.tab?.render.diagramType ? getDiagramLabel(props.tab.render.diagramType, language.value) : '—'
 )
 
 const renderStateText = computed(() => {
@@ -19,13 +20,13 @@ const renderStateText = computed(() => {
     case 'idle':
       return '—'
     case 'rendering':
-      return 'Рендеринг…'
+      return t('rendering')
     case 'ok':
-      return render.ms > 0 ? `${render.ms} мс` : 'Готово'
+      return render.ms > 0 ? t('ms', { ms: render.ms }) : t('ready')
     case 'error':
-      return 'Ошибка'
+      return t('error')
     case 'timeout':
-      return 'Таймаут'
+      return t('timeout')
     default:
       return '—'
   }
@@ -34,11 +35,11 @@ const renderStateText = computed(() => {
 const saveStateText = computed(() => {
   const tab = props.tab
   if (!tab) return ''
-  if (tab.saveState === 'saving') return 'Сохранение…'
-  if (tab.saveState === 'error') return 'Ошибка сохранения'
-  if (tab.diskState === 'deleted') return 'Файл удалён'
-  if (tab.diskState === 'unavailable') return 'Файл недоступен'
-  if (tab.diskState === 'external-change') return 'Изменён на диске'
+  if (tab.pending) return t('saving')
+  if (tab.saveState === 'error') return t('saveError')
+  if (tab.diskState === 'deleted') return t('fileDeleted')
+  if (tab.diskState === 'unavailable') return t('fileUnavailable')
+  if (tab.diskState === 'external-change') return t('externalChange')
   return ''
 })
 </script>
@@ -46,11 +47,11 @@ const saveStateText = computed(() => {
 <template>
   <footer class="status-bar">
     <span class="status-bar__path" :title="props.tab?.path ?? ''">
-      {{ props.tab ? (props.tab.path ?? props.tab.displayName) : 'Нет документа' }}
+      {{ props.tab ? (props.tab.path ?? props.tab.displayName) : t('noDocument') }}
     </span>
     <span v-if="props.tab && props.tab.saveState !== 'clean'" class="status-bar__item">
       <span class="status-bar__dot" aria-hidden="true" />
-      Не сохранено
+      {{ t('notSaved') }}
     </span>
     <span
       v-if="saveStateText"

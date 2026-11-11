@@ -1,0 +1,16 @@
+/** Независимые очереди по ключу; ошибка одной операции не блокирует следующие. */
+export class SerialQueue {
+  private readonly tails = new Map<string, Promise<unknown>>()
+
+  run<T>(key: string, operation: () => Promise<T>): Promise<T> {
+    const previous = this.tails.get(key) ?? Promise.resolve()
+    const result = previous.catch(() => undefined).then(operation)
+    this.tails.set(key, result)
+    void result
+      .finally(() => {
+        if (this.tails.get(key) === result) this.tails.delete(key)
+      })
+      .catch(() => undefined)
+    return result
+  }
+}

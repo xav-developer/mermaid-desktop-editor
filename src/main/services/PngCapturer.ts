@@ -2,6 +2,7 @@ import { app, BrowserWindow, screen, session } from 'electron'
 import { promises as fs } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
+import { t } from '@shared/i18n'
 import type { Logger } from './Logger'
 
 /**
@@ -113,7 +114,7 @@ export async function capturePng(options: PngCaptureOptions): Promise<PngCapture
       true
     )
     const image = await win.webContents.capturePage()
-    if (image.isEmpty()) throw new Error('Не удалось получить изображение диаграммы')
+    if (image.isEmpty()) throw new Error(t('captureFailed'))
     const size = image.getSize()
     const finalImage =
       size.width === targetWidth && size.height === targetHeight

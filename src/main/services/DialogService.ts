@@ -5,13 +5,21 @@ import type {
   ConfirmUnsavedResult,
   ConflictDialogRequest,
   ConflictDialogResult,
-  DialogErrorRequest
+  DialogErrorRequest,
+  DocumentFormat,
+  DiskSnapshot
 } from '@shared/ipc'
 import type { Logger } from './Logger'
+import { t } from '@shared/i18n'
 
 const MERMAID_FILTERS = [
-  { name: 'Mermaid', extensions: ['mmd', 'mermaid'] },
-  { name: 'Все файлы', extensions: ['*'] }
+  { name: 'Mermaid / Markdown', extensions: ['mmd', 'mermaid', 'md'] },
+  {
+    get name() {
+      return t('allFiles')
+    },
+    extensions: ['*']
+  }
 ]
 
 /** Системные диалоги. Единственное место, где Renderer может получить путь (через Main). */
@@ -31,7 +39,21 @@ function e2ePathFor(defaultName: string, extension: string): string | null {
 export class DialogService {
   constructor(private readonly logger: Logger) {}
 
-  async openDocuments(win: BrowserWindow | null): Promise<string[] | null> {
+  async confirmOverwrite(win: BrowserWindow | null, disk: DiskSnapshot): Promise<boolean> {
+    if (e2e('MDE_E2E_CONFIRM') !== undefined) return e2e('MDE_E2E_CONFIRM') !== 'cancel'
+    const options = {
+      type: 'warning' as const,
+      buttons: [t('overwrite'), t('cancel')],
+      defaultId: 1,
+      cancelId: 1,
+      title: t('confirmation'),
+      message: t('overwriteVersion', { path: disk.path, mtime: disk.mtimeMs ?? '—', hash: disk.hash ?? '—' })
+    }
+    const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
+    return result.response === 0
+  }
+
+  async openDocuments(win: BrowserWindow | null, single = false): Promise<string[] | null> {
     const override = e2e('MDE_E2E_OPEN_PATHS')
     if (override !== undefined) {
       try {
@@ -45,8 +67,8 @@ export class DialogService {
       return null
     }
     const options: OpenDialogOptions = {
-      title: 'Открыть Mermaid-диаграмму',
-      properties: ['openFile', 'multiSelections'],
+      title: t('openTitle'),
+      properties: single ? ['openFile'] : ['openFile', 'multiSelections'],
       filters: MERMAID_FILTERS
     }
     const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
@@ -54,12 +76,16 @@ export class DialogService {
     return result.filePaths
   }
 
-  async saveDocument(win: BrowserWindow | null, defaultName: string): Promise<string | null> {
+  async saveDocument(
+    win: BrowserWindow | null,
+    defaultName: string,
+    format: DocumentFormat = 'mermaid'
+  ): Promise<string | null> {
     if (e2e('MDE_E2E_CANCEL_SAVE') === '1') return null
-    const override = e2ePathFor(defaultName, '.mmd')
+    const override = e2ePathFor(defaultName, format === 'markdown' ? '.md' : '.mmd')
     if (override) return override
     const options: SaveDialogOptions = {
-      title: 'Сохранить диаграмму',
+      title: t('saveTitle'),
       defaultPath: defaultName,
       filters: MERMAID_FILTERS,
       properties: ['createDirectory', 'showOverwriteConfirmation']
@@ -80,7 +106,7 @@ export class DialogService {
     const filter =
       kind === 'svg' ? { name: 'SVG', extensions: ['svg'] } : { name: 'PNG', extensions: ['png'] }
     const options: SaveDialogOptions = {
-      title: kind === 'svg' ? 'Экспорт в SVG' : 'Экспорт в PNG',
+      title: kind === 'svg' ? t('exportSvg') : t('exportPng'),
       defaultPath: defaultName,
       filters: [filter],
       properties: ['createDirectory', 'showOverwriteConfirmation']
@@ -96,14 +122,12 @@ export class DialogService {
     const result = win
       ? await dialog.showMessageBox(win, {
           type: 'warning',
-          buttons: ['Сохранить', 'Не сохранять', 'Отмена'],
+          buttons: [t('save'), t('dontSave'), t('cancel')],
           defaultId: 0,
           cancelId: 2,
-          title: 'Несохранённые изменения',
-          message: `Сохранить изменения в «${req.fileName}»?`,
-          detail: req.hasPath
-            ? 'Если не сохранить, изменения будут потеряны.'
-            : 'У документа ещё нет файла: потребуется выбрать место сохранения.'
+          title: t('unsaved'),
+          message: t('saveChanges', { name: req.fileName }),
+          detail: req.hasPath ? t('loseChanges') : t('noPath')
         })
       : { response: 2 }
     if (result.response === 0) return 'save'
@@ -118,13 +142,12 @@ export class DialogService {
     const result = win
       ? await dialog.showMessageBox(win, {
           type: 'warning',
-          buttons: ['Перезагрузить с диска', 'Оставить мою версию', 'Открыть дисковую копию'],
+          buttons: [t('reloadDisk'), t('keep'), t('openCopy')],
           defaultId: 2,
           cancelId: 2,
-          title: 'Файл изменён на диске',
-          message: `Файл «${req.fileName}» был изменён внешней программой.`,
-          detail:
-            'Перезагрузка потеряет ваши несохранённые правки. «Оставить мою версию» перезапишет файл на диске при сохранении. «Открыть дисковую копию» создаст новую вкладку с версией с диска — ничего не потеряется.'
+          title: t('conflictTitle'),
+          message: t('conflictIntro', { name: req.fileName }),
+          detail: t('conflictChoice')
         })
       : { response: 2 }
     if (result.response === 0) return 'reload'
@@ -136,12 +159,12 @@ export class DialogService {
     const result = win
       ? await dialog.showMessageBox(win, {
           type: 'question',
-          buttons: ['Продолжить', 'Отмена'],
+          buttons: [t('continue'), t('cancel')],
           defaultId: 1,
           cancelId: 1,
-          title: 'Подтверждение',
-          message: `Удалить несохранённые изменения «${req.fileName}»?`,
-          detail: 'Это действие нельзя отменить.'
+          title: t('confirmation'),
+          message: t('discardChanges', { name: req.fileName }),
+          detail: t('irreversible')
         })
       : { response: 1 }
     return result.response === 0
@@ -151,7 +174,7 @@ export class DialogService {
     if (win) {
       await dialog.showMessageBox(win, {
         type: 'error',
-        buttons: ['ОК'],
+        buttons: [t('ok')],
         title: req.title,
         message: req.title,
         detail: req.message

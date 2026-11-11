@@ -22,14 +22,16 @@ import {
   type CompletionResult
 } from '@codemirror/autocomplete'
 import type { ResolvedTheme } from '@shared/ipc'
-import { MERMAID_COMPLETION_WORDS, mermaidStreamLanguage } from './mermaidLanguage'
+import { mermaidStreamLanguage } from './mermaidLanguage'
+import { completionWords } from './completionContext'
 import { editorTheme } from './editorTheme'
+import { t, language } from '../i18n'
+import { CODEMIRROR_RU } from './phrases'
 
 function mermaidCompletions(context: CompletionContext): CompletionResult | null {
-  const word = context.matchBefore(/[A-Za-z][A-Za-z0-9-]*/)
-  if (!word || (word.from === word.to && !context.explicit)) return null
-  const options = MERMAID_COMPLETION_WORDS.map((label) => ({ label, type: 'keyword' as const }))
-  return { from: word.from, options, validFor: /^[A-Za-z0-9-]*$/ }
+  const result = completionWords(context.state.sliceDoc(0, context.pos), context.explicit)
+  if (!result) return null
+  return { from: result.from, options: result.words.map((label) => ({ label, type: 'keyword' })) }
 }
 
 export interface EditorOptions {
@@ -38,6 +40,7 @@ export interface EditorOptions {
   initialDoc: string
   onChange: (content: string) => void
   onCursor: (line: number, column: number) => void
+  acceptChange?: (content: string) => boolean
 }
 
 export interface EditorHandle {
@@ -46,6 +49,8 @@ export interface EditorHandle {
   getState: () => EditorState
   setState: (state: EditorState) => void
   setTheme: (theme: ResolvedTheme) => void
+  configureUi: (readOnly: boolean) => void
+  applyUiToState: (state: EditorState, readOnly: boolean) => EditorState
   applyThemeToState: (state: EditorState, theme: ResolvedTheme) => EditorState
   focus: () => void
   undo: () => void
@@ -59,6 +64,13 @@ export interface EditorHandle {
 
 export function createEditor(options: EditorOptions): EditorHandle {
   const themeCompartment = new Compartment()
+  const uiCompartment = new Compartment()
+  const uiExtensions = (readOnly: boolean): Extension[] => [
+    EditorState.readOnly.of(readOnly),
+    EditorView.editable.of(!readOnly),
+    EditorState.phrases.of(language.value === 'ru' ? CODEMIRROR_RU : {}),
+    placeholder(t('editorPlaceholder'))
+  ]
   let currentTheme = options.theme
 
   const baseExtensions = (): Extension[] => [
@@ -66,6 +78,11 @@ export function createEditor(options: EditorOptions): EditorHandle {
     highlightActiveLineGutter(),
     highlightSpecialChars(),
     history(),
+    EditorState.transactionFilter.of((transaction) =>
+      transaction.docChanged && options.acceptChange && !options.acceptChange(transaction.newDoc.toString())
+        ? []
+        : transaction
+    ),
     drawSelection(),
     dropCursor(),
     EditorState.allowMultipleSelections.of(true),
@@ -80,7 +97,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
     EditorState.tabSize.of(2),
     indentUnit.of('  '),
     mermaidStreamLanguage,
-    placeholder('Введите Mermaid-код…'),
+    uiCompartment.of(uiExtensions(false)),
     themeCompartment.of(editorTheme(currentTheme)),
     keymap.of([
       ...closeBracketsKeymap,
@@ -110,6 +127,9 @@ export function createEditor(options: EditorOptions): EditorHandle {
   return {
     view,
     createState,
+    configureUi: (readOnly) => view.dispatch({ effects: uiCompartment.reconfigure(uiExtensions(readOnly)) }),
+    applyUiToState: (state, readOnly) =>
+      state.update({ effects: uiCompartment.reconfigure(uiExtensions(readOnly)) }).state,
     getState: () => view.state,
     setState: (state) => view.setState(state),
     setTheme: (theme) => {
