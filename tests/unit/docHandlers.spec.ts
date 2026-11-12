@@ -301,9 +301,13 @@ it('snapshot, уже прочитанный до beginWrite, входит в Sav
   })
   try {
     await checking.promise
-    await fs.writeFile(target, 'external snapshot')
+    await externalWrite(target, 'external snapshot')
+    // stat и чтение bytes могут пересечь rename; содержимое snapshot проверяется в outcome ниже.
     await vi.waitFor(() =>
-      expect(log).toHaveBeenCalledWith('watch.changed', { docId: opened.docId.slice(0, 8), size: 17 })
+      expect(log).toHaveBeenCalledWith(
+        'watch.changed',
+        expect.objectContaining({ docId: opened.docId.slice(0, 8) })
+      )
     )
     proceed.release()
     const result = (await saving) as SaveResult
@@ -349,9 +353,12 @@ it('Save As сохраняет наблюдения до завершения re
   })
   try {
     await committed.promise
-    await fs.writeFile(target, 'late external')
+    await externalWrite(target, 'late external')
     await vi.waitFor(() =>
-      expect(log).toHaveBeenCalledWith('watch.changed', { docId: record.docId.slice(0, 8), size: 13 })
+      expect(log).toHaveBeenCalledWith(
+        'watch.changed',
+        expect.objectContaining({ docId: record.docId.slice(0, 8) })
+      )
     )
     completion.release()
     expect(await saving).toMatchObject({
