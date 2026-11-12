@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { t } from '@shared/i18n'
+import { pngPlan } from '@shared/export'
 import type { Logger } from './Logger'
 
 /**
@@ -31,8 +32,6 @@ export interface PngCaptureResult {
   limited: boolean
 }
 
-const MAX_DIP = 12_000
-
 async function captureSession(): Promise<Electron.Session> {
   const capture = session.fromPartition('mde-capture', { cache: false })
   capture.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
@@ -51,30 +50,20 @@ async function captureSession(): Promise<Electron.Session> {
 
 export async function capturePng(options: PngCaptureOptions): Promise<PngCaptureResult> {
   const { svg, scale, background, logger } = options
-  const displayScale = Math.max(1, screen.getPrimaryDisplay().scaleFactor || 1)
-
-  let effectiveScale = scale
-  const maxSide = Math.max(options.width, options.height)
-  if ((maxSide * effectiveScale) / displayScale > MAX_DIP) {
-    effectiveScale = (MAX_DIP * displayScale) / maxSide
-  }
-
-  const targetWidth = Math.max(1, Math.round(options.width * effectiveScale))
-  const targetHeight = Math.max(1, Math.round(options.height * effectiveScale))
-  const dipWidth = Math.max(1, Math.round(targetWidth / displayScale))
-  const dipHeight = Math.max(1, Math.round(targetHeight / displayScale))
+  const plan = pngPlan(options.width, options.height, scale, screen.getPrimaryDisplay().scaleFactor || 1)
+  const { width: targetWidth, height: targetHeight, dipWidth, dipHeight } = plan
 
   const scaledSvg = svg
-    .replace(/<svg([^>]*?)\swidth="[^"]*"/, `<svg$1 width="${targetWidth}"`)
-    .replace(/<svg([^>]*?)\sheight="[^"]*"/, `<svg$1 height="${targetHeight}"`)
+    .replace(/<svg([^>]*?)\swidth="[^"]*"/, `<svg$1 width="${dipWidth}"`)
+    .replace(/<svg([^>]*?)\sheight="[^"]*"/, `<svg$1 height="${dipHeight}"`)
 
   const backgroundCss = background ?? 'transparent'
   const html = `<!doctype html>
 <html><head><meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:" />
 <style>
-  html, body { margin: 0; padding: 0; width: ${targetWidth}px; height: ${targetHeight}px; background: ${backgroundCss}; }
-  svg { display: block; width: ${targetWidth}px; height: ${targetHeight}px; }
+  html, body { margin: 0; padding: 0; width: ${dipWidth}px; height: ${dipHeight}px; background: ${backgroundCss}; }
+  body > svg { display: block; width: ${dipWidth}px !important; height: ${dipHeight}px !important; max-width: none !important; }
 </style></head>
 <body>${scaledSvg}</body></html>`
 
@@ -113,7 +102,7 @@ export async function capturePng(options: PngCaptureOptions): Promise<PngCapture
        })`,
       true
     )
-    const image = await win.webContents.capturePage()
+    const image = await win.webContents.capturePage(undefined, { stayHidden: true })
     if (image.isEmpty()) throw new Error(t('captureFailed'))
     const size = image.getSize()
     const finalImage =
@@ -124,7 +113,7 @@ export async function capturePng(options: PngCaptureOptions): Promise<PngCapture
       png: finalImage.toPNG(),
       width: targetWidth,
       height: targetHeight,
-      limited: effectiveScale < scale
+      limited: plan.limited
     }
   } catch (error) {
     logger.error('export.capture_failed', {

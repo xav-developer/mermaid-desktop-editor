@@ -39,6 +39,21 @@ function e2ePathFor(defaultName: string, extension: string): string | null {
 export class DialogService {
   constructor(private readonly logger: Logger) {}
 
+  async confirmExport(win: BrowserWindow | null, target: string, exists: boolean): Promise<boolean> {
+    if (e2e('MDE_E2E_CONFIRM') !== undefined) return e2e('MDE_E2E_CONFIRM') !== 'cancel'
+    if (e2e('MDE_E2E') === '1') return true
+    const options = {
+      type: exists ? ('warning' as const) : ('question' as const),
+      buttons: [exists ? t('overwrite') : t('exportAction'), t('cancel')],
+      defaultId: 1,
+      cancelId: 1,
+      title: t('confirmation'),
+      message: target
+    }
+    const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
+    return result.response === 0
+  }
+
   async confirmOverwrite(win: BrowserWindow | null, disk: DiskSnapshot): Promise<boolean> {
     if (e2e('MDE_E2E_CONFIRM') !== undefined) return e2e('MDE_E2E_CONFIRM') !== 'cancel'
     const options = {

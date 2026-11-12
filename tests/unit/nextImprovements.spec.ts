@@ -1,0 +1,231 @@
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { promises as fs } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { exportPath, pngPlan } from '@shared/export'
+import { changeBlocks, mermaidBlocks } from '@shared/markdown'
+import { multiLineDiff } from '@shared/multiLineDiff'
+import { normalizeSettings } from '@shared/settings'
+import { validateSettingsPatch } from '@shared/validators'
+import { identifierContext } from '@renderer/editor/completionContext'
+import { writeExport } from '../../src/main/services/ExportTarget'
+import { FileService } from '../../src/main/services/FileService'
+import { DocumentRegistry } from '../../src/main/services/DocumentRegistry'
+import type { AppContext } from '../../src/main/ipc/context'
+import { openArguments } from '../../src/main/openArguments'
+
+describe('docs09: pure contracts', () => {
+  it.each([
+    ['diagram.svg', 'svg', 'diagram.svg'],
+    ['diagram.SVG', 'svg', 'diagram.SVG'],
+    ['a.MD', 'png', 'a.png'],
+    ['a.mermaid', 'svg', 'a.svg'],
+    ['a.png', 'svg', 'a.svg'],
+    ['a.weird', 'png', 'a.weird.png'],
+    ['a', 'svg', 'a.svg']
+  ] as const)('нормализует %s → %s', (input, kind, expected) =>
+    expect(exportPath(input, kind)).toBe(expected)
+  )
+  it.each([0.75, 1, 1.25, 1.5, 2, 3])('PNG scale %s: physical и DIP пределы без нижнего floor', (display) => {
+    for (const scale of [1, 2, 3]) {
+      for (const [width, height] of [
+        [100, 50],
+        [16384, 16384],
+        [1e8, 2],
+        [0.1, 0.1]
+      ]) {
+        const plan = pngPlan(width!, height!, scale, display)
+        expect(plan.width).toBeLessThanOrEqual(16384)
+        expect(plan.height).toBeLessThanOrEqual(16384)
+        expect(plan.dipWidth).toBeLessThanOrEqual(12000)
+        expect(plan.dipHeight).toBeLessThanOrEqual(12000)
+        expect(plan.width).toBeGreaterThanOrEqual(1)
+        expect(plan.limited).toBe(plan.scale < scale)
+      }
+      expect(pngPlan(100, 50, scale, display)).toMatchObject({ width: 100 * scale, height: 50 * scale })
+    }
+  })
+  it('структурные операции не меняют surrounding raw bytes и mixed EOL дубликата', () => {
+    const raw = '\uFEFF# text\r\n\n```mermaid\r\nflowchart TD\n A-->B\r\n```\nTAIL\r'
+    const duplicate = changeBlocks(raw, 'duplicate', 0)!
+    const blocks = mermaidBlocks(duplicate.raw)
+    expect(duplicate.raw.slice(blocks[0]!.fenceStart, blocks[0]!.fenceEnd)).toBe(
+      duplicate.raw.slice(blocks[1]!.fenceStart, blocks[1]!.fenceEnd)
+    )
+    expect(changeBlocks(duplicate.raw, 'delete', 1)!.raw).toBe(raw)
+    expect(changeBlocks(raw, 'delete', 0)!.raw).toBe('\uFEFF# text\r\n\nTAIL\r')
+    const unmatched = '\uFEFF# no diagram\r\n```text\nnever closed'
+    const first = changeBlocks(unmatched, 'add', 0)!
+    expect(mermaidBlocks(first.raw)).toHaveLength(1)
+    expect(first.raw.endsWith(unmatched.slice(1))).toBe(true)
+    expect(first.raw.startsWith('\uFEFF```mermaid')).toBe(true)
+  })
+  it('identifier набор ограничен объявлением и текущим типом, комментарии исключены', () => {
+    expect(
+      identifierContext('sequenceDiagram\nparticipant Alice\n%% participant Fake\nactor Bob\nAli')
+        ?.identifiers
+    ).toEqual(['Alice', 'Bob'])
+    expect(identifierContext('sequenceDiagram\nparticipant Alice\n%% comment')).toBeNull()
+    expect(identifierContext('classDiagram\nclass Foo {\n}\n F')?.identifiers).toEqual(['Foo'])
+    expect(identifierContext('pie\n title Pie\n')).toBeNull()
+  })
+  it.each([
+    'flowchart TD\n A["label --> Ghost[inside]"] --> B',
+    'flowchart TD\n A["label %% --> Ghost[inside]"] --> B',
+    'graph LR\n A["`label --> Ghost[inside]`"] --> B\n %% X-->Fake',
+    'flowchart TD\n A["label #quot; --> Ghost[inside]"] --> B'
+  ])('не предлагает identifiers внутри quoted labels: %s', (source) => {
+    expect(identifierContext(source + '\n ')?.identifiers).toEqual(['A', 'B'])
+  })
+  it('aliases участников не становятся declarations; snippets используют тип текущего блока', () => {
+    const result = identifierContext(
+      'sequenceDiagram\nparticipant A as "actor Ghost"\nactor B as "participant Fake"\n '
+    )
+    expect(result?.identifiers).toEqual(['A', 'B'])
+    expect(result?.type).toBe('sequenceDiagram')
+    expect(identifierContext('classDiagram\nclass A\n%% class Ghost\n ')?.identifiers).toEqual(['A'])
+  })
+  it('diff разделяет distant hunks и ограничивает суммарный вывод до split больших входов', () => {
+    const result = multiLineDiff('a\nold1\nc\nd\nold2\nf', 'a\nnew1\nc\nd\nnew2\nf')
+    expect(result.hunks).toHaveLength(2)
+    expect(result.hunks[1]).toMatchObject({ localStart: 5, diskStart: 5, local: 'old2', disk: 'new2' })
+    const large = multiLineDiff('a\n'.repeat(1_000_000), 'b\n'.repeat(1_000_000))
+    expect(large.truncated).toBe(true)
+    expect(large.hunks.reduce((sum, h) => sum + h.local.length + h.disk.length, 0)).toBeLessThanOrEqual(40000)
+  })
+  it('legacy false/false исправляется; preferences ограничены, NaN отвергается', () => {
+    expect(normalizeSettings({ ui: { showEditor: false, showPreview: false } }).ui.showEditor).toBe(true)
+    expect(normalizeSettings({ editor: { fontSize: 99, indent: 0, wrap: false } }).editor).toEqual({
+      fontSize: 32,
+      indent: 1,
+      wrap: false
+    })
+    expect(validateSettingsPatch({ editor: { fontSize: NaN } }).ok).toBe(false)
+  })
+  it('argv относительный путь использует cwd caller, service switches не открываются', () => {
+    expect(openArguments(['/electron', '/app', '--inspect=0', 'diagram.md'], '/work', true)).toEqual([
+      '/work/diagram.md'
+    ])
+    expect(
+      openArguments(
+        ['/electron', '--enable-sandbox', '--standard-schemes=app', '/app', 'diagram.md'],
+        '/work',
+        true
+      )
+    ).toEqual(['/work/diagram.md'])
+    expect(openArguments(['/packaged', '--enable-sandbox', 'diagram.md'], '/work', false)).toEqual([
+      '/work/diagram.md'
+    ])
+  })
+})
+
+const dirs: string[] = []
+afterEach(async () => {
+  for (const dir of dirs.splice(0)) await fs.rm(dir, { recursive: true, force: true })
+})
+async function context(): Promise<{ ctx: AppContext; dir: string }> {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mde-export-target-'))
+  dirs.push(dir)
+  const ctx = {
+    files: new FileService(),
+    registry: new DocumentRegistry(),
+    getWindow: () => null,
+    dialogs: { confirmExport: vi.fn(async () => true) }
+  } as unknown as AppContext
+  return { ctx, dir }
+}
+describe('экспорт: реальные filesystem aliases и versions', () => {
+  it('отмена перед commit сохраняет прежние bytes и освобождает резервацию', async () => {
+    const { ctx, dir } = await context()
+    const target = path.join(dir, 'cancel.svg')
+    await fs.writeFile(target, 'old')
+    await expect(
+      writeExport(
+        ctx,
+        target,
+        async () => Buffer.from('new'),
+        'overwrite',
+        () => {
+          throw new Error('canceled')
+        }
+      )
+    ).rejects.toThrow('canceled')
+    expect(await fs.readFile(target, 'utf8')).toBe('old')
+    expect(ctx.registry.isReserved(target)).toBe(false)
+  })
+  it('конкурирующие hardlink targets используют общую inode резервацию', async () => {
+    const { ctx, dir } = await context()
+    const target = path.join(dir, 'a.svg'),
+      alias = path.join(dir, 'b.svg')
+    await fs.writeFile(target, 'old')
+    await fs.link(target, alias)
+    await writeExport(ctx, target, async () => {
+      await expect(writeExport(ctx, alias, async () => Buffer.from('other'))).rejects.toThrow()
+      return Buffer.from('new')
+    })
+    expect(await fs.readFile(target, 'utf8')).toBe('new')
+    expect(await fs.readFile(alias, 'utf8')).toBe('old')
+  })
+  it('отмена не вызывает capture/write и освобождает target', async () => {
+    const { ctx, dir } = await context()
+    const target = path.join(dir, 'a.png')
+    vi.mocked(ctx.dialogs.confirmExport).mockResolvedValue(false)
+    const produce = vi.fn(async () => Buffer.from('png'))
+    expect(await writeExport(ctx, target, produce)).toBeNull()
+    expect(produce).not.toHaveBeenCalled()
+    expect(ctx.registry.isReserved(target)).toBe(false)
+  })
+  it('binary target changed во время capture не перезаписывается', async () => {
+    const { ctx, dir } = await context()
+    const target = path.join(dir, 'a.png')
+    await fs.writeFile(target, Buffer.from([0, 255, 1]))
+    await expect(
+      writeExport(ctx, target, async () => {
+        await fs.writeFile(target, Buffer.from([2, 254, 0]))
+        return Buffer.from('new')
+      })
+    ).rejects.toThrow()
+    expect(await fs.readFile(target)).toEqual(Buffer.from([2, 254, 0]))
+    expect(ctx.registry.isReserved(target)).toBe(false)
+  })
+  it.each(['symlink', 'hardlink'] as const)('не пишет поверх открытого source через %s', async (kind) => {
+    const { ctx, dir } = await context()
+    const source = path.join(dir, 'source.mmd'),
+      target = path.join(dir, 'alias.svg')
+    await fs.writeFile(source, 'flowchart TD')
+    const record = ctx.registry.createRecord()
+    ctx.registry.updateFromFile(record.docId, await ctx.files.readTextFile(source), source)
+    if (kind === 'symlink') await fs.symlink(source, target)
+    else await fs.link(source, target)
+    await expect(writeExport(ctx, target, async () => Buffer.from('svg'))).rejects.toThrow()
+    expect(await fs.readFile(source, 'utf8')).toBe('flowchart TD')
+  })
+  it('source, открытый через hardlink во время capture, защищён повторной проверкой', async () => {
+    const { ctx, dir } = await context()
+    const source = path.join(dir, 'source.mmd'),
+      target = path.join(dir, 'alias.svg')
+    await fs.writeFile(source, 'flowchart TD')
+    await fs.link(source, target)
+    await expect(
+      writeExport(ctx, target, async () => {
+        const record = ctx.registry.createRecord()
+        ctx.registry.updateFromFile(record.docId, await ctx.files.readTextFile(source), source)
+        return Buffer.from('svg')
+      })
+    ).rejects.toThrow()
+    expect(await fs.readFile(target, 'utf8')).toBe('flowchart TD')
+  })
+  it('конкурирующий экспорт исключён; skip не вызывает produce; подтверждается final path', async () => {
+    const { ctx, dir } = await context()
+    const target = path.join(dir, 'final.svg')
+    const result = await writeExport(ctx, target, async () => {
+      await expect(writeExport(ctx, target, async () => Buffer.from('other'))).rejects.toThrow()
+      return Buffer.from('svg')
+    })
+    expect(result?.size).toBe(3)
+    expect(ctx.dialogs.confirmExport).toHaveBeenCalledWith(null, target, false)
+    const produce = vi.fn(async () => Buffer.from('new'))
+    expect(await writeExport(ctx, target, produce, 'skip')).toMatchObject({ skipped: true })
+    expect(produce).not.toHaveBeenCalled()
+  })
+})

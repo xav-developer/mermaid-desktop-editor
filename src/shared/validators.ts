@@ -18,6 +18,7 @@ import {
   SUPPORTED_EXTENSIONS
 } from './constants'
 import type { ErrorCode } from './errors'
+import { MAX_MARKDOWN_BLOCKS } from './documentView'
 import type {
   CloseResponse,
   ConfirmUnsavedRequest,
@@ -113,10 +114,13 @@ export function validateOpenPath(value: unknown, platform: NodeJS.Platform): Val
   return { ok: true, value: path }
 }
 
-export function validateSuggestedName(value: unknown): ValidationResult<string> {
+export function validateSuggestedName(
+  value: unknown,
+  maxLength = MAX_SUGGESTED_NAME_LENGTH
+): ValidationResult<string> {
   if (typeof value !== 'string') return invalid()
   const name = value.trim()
-  if (name.length === 0 || name.length > MAX_SUGGESTED_NAME_LENGTH) return invalid()
+  if (name.length === 0 || name.length > maxLength) return invalid()
   if (name.includes('/') || name.includes('\\')) return invalid()
   if (CONTROL_CHARS_RE.test(name)) return invalid()
   if (name === '.' || name === '..') return invalid()
@@ -234,6 +238,7 @@ export function validateRecoveryWrite(value: unknown): ValidationResult<Recovery
       path,
       content: content.value,
       baseHash,
+      ...(validateDocumentView(value.view) ? { view: validateDocumentView(value.view)! } : {}),
       mtimeMs,
       format: value.format ?? 'mermaid',
       eol: eol.value,
@@ -324,7 +329,7 @@ export function validateSessionState(value: unknown): ValidationResult<SessionSt
   }
 }
 
-export function validateDocumentView(value: unknown): DocumentViewState | null {
+export function validateDocumentView(value: unknown, nested = false): DocumentViewState | null {
   if (!isRecord(value) || !isRecord(value.cursor) || !isRecord(value.scroll) || !isRecord(value.preview))
     return null
   const { cursor, scroll, preview } = value
@@ -333,7 +338,7 @@ export function validateDocumentView(value: unknown): DocumentViewState | null {
     (!isFiniteNumber(value.blockIndex) ||
       !Number.isInteger(value.blockIndex) ||
       value.blockIndex < 0 ||
-      value.blockIndex > 50000)
+      value.blockIndex >= MAX_MARKDOWN_BLOCKS)
   )
     return null
   if (
@@ -356,7 +361,53 @@ export function validateDocumentView(value: unknown): DocumentViewState | null {
     !isFiniteNumber(preview.y)
   )
     return null
+  let blocks: DocumentViewState['blocks']
+  if (
+    !nested &&
+    isRecord(value.blocks) &&
+    value.blocks.version === 1 &&
+    isValidHash(value.blocks.sourceHash) &&
+    Number.isSafeInteger(value.blocks.sourceBytes) &&
+    typeof value.blocks.sourceBytes === 'number' &&
+    value.blocks.sourceBytes >= 0 &&
+    value.blocks.sourceBytes <= MAX_FILE_BYTES &&
+    Number.isSafeInteger(value.blocks.blockCount) &&
+    typeof value.blocks.blockCount === 'number' &&
+    value.blocks.blockCount >= 0 &&
+    value.blocks.blockCount <= Math.floor((value.blocks.sourceBytes + 1) / 15) &&
+    Array.isArray(value.blocks.entries) &&
+    value.blocks.entries.length <= value.blocks.blockCount
+  ) {
+    const entries: NonNullable<DocumentViewState['blocks']>['entries'] = []
+    const indices = new Set<number>()
+    for (const entry of value.blocks.entries) {
+      if (
+        !isRecord(entry) ||
+        typeof entry.index !== 'number' ||
+        !Number.isSafeInteger(entry.index) ||
+        entry.index < 0 ||
+        entry.index >= value.blocks.blockCount ||
+        indices.has(entry.index)
+      )
+        return null
+      const view = validateDocumentView(entry.view, true)
+      if (!view) return null
+      indices.add(entry.index)
+      entries.push({
+        index: entry.index,
+        view: { cursor: view.cursor, scroll: view.scroll, preview: view.preview }
+      })
+    }
+    blocks = {
+      version: 1,
+      sourceHash: value.blocks.sourceHash,
+      sourceBytes: value.blocks.sourceBytes,
+      blockCount: value.blocks.blockCount,
+      entries
+    }
+  }
   return {
+    ...(blocks ? { blocks } : {}),
     ...(value.blockIndex !== undefined ? { blockIndex: value.blockIndex as number } : {}),
     cursor: { line: cursor.line, column: cursor.column },
     scroll: { top: scroll.top, left: scroll.left },
@@ -379,6 +430,21 @@ export function validateDirtyCount(value: unknown): ValidationResult<number> {
 export function validateSettingsPatch(value: unknown): ValidationResult<DeepPartial<Settings>> {
   if (!isRecord(value)) return invalid()
   const patch: DeepPartial<Settings> = {}
+  if (value.editor !== undefined) {
+    if (!isRecord(value.editor)) return invalid()
+    const editor: NonNullable<DeepPartial<Settings>['editor']> = {}
+    for (const key of ['fontSize', 'indent'] as const) {
+      const n = value.editor[key]
+      if (n === undefined) continue
+      if (!isFiniteNumber(n)) return invalid()
+      editor[key] = Math.round(clamp(n, key === 'fontSize' ? 10 : 1, key === 'fontSize' ? 32 : 8))
+    }
+    if (value.editor.wrap !== undefined) {
+      if (typeof value.editor.wrap !== 'boolean') return invalid()
+      editor.wrap = value.editor.wrap
+    }
+    patch.editor = editor
+  }
 
   if (value.ui !== undefined) {
     if (!isRecord(value.ui)) return invalid()

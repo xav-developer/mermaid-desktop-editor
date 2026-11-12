@@ -7,6 +7,7 @@
 export const IPC = {
   // app
   appGetInfo: 'app:getInfo',
+  appReady: 'app:ready',
   appGetSettings: 'app:getSettings',
   appUpdateSettings: 'app:updateSettings',
   appGetSession: 'app:getSession',
@@ -42,10 +43,16 @@ export const IPC = {
 
   // export
   exportSvg: 'export:svg',
+  exportClipboard: 'export:clipboard',
+  exportBatchStart: 'export:batchStart',
+  exportBatchWrite: 'export:batchWrite',
+  exportBatchEnd: 'export:batchEnd',
+  exportDisplayScale: 'export:displayScale',
   exportPng: 'export:png'
 } as const
 
 export const EVENTS = {
+  openPaths: 'app:openPaths',
   fileChanged: 'file:changed',
   fileRebound: 'file:rebound',
   fileMissing: 'file:missing',
@@ -65,6 +72,7 @@ export type DocumentFormat = 'mermaid' | 'markdown'
 
 export interface Settings {
   version: number
+  editor: { fontSize: number; wrap: boolean; indent: number }
   ui: {
     language: 'ru' | 'en'
     theme: ThemeMode
@@ -100,11 +108,20 @@ export interface SessionState {
 }
 
 export interface DocumentViewState {
+  blocks?: {
+    version: 1
+    sourceHash: string
+    sourceBytes: number
+    blockCount: number
+    entries: Array<{ index: number; view: BlockViewState }>
+  }
   blockIndex?: number
   cursor: { line: number; column: number }
   scroll: { top: number; left: number }
   preview: { mode: 'fit' | 'manual'; zoom: number; x: number; y: number }
 }
+
+export type BlockViewState = Pick<DocumentViewState, 'cursor' | 'scroll' | 'preview'>
 
 export interface AppInfo {
   appVersion: string
@@ -228,6 +245,7 @@ export interface RecoveryEntryMeta {
 }
 
 export interface RecoveryEntry extends RecoveryEntryMeta {
+  view?: DocumentViewState
   format?: DocumentFormat
   content: string
   baseHash: string | null
@@ -238,6 +256,7 @@ export interface RecoveryEntry extends RecoveryEntryMeta {
 }
 
 export interface RecoveryWriteRequest {
+  view?: DocumentViewState
   format?: DocumentFormat
   docId: string
   path: string | null
@@ -252,7 +271,15 @@ export type RecoveryWriteResult =
   { ok: true } | { ok: false; code: 'INVALID_REQUEST' | 'TOO_LARGE' | 'WRITE_FAILED' }
 
 export type ExportResult =
-  | { ok: true; path: string; size: number }
+  | {
+      ok: true
+      path: string
+      size: number
+      width?: number
+      height?: number
+      limited?: boolean
+      skipped?: boolean
+    }
   | { ok: false; canceled: true }
   | { ok: false; canceled?: false; code: string; message: string }
 
@@ -278,6 +305,9 @@ export type MenuCommandId =
   | 'file.open'
   | 'file.openRecent'
   | 'file.save'
+  | 'file.saveAll'
+  | 'file.closeOthers'
+  | 'file.closeSaved'
   | 'file.saveAs'
   | 'file.closeTab'
   | 'edit.undo'

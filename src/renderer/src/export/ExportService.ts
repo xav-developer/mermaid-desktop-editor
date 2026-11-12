@@ -1,4 +1,5 @@
 import { MAX_PNG_SIDE } from '@shared/constants'
+import { exportPath } from '@shared/export'
 import { t } from '../i18n'
 import type { PngBackground } from '@shared/ipc'
 
@@ -97,11 +98,9 @@ export function effectiveScale(
   if (maxSide <= 0) return { scale: requested, limited: false }
   const maxAllowed = MAX_PNG_SIDE / maxSide
   if (requested <= maxAllowed) return { scale: requested, limited: false }
-  return { scale: Math.max(0.05, maxAllowed), limited: true }
+  return { scale: maxAllowed, limited: true }
 }
 
 export function exportFileName(documentName: string, extension: 'svg' | 'png'): string {
-  const withoutExt = documentName.replace(/\.(mmd|mermaid)$/i, '').trim()
-  const base = withoutExt.length > 0 ? withoutExt : 'diagram'
-  return `${base}.${extension}`
+  return exportPath(documentName.trim() || 'diagram', extension)
 }

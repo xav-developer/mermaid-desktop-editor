@@ -3,6 +3,8 @@ import { MAX_RECOVERY_BYTES, RECOVERY_DEBOUNCE_MS, RECOVERY_THROTTLE_MS } from '
 import { SerialQueue } from '@shared/SerialQueue'
 import { t } from '../i18n'
 import { blockSource, mermaidBlocks, replaceBlock } from '@shared/markdown'
+import { copyBlockView, defaultBlockView, isDefaultBlockView } from '@shared/documentView'
+import { sourceFingerprint } from '../editor/sourceFingerprint'
 import type { DocumentFormat } from '@shared/ipc'
 import type {
   DiskSnapshot,
@@ -20,6 +22,8 @@ import type { PreloadApi } from '../../../preload/index'
 
 export type SaveState = 'clean' | 'dirty' | 'saving' | 'error'
 export type DiskState = 'ok' | 'external-change' | 'deleted' | 'unavailable'
+type BulkReason =
+  'bulkChanged' | 'bulkStopped' | 'bulkCanceled' | 'bulkConflict' | 'bulkError' | 'bulkNewerSaved'
 
 export interface RenderError {
   message: string
@@ -38,6 +42,8 @@ export interface RenderState {
 }
 
 export interface DocumentTab {
+  blockIds: string[]
+  blockViews: Record<string, DocumentViewState>
   editorRevision: number
   format: DocumentFormat
   selectedBlock: number
@@ -77,11 +83,15 @@ export interface DocumentStore {
   openPath: (path: string, silent?: boolean, view?: DocumentViewState) => Promise<DocumentTab | null>
   setContent: (docId: string, content: string) => void
   setSource: (docId: string, source: string) => void
+  selectBlock: (docId: string, index: number) => void
   setCursor: (docId: string, cursor: { line: number; column: number }) => void
   save: (docId: string) => Promise<boolean>
   saveAs: (docId: string) => Promise<boolean>
   close: (docId: string) => Promise<boolean>
   closeAll: (beforeRemove?: () => Promise<void>) => Promise<boolean>
+  bulk: (
+    command: 'file.saveAll' | 'file.closeOthers' | 'file.closeSaved'
+  ) => Promise<{ done: number; total: number; reason: BulkReason | null }>
   activate: (docId: string) => void
   handleChanged: (event: FileChangedEvent) => Promise<void>
   handleMissing: (event: FileMissingEvent) => void
@@ -93,7 +103,7 @@ export interface DocumentStore {
   applyExternalContent: (docId: string, disk: DiskSnapshot) => void
   insertExternalContent: (content: string, name: string, format?: DocumentFormat) => Promise<DocumentTab>
   restoreRecovery: (entry: RecoveryEntry) => Promise<DocumentTab>
-  sessionPaths: () => SessionState
+  sessionPaths: () => Promise<SessionState>
   findTab: (docId: string) => DocumentTab | undefined
 }
 
@@ -129,6 +139,9 @@ function tabFromSnapshot(snapshot: {
   readOnly: boolean
 }): DocumentTab {
   return {
+    blockIds:
+      snapshot.format === 'markdown' ? mermaidBlocks(snapshot.content).map(() => crypto.randomUUID()) : [],
+    blockViews: {},
     editorRevision: 0,
     format: snapshot.format ?? 'mermaid',
     selectedBlock: 0,
@@ -154,6 +167,7 @@ function tabFromSnapshot(snapshot: {
     render: emptyRender(),
     cursor: { line: 1, column: 1 },
     view: {
+      ...(snapshot.format === 'markdown' ? { blockIndex: 0 } : {}),
       cursor: { line: 1, column: 1 },
       scroll: { top: 0, left: 0 },
       preview: { mode: 'fit', zoom: 1, x: 0, y: 0 }
@@ -166,7 +180,45 @@ function tabFromSnapshot(snapshot: {
 
 export function createDocumentStore(api: PreloadApi): DocumentStore {
   const operations = new SerialQueue()
+  const failures = new Map<string, BulkReason>()
   const recoveryOperations = new SerialQueue()
+  const fingerprints = new Map<string, { source: string; value: ReturnType<typeof sourceFingerprint> }>()
+  const fingerprint = (tab: DocumentTab): ReturnType<typeof sourceFingerprint> => {
+    const cached = fingerprints.get(tab.docId)
+    if (cached?.source === tab.content) return cached.value
+    const value = sourceFingerprint(tab.content)
+    fingerprints.set(tab.docId, { source: tab.content, value })
+    return value
+  }
+  const restoreView = async (tab: DocumentTab, view: DocumentViewState): Promise<void> => {
+    if (tab.format !== 'markdown') {
+      tab.view = view
+      tab.cursor = view.cursor
+      return
+    }
+    const provenance = view.blocks
+    const source = tab.content,
+      revision = tab.editorRevision
+    const hash = await fingerprint(tab)
+    if (tab.content !== source || tab.editorRevision !== revision) return
+    if (
+      !provenance ||
+      provenance.sourceHash !== hash.sourceHash ||
+      provenance.sourceBytes !== hash.sourceBytes ||
+      provenance.blockCount !== tab.blockIds.length
+    )
+      return
+    for (const entry of provenance.entries) {
+      const id = tab.blockIds[entry.index]
+      if (id) tab.blockViews[id] = copyBlockView(entry.view)
+    }
+    tab.selectedBlock = Math.min(view.blockIndex ?? 0, Math.max(0, tab.blockIds.length - 1))
+    tab.view = {
+      ...copyBlockView(tab.blockViews[tab.blockIds[tab.selectedBlock] ?? ''] ?? defaultBlockView()),
+      blockIndex: tab.selectedBlock
+    }
+    tab.cursor = tab.view.cursor
+  }
   let admissions = 0
   const admit = async <T>(operation: () => Promise<T>): Promise<T> => {
     admissions++
@@ -205,6 +257,47 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       return pushTab(tabFromSnapshot(snapshot))
     })
 
+  const opening = new Map<string, Promise<DocumentTab>>()
+  const openingTabs = new Map<string, DocumentTab>()
+  // Watcher продолжает присылать события во время async view restore. Этот tab
+  // принадлежит admission, но ещё не доступен UI/Close; обновляем его без окна stat→publish.
+  const observedTab = (docId: string): DocumentTab | undefined => findTab(docId) ?? openingTabs.get(docId)
+  const admitOpened = async (
+    snapshot: Parameters<typeof tabFromSnapshot>[0],
+    view?: DocumentViewState,
+    before?: Promise<DocumentTab>
+  ): Promise<DocumentTab> => {
+    const existing = findTab(snapshot.docId)
+    const pending = opening.get(snapshot.docId)
+    if (existing || pending) {
+      if (before) await before
+      const tab = existing ?? (await pending!)
+      if (findTab(tab.docId) === tab) state.activeId = tab.docId
+      return tab
+    }
+    const operation = (async () => {
+      const tab = tabFromSnapshot(snapshot)
+      openingTabs.set(tab.docId, tab)
+      try {
+        if (before) await before
+        if (view) await restoreView(tab, view)
+        return pushTab(tab)
+      } catch (error) {
+        fingerprints.delete(tab.docId)
+        await api.doc.close({ docId: tab.docId, discard: true })
+        throw error
+      } finally {
+        openingTabs.delete(tab.docId)
+      }
+    })()
+    opening.set(snapshot.docId, operation)
+    try {
+      return await operation
+    } finally {
+      opening.delete(snapshot.docId)
+    }
+  }
+
   const openPath = async (
     path: string,
     silent = false,
@@ -218,41 +311,24 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       }
       const snapshot = await api.doc.openPath({ path, silent })
       if (!snapshot) return null
-      const already = state.tabs.find((tab) => tab.docId === snapshot.docId)
-      if (already) {
-        state.activeId = already.docId
-        return already
-      }
-      const tab = tabFromSnapshot(snapshot)
-      if (view) {
-        tab.view = view
-        tab.cursor = view.cursor
-        tab.selectedBlock =
-          tab.format === 'markdown'
-            ? Math.max(0, Math.min(view.blockIndex ?? 0, mermaidBlocks(tab.content).length - 1))
-            : 0
-        if (tab.format === 'markdown') tab.view.blockIndex = tab.selectedBlock
-      }
-      state.tabs.push(tab)
-      state.activeId = tab.docId
-      return findTab(tab.docId)!
+      return admitOpened(snapshot, view)
     })
 
   const openDialog = (): Promise<void> =>
     admit(async () => {
       const snapshots = await api.doc.openDialog({ multi: true })
+      // Main уже запустил watchers для всего response. Регистрируем ownership
+      // синхронно, но публикацию/активацию связываем порядком выбора, не Promise.all.
+      let previous: Promise<DocumentTab> | undefined
       for (const snapshot of snapshots) {
-        if (state.tabs.some((tab) => tab.docId === snapshot.docId)) {
-          state.activeId = snapshot.docId
-          continue
-        }
-        const tab = tabFromSnapshot(snapshot)
-        state.tabs.push(tab)
-        state.activeId = tab.docId
+        previous = admitOpened(snapshot, undefined, previous)
       }
+      await previous
     })
 
   const writeRecovery = (tab: DocumentTab): Promise<boolean> => {
+    // Hash может завершиться до своей очереди; ошибка обрабатывается без unhandled rejection.
+    const view = persistedView(tab).catch(() => null)
     const request = {
       docId: tab.docId,
       path: tab.path,
@@ -269,7 +345,9 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
         return false
       }
       try {
-        const result = await api.recovery.write(request)
+        const snapshotView = await view
+        if (!snapshotView) throw new Error('Fingerprint failed')
+        const result = await api.recovery.write({ ...request, view: snapshotView })
         if (!result.ok) throw new Error(result.code)
         tab.lastRecoveryAt = Date.now()
         tab.recoveryError = null
@@ -344,6 +422,26 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     setContent(docId, updated)
   }
 
+  const selectBlock = (docId: string, index: number): void => {
+    const tab = findTab(docId)
+    if (!tab || !tab.blockIds[index]) return
+    const previous = tab.blockIds[tab.selectedBlock]
+    if (previous)
+      tab.blockViews[previous] = {
+        cursor: { ...tab.view.cursor },
+        scroll: { ...tab.view.scroll },
+        preview: { ...tab.view.preview }
+      }
+    const view = tab.blockViews[tab.blockIds[index]!] ?? {
+      cursor: { line: 1, column: 1 },
+      scroll: { top: 0, left: 0 },
+      preview: { mode: 'fit' as const, zoom: 1, x: 0, y: 0 }
+    }
+    tab.selectedBlock = index
+    tab.view = { ...view, blockIndex: index }
+    tab.cursor = tab.view.cursor
+  }
+
   const applySaveSuccess = (
     tab: DocumentTab,
     result: Extract<SaveResult, { ok: true }>,
@@ -370,6 +468,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   }
 
   const saveInternal = async (docId: string, as = false): Promise<boolean> => {
+    failures.delete(docId)
     const tab = findTab(docId)
     if (!tab || tab.closing) return false
     const sentContent = tab.content
@@ -400,10 +499,12 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
         return true
       }
       if ('canceled' in result && result.canceled) {
+        failures.set(docId, 'bulkCanceled')
         tab.saveState = tab.content === tab.savedContent ? 'clean' : 'dirty'
         return false
       }
       if (!('canceled' in result) && result.code === 'CONFLICT') {
+        failures.set(docId, 'bulkConflict')
         tab.saveState = 'dirty'
         tab.pendingDisk = result.conflict ?? null
         if (result.conflict) tab.errorMessage = null
@@ -413,10 +514,12 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
         return false
       }
       tab.saveState = 'error'
+      failures.set(docId, 'bulkError')
       reportError(tab, 'message' in result ? result.message : t('SAVE_UNKNOWN'))
       return false
     } catch {
       tab.saveState = 'error'
+      failures.set(docId, 'bulkError')
       reportError(tab, t('SAVE_UNKNOWN'))
       return false
     } finally {
@@ -426,6 +529,58 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
 
   const save = (docId: string): Promise<boolean> => operations.run(docId, () => saveInternal(docId))
   const saveAs = (docId: string): Promise<boolean> => operations.run(docId, () => saveInternal(docId, true))
+
+  let bulkPending = false
+  const bulk: DocumentStore['bulk'] = async (command) => {
+    if (bulkPending) return { done: 0, total: 0, reason: 'bulkStopped' }
+    bulkPending = true
+    const targets = state.tabs
+      .filter((tab) =>
+        command === 'file.closeOthers'
+          ? tab.docId !== state.activeId
+          : command === 'file.closeSaved'
+            ? tab.path && tab.saveState === 'clean' && tab.diskState === 'ok'
+            : tab.saveState !== 'clean'
+      )
+      .map((tab) => ({ id: tab.docId, content: tab.content }))
+    let done = 0
+    try {
+      for (const target of targets) {
+        const result = await operations.run(target.id, async () => {
+          const tab = findTab(target.id)
+          if (!tab || tab.content !== target.content || tab.closing) return 'bulkChanged' as const
+          if (command === 'file.saveAll') {
+            if (!(await saveInternal(tab.docId))) return failures.get(tab.docId) ?? 'bulkError'
+            if (tab.content !== target.content || tab.saveState !== 'clean') return 'bulkNewerSaved' as const
+          } else {
+            if (command === 'file.closeSaved') {
+              const disk = await api.doc.stat(tab.docId)
+              if (
+                !tab.path ||
+                tab.content !== target.content ||
+                tab.saveState !== 'clean' ||
+                tab.diskState !== 'ok' ||
+                !disk.exists ||
+                disk.hash !== tab.baseHash ||
+                disk.mtimeMs !== tab.mtimeMs
+              )
+                return 'bulkChanged' as const
+            } else if ((await prepareClose(tab.docId)) === null)
+              return failures.get(tab.docId) ?? 'bulkChanged'
+            await closeTabInternal(tab, true)
+          }
+          return null
+        })
+        if (result) return { done, total: targets.length, reason: result }
+        done++
+      }
+      return { done, total: targets.length, reason: null }
+    } catch {
+      return { done, total: targets.length, reason: 'bulkStopped' }
+    } finally {
+      bulkPending = false
+    }
+  }
 
   const closeTabInternal = async (tab: DocumentTab, discard: boolean): Promise<void> => {
     tab.closing = true
@@ -439,6 +594,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     }
     const index = state.tabs.findIndex((item) => item.docId === tab.docId)
     if (index >= 0) state.tabs.splice(index, 1)
+    fingerprints.delete(tab.docId)
     if (state.activeId === tab.docId) {
       const next = state.tabs[index] ?? state.tabs[index - 1] ?? null
       state.activeId = next ? next.docId : null
@@ -446,6 +602,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   }
 
   const prepareClose = async (docId: string): Promise<string | null> => {
+    failures.delete(docId)
     const tab = findTab(docId)
     if (!tab) return ''
     const confirmedContent = tab.content
@@ -454,7 +611,10 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
         fileName: tab.displayName,
         hasPath: Boolean(tab.path)
       })
-      if (choice === 'cancel' || tab.content !== confirmedContent) return null
+      if (choice === 'cancel' || tab.content !== confirmedContent) {
+        failures.set(docId, choice === 'cancel' ? 'bulkCanceled' : 'bulkChanged')
+        return null
+      }
       if (choice === 'save') {
         const saved = await saveInternal(tab.docId)
         if (!saved || tab.content !== tab.savedContent) return null
@@ -518,10 +678,18 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   }
 
   const applyExternalContent = (docId: string, disk: DiskSnapshot): void => {
-    const tab = findTab(docId)
+    const tab = observedTab(docId)
     if (!tab || disk.content === null) return
     cancelRecoveryTimer(tab)
     tab.editorRevision++
+    tab.blockIds = tab.format === 'markdown' ? mermaidBlocks(disk.content).map(() => crypto.randomUUID()) : []
+    tab.blockViews = {}
+    if (tab.format === 'markdown')
+      tab.view = {
+        cursor: { line: 1, column: 1 },
+        scroll: { top: 0, left: 0 },
+        preview: { mode: 'fit', zoom: 1, x: 0, y: 0 }
+      }
     tab.confirmedDisk = null
     tab.content = disk.content
     tab.selectedBlock = 0
@@ -540,7 +708,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   }
 
   const handleChanged = async (event: FileChangedEvent): Promise<void> => {
-    const tab = findTab(event.docId)
+    const tab = observedTab(event.docId)
     if (!tab || (event.path && tab.path !== event.path)) return
     const disk: DiskSnapshot = {
       exists: true,
@@ -562,10 +730,14 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   }
 
   const handleRebound = (event: FileReboundEvent): void => {
-    const tab = findTab(event.docId)
+    const tab = observedTab(event.docId)
     if (!tab || tab.path !== event.oldPath) return
     tab.path = event.disk.path
     tab.displayName = basename(event.disk.path)
+    if (openingTabs.has(tab.docId) && tab.saveState === 'clean' && tab.content === tab.savedContent) {
+      applyExternalContent(tab.docId, event.disk)
+      return
+    }
     if (tab.baseHash === event.disk.hash) {
       tab.mtimeMs = event.disk.mtimeMs
       tab.diskState = 'ok'
@@ -588,14 +760,14 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     })
 
   const handleMissing = (event: FileMissingEvent): void => {
-    const tab = findTab(event.docId)
+    const tab = observedTab(event.docId)
     if (!tab || (event.path && tab.path !== event.path)) return
     tab.diskState = event.reason === 'unavailable' ? 'unavailable' : 'deleted'
     tab.pendingDisk = null
   }
 
   const handleAppeared = async (event: FileAppearedEvent): Promise<void> => {
-    const tab = findTab(event.docId)
+    const tab = observedTab(event.docId)
     if (!tab) return
     if (tab.saveState === 'clean' && !tab.pending) {
       applyExternalContent(tab.docId, event)
@@ -651,7 +823,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   const restoreRecovery = (entry: RecoveryEntry): Promise<DocumentTab> =>
     admit(async () => {
       const snapshot = await api.doc.create({ content: entry.content, format: entry.format ?? 'mermaid' })
-      const tab = pushTab(tabFromSnapshot(snapshot))
+      const tab = tabFromSnapshot(snapshot)
       if (entry.path) tab.path = null
       tab.displayName = entry.displayName
       tab.eol = entry.eol
@@ -661,8 +833,16 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       tab.mtimeMs = entry.mtimeMs
       tab.saveState = 'dirty'
       tab.diskState = entry.path ? 'external-change' : 'ok'
-      state.activeId = tab.docId
-      void api.doc.setDirty(tab.docId, true)
+      // Не публикуем временно clean/недостроенную вкладку. До публикации admission
+      // защищает Quit, а UI не может закрыть новый Main record во время hash/transfer.
+      try {
+        if (entry.view) await restoreView(tab, entry.view)
+        await api.doc.setDirty(tab.docId, true)
+      } catch (error) {
+        fingerprints.delete(tab.docId)
+        await api.doc.close({ docId: tab.docId, discard: true })
+        throw error
+      }
       if (await writeRecovery(tab)) {
         try {
           await api.recovery.drop(entry.docId)
@@ -670,20 +850,40 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
           tab.recoveryError = 'recoveryDropFailed'
         }
       }
-      return tab
+      return pushTab(tab)
     })
 
-  const sessionPaths = (): SessionState => {
+  const persistedView = async (tab: DocumentTab): Promise<DocumentViewState> => {
+    const view = copyBlockView(tab.view)
+    if (tab.format !== 'markdown') return view
+    // Весь metadata snapshot принадлежит source до первого await.
+    const blockIndex = tab.selectedBlock,
+      blockCount = tab.blockIds.length
+    const entries: NonNullable<DocumentViewState['blocks']>['entries'] = []
+    tab.blockIds.forEach((id, index) => {
+      const blockView = index === blockIndex ? view : tab.blockViews[id]
+      if (blockView && !isDefaultBlockView(blockView)) entries.push({ index, view: copyBlockView(blockView) })
+    })
+    const provenance = await fingerprint(tab)
+    return { ...view, blockIndex, blocks: { version: 1, ...provenance, blockCount, entries } }
+  }
+
+  const sessionPaths = async (): Promise<SessionState> => {
     const openPaths = state.tabs
       .map((tab) => tab.path)
       .filter((path): path is string => typeof path === 'string')
     const activeTab = active.value
+    const activePath = activeTab?.path ?? null
+    const views = state.tabs
+      .filter((tab) => tab.path)
+      .map((tab) => {
+        const path = tab.path!
+        return persistedView(tab).then((view) => ({ path, view }))
+      })
     return {
       openPaths,
-      activePath: activeTab?.path ?? null,
-      views: state.tabs
-        .filter((tab) => tab.path)
-        .map((tab) => ({ path: tab.path!, view: JSON.parse(JSON.stringify(tab.view)) as DocumentViewState }))
+      activePath,
+      views: await Promise.all(views)
     }
   }
 
@@ -696,11 +896,13 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     openPath,
     setContent,
     setSource,
+    selectBlock,
     setCursor,
     save,
     saveAs,
     close,
     closeAll,
+    bulk,
     activate,
     handleChanged,
     handleMissing,

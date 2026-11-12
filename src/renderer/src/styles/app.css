@@ -72,7 +72,7 @@ svg {
 
 .app {
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   height: 100%;
   min-height: 0;
 }
@@ -80,17 +80,22 @@ svg {
 /* ---------- Tabs ---------- */
 
 .tabs {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
   display: flex;
   align-items: stretch;
   gap: 2px;
-  padding: 4px 6px 0;
+  padding: 4px 6px;
   background: var(--bg-elev);
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
 }
 
 .tab {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -115,7 +120,27 @@ svg {
   background: var(--bg);
   border-color: var(--border);
   color: var(--fg);
-  margin-bottom: -1px;
+  margin-bottom: 0;
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+.tab-strip {
+  display: flex;
+  flex: none;
+  min-width: 0;
+}
+.workspace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.workspace-toolbar [aria-pressed='true'] {
+  background: var(--bg-elev);
+  color: var(--accent);
 }
 
 .tab__title {
@@ -133,6 +158,7 @@ svg {
 }
 
 .tab__close {
+  flex: none;
   display: grid;
   place-items: center;
   width: 18px;
@@ -153,6 +179,7 @@ svg {
 }
 
 .tabs__new {
+  flex: none;
   align-self: center;
   width: 26px;
   height: 26px;
@@ -307,6 +334,9 @@ svg {
 }
 
 .preview__viewport {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
   position: relative;
   flex: 1;
   min-height: 0;

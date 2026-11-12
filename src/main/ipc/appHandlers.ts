@@ -1,4 +1,5 @@
-import { app, ipcMain } from 'electron'
+import { app } from 'electron'
+import { trustedIpc } from './trusted'
 import { MERMAID_VERSION } from '@shared/constants'
 import { IPC, type AppInfo, type CloseResponse, type DeepPartial, type Settings } from '@shared/ipc'
 import {
@@ -23,6 +24,7 @@ function appInfo(): AppInfo {
 }
 
 export function registerAppHandlers(ctx: AppContext): void {
+  const ipcMain = trustedIpc(ctx)
   ipcMain.handle(IPC.appGetInfo, () => appInfo())
 
   ipcMain.handle(IPC.appGetSettings, () => ctx.settings.get())
@@ -30,7 +32,7 @@ export function registerAppHandlers(ctx: AppContext): void {
   ipcMain.handle(IPC.appUpdateSettings, async (_event, raw: unknown) => {
     const parsed = validateSettingsPatch(raw)
     if (!parsed.ok) return ctx.settings.get()
-    const updated = ctx.settings.update(parsed.value as DeepPartial<Settings>)
+    const updated = await ctx.settings.update(parsed.value as DeepPartial<Settings>)
     ctx.rebuildMenu()
     return updated
   })

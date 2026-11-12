@@ -37,7 +37,7 @@ const panning = ref(false)
 const svgSize = ref({ width: 0, height: 0 })
 
 let observer: ResizeObserver | null = null
-let dragStart: { x: number; y: number; panX: number; panY: number } | null = null
+let dragStart: { pointerId: number; x: number; y: number; panX: number; panY: number } | null = null
 
 const isRendering = computed(() => props.tab?.render.kind === 'rendering')
 const isStale = computed(
@@ -89,8 +89,9 @@ function applyFit(): void {
 
 async function fit(): Promise<void> {
   const id = props.tab?.docId
+  const block = props.tab?.blockIds[props.tab.selectedBlock]
   await nextTick()
-  if (props.tab?.docId === id) applyFit()
+  if (props.tab?.docId === id && props.tab?.blockIds[props.tab.selectedBlock] === block) applyFit()
 }
 
 function zoomTo(next: number, origin?: { x: number; y: number }): void {
@@ -141,16 +142,25 @@ function onWheel(event: WheelEvent): void {
 }
 
 function onPointerDown(event: PointerEvent): void {
-  if (event.button !== 0) return
+  if (event.button !== 0 || !event.isPrimary || dragStart) return
+  if (event.target instanceof Element && event.target.closest('button, input, select, a')) return
   const view = viewport.value
   if (!view) return
-  dragStart = { x: event.clientX, y: event.clientY, panX: pan.value.x, panY: pan.value.y }
+  event.preventDefault()
+  dragStart = {
+    pointerId: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    panX: pan.value.x,
+    panY: pan.value.y
+  }
   panning.value = true
   view.setPointerCapture(event.pointerId)
 }
 
 function onPointerMove(event: PointerEvent): void {
-  if (!dragStart) return
+  if (!dragStart || dragStart.pointerId !== event.pointerId) return
+  event.preventDefault()
   pan.value = {
     x: dragStart.panX + (event.clientX - dragStart.x),
     y: dragStart.panY + (event.clientY - dragStart.y)
@@ -159,10 +169,16 @@ function onPointerMove(event: PointerEvent): void {
 }
 
 function onPointerUp(event: PointerEvent): void {
+  if (dragStart?.pointerId !== event.pointerId) return
+  stopPan()
+}
+
+function stopPan(): void {
+  const pointerId = dragStart?.pointerId
   dragStart = null
   panning.value = false
   const view = viewport.value
-  if (view?.hasPointerCapture(event.pointerId)) view.releasePointerCapture(event.pointerId)
+  if (pointerId !== undefined && view?.hasPointerCapture(pointerId)) view.releasePointerCapture(pointerId)
 }
 
 function insertSvg(svg: string, width: number, height: number): void {
@@ -193,10 +209,9 @@ watch(
 )
 
 watch(
-  () => props.tab?.docId,
+  () => `${props.tab?.docId}:${props.tab?.selectedBlock}`,
   () => {
-    dragStart = null
-    panning.value = false
+    stopPan()
     if (fitActive.value) void fit()
   }
 )
@@ -212,6 +227,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stopPan()
   observer?.disconnect()
   observer = null
 })
@@ -268,6 +284,8 @@ defineExpose({ zoomIn, zoomOut, resetZoom, fit })
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
         @pointercancel="onPointerUp"
+        @lostpointercapture="onPointerUp"
+        @dragstart.prevent
         @dblclick="fit"
       >
         <div

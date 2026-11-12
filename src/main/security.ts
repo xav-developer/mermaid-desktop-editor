@@ -39,11 +39,11 @@ export function registerAppScheme(): void {
  * Преимущества перед file://: стандартный origin, корректные ES-модули,
  * возможность отдавать CSP-заголовок (спецификация §12.3–12.4).
  */
-export function registerAppProtocol(rendererDir: string, isDev: boolean): void {
+export function registerAppProtocol(rendererDir: string, isDev: boolean, target = protocol): void {
   const rootDir = path.resolve(rendererDir)
   const csp = isDev ? DEV_CSP : PROD_CSP
 
-  protocol.handle(APP_SCHEME, async (request) => {
+  target.handle(APP_SCHEME, async (request) => {
     try {
       const url = new URL(request.url)
       if (url.host !== APP_HOST) return new Response('Not found', { status: 404 })

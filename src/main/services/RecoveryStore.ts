@@ -7,6 +7,8 @@ import { SerialQueue } from '@shared/SerialQueue'
 import type { RecoveryEntry, RecoveryEntryMeta, RecoveryWriteRequest } from '@shared/ipc'
 import type { Logger } from './Logger'
 import { basenameOf } from './DocumentRegistry'
+import { validateDocumentView } from '@shared/validators'
+import { migrateDocumentView } from './migrateDocumentView'
 
 const DOC_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -41,6 +43,7 @@ export class RecoveryStore {
       path: req.path,
       displayName: req.path ? basenameOf(req.path) : t('untitled'),
       content: req.content,
+      ...(req.view ? { view: req.view } : {}),
       format: req.format ?? 'mermaid',
       baseHash: req.baseHash,
       mtimeMs: req.mtimeMs,
@@ -67,7 +70,11 @@ export class RecoveryStore {
     }
   }
 
-  async read(docId: string): Promise<RecoveryEntry | null> {
+  read(docId: string): Promise<RecoveryEntry | null> {
+    return this.queue.run(docId, () => this.readSnapshot(docId))
+  }
+
+  private async readSnapshot(docId: string): Promise<RecoveryEntry | null> {
     try {
       const raw = await fs.readFile(this.fileFor(docId), 'utf8')
       const parsed = JSON.parse(raw) as Partial<RecoveryEntry>
@@ -78,11 +85,33 @@ export class RecoveryStore {
       ) {
         return null
       }
+      const migration = migrateDocumentView(parsed.view)
+      if (migration.changed) {
+        parsed.view = validateDocumentView(migration.value) ?? undefined
+        const target = this.fileFor(docId),
+          tmp = `${target}.${randomUUID()}.tmp`
+        try {
+          const handle = await fs.open(tmp, 'wx', 0o600)
+          try {
+            await handle.writeFile(JSON.stringify(parsed), 'utf8')
+            await handle.sync()
+          } finally {
+            await handle.close()
+          }
+          await fs.rename(tmp, target)
+        } catch (error) {
+          await fs.rm(tmp, { force: true }).catch(() => undefined)
+          this.logger.error('recovery.migration_failed', {
+            code: (error as NodeJS.ErrnoException).code ?? 'UNKNOWN'
+          })
+        }
+      }
       return {
         docId,
         path: typeof parsed.path === 'string' ? parsed.path : null,
         displayName: typeof parsed.path === 'string' ? basenameOf(parsed.path) : t('untitled'),
         content: parsed.content,
+        ...(validateDocumentView(parsed.view) ? { view: validateDocumentView(parsed.view)! } : {}),
         format: parsed.format === 'markdown' ? 'markdown' : 'mermaid',
         baseHash: typeof parsed.baseHash === 'string' ? parsed.baseHash : null,
         mtimeMs: typeof parsed.mtimeMs === 'number' ? parsed.mtimeMs : null,

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { t } from '../i18n'
 import BaseDialog from './BaseDialog.vue'
-import { computed } from 'vue'
-import { lineDiff } from '@shared/lineDiff'
+import { computed, ref } from 'vue'
+import { multiLineDiff } from '@shared/multiLineDiff'
 import type { DiskSnapshot } from '@shared/ipc'
 
 const props = defineProps<{ fileName: string; local: string; disk: DiskSnapshot | null }>()
@@ -14,7 +14,9 @@ const stale = computed(
     props.disk?.hash !== shownDisk?.hash ||
     props.disk?.mtimeMs !== shownDisk?.mtimeMs
 )
-const diff = lineDiff(shownLocal, shownDisk?.content ?? '')
+const diff = multiLineDiff(shownLocal, shownDisk?.content ?? '')
+const selected = ref(0)
+const hunk = computed(() => diff.hunks[selected.value])
 const emit = defineEmits<{
   choose: [action: 'reload' | 'keep' | 'openCopy', local: string, disk: DiskSnapshot | null]
   close: []
@@ -27,17 +29,21 @@ const emit = defineEmits<{
       {{ t('conflictIntro', { name: fileName }) }}
     </p>
     <p v-if="stale" role="alert">{{ t('conflictStale') }}</p>
-    <div class="version-diff">
+    <div v-if="diff.hunks.length">
+      <button type="button" :disabled="selected === 0" @click="selected--">←</button> {{ selected + 1 }} /
+      {{ diff.hunks.length }}
+      <button type="button" :disabled="selected === diff.hunks.length - 1" @click="selected++">→</button>
+    </div>
+    <div v-if="hunk" class="version-diff">
       <section>
-        <strong>{{ t('localVersion') }}</strong>
-        <pre>{{ diff.local }}</pre>
+        <strong>{{ t('localVersion') }} · {{ hunk.localStart }}–{{ hunk.localEnd }}</strong>
+        <pre>{{ hunk.local }}</pre>
       </section>
       <section>
-        <strong>{{ t('diskVersion') }}</strong>
-        <pre>{{ diff.disk }}</pre>
+        <strong>{{ t('diskVersion') }} · {{ hunk.diskStart }}–{{ hunk.diskEnd }}</strong>
+        <pre>{{ hunk.disk }}</pre>
       </section>
     </div>
-    <p>{{ t('commonLines', { before: diff.prefix, after: diff.suffix }) }}</p>
     <p v-if="diff.truncated">{{ t('diffLimited') }}</p>
     <p style="color: var(--fg-muted)">
       {{ t('conflictChoice') }}

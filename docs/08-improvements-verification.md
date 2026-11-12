@@ -1,6 +1,7 @@
 # Доработки: границы реализации и проверка
 
-Исходный план: `07-improvements.md` (не изменён). Статус: реализация перед независимой проверкой, не ACCEPTED.
+Исходный план: `07-improvements.md` (не изменён). Исторический отчёт предыдущего этапа;
+итог независимой проверки после repair4 приведён в конце. Новые результаты docs09 здесь не учитываются.
 
 ## Сохранность данных
 
@@ -210,3 +211,12 @@ npm run typecheck && npm run lint && npm run format:check && npm run test:unit &
 2026-11-11, macOS arm64: **exit 0**, **93/93 unit**, **60/60 E2E**, typecheck/lint/format/build/package PASS. Builder сообщил duplicate dependency references; подпись локальная ad-hoc, notarization пропущена. Это не подтверждение Developer ID/Authenticode.
 
 Diff относительно начала cycle 4 просмотрен: production — только `EditorPane.vue`, tests — только `repairs.spec.ts`; после полного прогона обновлён только этот evidence-документ. Ручной smoke трёх ОС и реальные signed artifacts остаются **BLOCKED**. Следующий шаг orchestrator — повторная проверка **обоих independent reviewer/tester**, затем **goal verifier**; локальные результаты не являются ACCEPTED.
+
+## Историческое заключение после repair4
+
+По переданному orchestrator evidence: independent reviewer **PASS**, independent tester
+**PASS**, 93 unit / 60 E2E; goal verifier **BLOCKED** только по ручному smoke трёх ОС
+и реальным Developer ID/notarization/Authenticode артефактам. Формулировки «ожидается»
+выше относятся к моменту соответствующего прогона, а не к этому итоговому состоянию.
+Это историческая запись, не новый запуск тестов. README/CHANGELOG адресно обновлены
+в следующем этапе с сохранением исходных пользовательских удалений.

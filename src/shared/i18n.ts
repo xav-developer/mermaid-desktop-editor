@@ -2,6 +2,60 @@ export type Language = 'ru' | 'en'
 
 // Пары задают один закрытый набор ключей для обоих языков.
 export const messages = {
+  renderHostUnavailable: [
+    'Процесс рендеринга недоступен. Повторите попытку.',
+    'Render process is unavailable. Please retry.'
+  ],
+  renderQueueFull: ['Очередь рендеринга заполнена.', 'Render queue is full.'],
+  renderResultTooLarge: ['Результат рендеринга превышает ограничения.', 'Render result exceeds limits.'],
+  bulkCanceled: [
+    'Остановлено пользователем. Остальные документы не затронуты.',
+    'Canceled by user. Remaining documents were not touched.'
+  ],
+  bulkConflict: ['Остановлено из-за конфликта версии на диске.', 'Stopped due to a disk version conflict.'],
+  bulkError: ['Остановлено из-за ошибки операции.', 'Stopped due to an operation error.'],
+  bulkNewerSaved: [
+    'Последний снимок записан, но появились новые правки: они остаются несохранёнными. Следующие документы не обработаны.',
+    'The last snapshot was saved, but newer edits remain unsaved. Remaining documents were not processed.'
+  ],
+  clipboardFailed: ['Не удалось записать clipboard.', 'Could not write to clipboard.'],
+  copiedDiagram: ['Диаграмма скопирована', 'Diagram copied'],
+  copySvg: ['Копировать SVG', 'Copy SVG'],
+  copyPng: ['Копировать PNG', 'Copy PNG'],
+  batchExport: ['Экспорт блоков', 'Export blocks'],
+  skipExisting: ['Существующие файлы пропускаются', 'Existing files are skipped'],
+  batchOverwrite: ['Подтверждать перезапись существующих файлов', 'Confirm overwriting existing files'],
+  batchSkipped: ['Пропущено', 'Skipped'],
+  batchWritten: ['Записано', 'Written'],
+  addBlock: ['Добавить блок', 'Add block'],
+  duplicateBlock: ['Дублировать блок', 'Duplicate block'],
+  deleteBlock: ['Удалить блок', 'Delete block'],
+  settings: ['Настройки', 'Settings'],
+  settingsMigrationFailed: [
+    'Не удалось удалить legacy source из settings.json. Исходный файл сохранён; проверьте права доступа и журнал приложения.',
+    'Could not remove legacy source from settings.json. The original file was preserved; check access permissions and the application log.'
+  ],
+  fontSize: ['Размер шрифта', 'Font size'],
+  lineWrap: ['Перенос строк', 'Line wrapping'],
+  indentSize: ['Размер отступа', 'Indent size'],
+  systemTheme: ['Системная', 'System'],
+  lightTheme: ['Светлая', 'Light'],
+  darkTheme: ['Тёмная', 'Dark'],
+  gallery: ['Примеры', 'Examples'],
+  saveAll: ['Сохранить всё', 'Save all'],
+  closeOthers: ['Закрыть остальные', 'Close others'],
+  closeSaved: ['Закрыть сохранённые', 'Close saved'],
+  bulkResult: ['Обработано {done} из {total}. {reason}', 'Processed {done} of {total}. {reason}'],
+  bulkChanged: [
+    'Остановлено: документ изменился или недоступен.',
+    'Stopped: a document changed or is unavailable.'
+  ],
+  bulkStopped: [
+    'Остановлено: отмена, конфликт или ошибка. Остальные документы не затронуты.',
+    'Stopped: cancellation, conflict or error. Remaining documents were not touched.'
+  ],
+  codePane: ['Код', 'Code'],
+  paneControls: ['Области документа', 'Document panes'],
   closeFailed: [
     'Не удалось закрыть документы. Вкладки остаются доступны; повторите попытку.',
     'Could not close documents. Remaining tabs are available; please retry.'

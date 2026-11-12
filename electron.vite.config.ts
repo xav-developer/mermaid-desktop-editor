@@ -35,7 +35,12 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
     resolve: { alias: { '@shared': resolve(root, 'src/shared') } },
     build: {
-      rollupOptions: { input: { index: resolve(root, 'src/preload/index.ts') } },
+      rollupOptions: {
+        input: {
+          index: resolve(root, 'src/preload/index.ts'),
+          render: resolve(root, 'src/preload/render.ts')
+        }
+      },
       sourcemap: false,
       minify: false
     }
@@ -51,7 +56,12 @@ export default defineConfig({
       }
     },
     build: {
-      rollupOptions: { input: { index: resolve(root, 'src/renderer/index.html') } },
+      rollupOptions: {
+        input: {
+          index: resolve(root, 'src/renderer/index.html'),
+          render: resolve(root, 'src/renderer/render.html')
+        }
+      },
       sourcemap: false,
       chunkSizeWarningLimit: 8000
     }

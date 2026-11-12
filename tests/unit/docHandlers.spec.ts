@@ -19,6 +19,8 @@ import { openDocument, readDisk, registerDocHandlers } from '../../src/main/ipc/
 
 let dir: string
 let ctx: AppContext
+const contents = { mainFrame: {} }
+const event = { sender: contents, senderFrame: contents.mainFrame }
 beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mde-doc-handlers-'))
   handlers.clear()
@@ -33,7 +35,7 @@ beforeEach(async () => {
     settings: { addRecentFile: vi.fn() },
     recovery: { drop: vi.fn() },
     logger: { info: vi.fn(), error: vi.fn() },
-    getWindow: () => null,
+    getWindow: () => ({ webContents: contents }),
     rebuildMenu: vi.fn()
   } as unknown as AppContext
   registerDocHandlers(ctx)
@@ -58,7 +60,7 @@ it('повторное изменение диска после keep(D1) воз�
     expectedMtimeMs: d1.mtimeMs,
     format: 'mermaid'
   }
-  const result = (await handlers.get(IPC.docSave)!(null, request)) as SaveResult
+  const result = (await handlers.get(IPC.docSave)!(event, request)) as SaveResult
   expect(result).toMatchObject({ ok: false, code: 'CONFLICT', conflict: { content: 'D2' } })
   expect(await fs.readFile(target, 'utf8')).toBe('D2')
   expect(ctx.recovery.drop).not.toHaveBeenCalled()
@@ -77,9 +79,13 @@ it('две Save As на одну цель не записывают разные
     return original(...args)
   })
   const request = { content: 'first', eol: 'lf', bom: false, format: 'mermaid' }
-  const one = handlers.get(IPC.docSaveAs)!(null, { ...request, docId: first.docId })
+  const one = handlers.get(IPC.docSaveAs)!(event, { ...request, docId: first.docId })
   await vi.waitFor(() => expect(writing).toHaveBeenCalledTimes(1))
-  const two = await handlers.get(IPC.docSaveAs)!(null, { ...request, content: 'second', docId: second.docId })
+  const two = await handlers.get(IPC.docSaveAs)!(event, {
+    ...request,
+    content: 'second',
+    docId: second.docId
+  })
   expect(two).toMatchObject({ ok: false, code: 'CONFLICT' })
   release()
   expect(await one).toMatchObject({ ok: true })
@@ -95,7 +101,7 @@ it('Save As повторно проверяет показанную верси�
     await fs.writeFile(target, 'D2')
     return true
   })
-  const result = await handlers.get(IPC.docSaveAs)!(null, {
+  const result = await handlers.get(IPC.docSaveAs)!(event, {
     docId: record.docId,
     content: 'local',
     eol: 'lf',
@@ -120,7 +126,7 @@ it('открытие цели во время Save As не создаёт вто
     await barrier
     return original(...args)
   })
-  const saving = handlers.get(IPC.docSaveAs)!(null, {
+  const saving = handlers.get(IPC.docSaveAs)!(event, {
     docId: record.docId,
     content: 'local',
     eol: 'lf',
@@ -147,4 +153,11 @@ it('чтение конфликта использует формат докум
   const record = ctx.registry.createRecord('markdown')
   ctx.registry.updateFromFile(record.docId, file, path.join(dir, 'alias.md'))
   expect(await readDisk(ctx, record.docId)).toMatchObject({ format: 'markdown', content })
+})
+
+it('IPC отклоняет другой renderer и subframe до файловых операций', () => {
+  expect(() => handlers.get(IPC.docSave)!({ sender: {}, senderFrame: contents.mainFrame }, {})).toThrow(
+    'Untrusted'
+  )
+  expect(() => handlers.get(IPC.docSave)!({ sender: contents, senderFrame: {} }, {})).toThrow('Untrusted')
 })

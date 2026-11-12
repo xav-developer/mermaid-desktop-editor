@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { trustedIpc } from './trusted'
 import { IPC, type RecoveryWriteResult } from '@shared/ipc'
 import { MAX_RECOVERY_BYTES } from '@shared/constants'
 import {
@@ -11,6 +11,7 @@ import {
 import type { AppContext } from './context'
 
 export function registerDialogHandlers(ctx: AppContext): void {
+  const ipcMain = trustedIpc(ctx)
   ipcMain.handle(IPC.dialogConfirmUnsaved, async (_event, raw: unknown) => {
     const parsed = validateConfirmUnsaved(raw)
     if (!parsed.ok) return 'cancel'

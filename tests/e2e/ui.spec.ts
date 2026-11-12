@@ -62,7 +62,9 @@ test('тема и раскладка сохраняются между запу�
     }
 
     await first.app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.webContents.send('menu:command', { command: 'view.toggleTheme' })
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))
+        ?.webContents.send('menu:command', { command: 'view.toggleTheme' })
     })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark')
 
@@ -96,7 +98,9 @@ test('About показывает версию Mermaid', async () => {
   const { page } = launched
   try {
     await launched.app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.webContents.send('menu:command', { command: 'help.about' })
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))
+        ?.webContents.send('menu:command', { command: 'help.about' })
     })
     await expect(page.locator('.dialog')).toContainText('Mermaid')
     await expect(page.locator('.dialog')).toContainText('12.2.0')

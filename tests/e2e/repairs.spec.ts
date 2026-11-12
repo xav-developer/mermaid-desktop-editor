@@ -28,7 +28,9 @@ async function save(page: Page): Promise<boolean> {
 
 async function menu(app: Awaited<ReturnType<typeof launchApp>>['app'], command: string): Promise<void> {
   await app.evaluate(({ BrowserWindow }, command) => {
-    BrowserWindow.getAllWindows()[0]!.webContents.send('menu:command', { command })
+    BrowserWindow.getAllWindows()
+      .find((win) => win.webContents.getURL().endsWith('/index.html'))!
+      .webContents.send('menu:command', { command })
   }, command)
 }
 
@@ -38,13 +40,17 @@ async function nativeMenu(app: Awaited<ReturnType<typeof launchApp>>['app'], lab
       ?.items.flatMap((item) => item.submenu?.items ?? [])
       .find((item) => item.label === label)
     if (!item || !item.enabled) throw new Error(`Недоступный menu item: ${label}`)
-    item.click(item, BrowserWindow.getAllWindows()[0]!, {
-      altKey: false,
-      ctrlKey: false,
-      metaKey: false,
-      shiftKey: false,
-      triggeredByAccelerator: false
-    })
+    item.click(
+      item,
+      BrowserWindow.getAllWindows().find((win) => win.webContents.getURL().endsWith('/index.html'))!,
+      {
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        triggeredByAccelerator: false
+      }
+    )
   }, label)
 }
 
@@ -346,7 +352,9 @@ test('Markdown: закрывающий fence отклоняется до editor 
     expect(tab.saveState).toBe('dirty')
     expect(tab.content).not.toContain('UNSAVED INPUT')
     await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0]!.webContents.send('menu:command', { command: 'file.closeTab' })
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))!
+        .webContents.send('menu:command', { command: 'file.closeTab' })
     )
     await expect(page.locator('.cm-content')).toHaveText('flowchart LR')
     await expect
@@ -362,7 +370,9 @@ test('Markdown: закрывающий fence отклоняется до editor 
     expect(await save(page)).toBe(true)
     expect(await fs.readFile(file, 'utf8')).toBe(tab.content)
     await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0]!.webContents.send('menu:command', { command: 'file.closeTab' })
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))!
+        .webContents.send('menu:command', { command: 'file.closeTab' })
     )
     await expect
       .poll(async () => (await state(page)).tabs.some((item) => item.docId === tab.docId))
@@ -412,7 +422,9 @@ test('язык следующего native Open/Save/Close соответств�
       ['file.closeTab', 'Unsaved changes']
     ]) {
       await app.evaluate(({ BrowserWindow }, command) => {
-        const web = BrowserWindow.getAllWindows()[0]!.webContents
+        const web = BrowserWindow.getAllWindows().find((win) =>
+          win.webContents.getURL().endsWith('/index.html')
+        )!.webContents
         web.send('menu:command', { command: 'view.language', payload: 'ru' })
         web.send('menu:command', { command: 'view.language', payload: 'en' })
         web.send('menu:command', { command })

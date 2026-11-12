@@ -1,8 +1,10 @@
 import path from 'node:path'
 import { t, setLanguage } from '@shared/i18n'
-import { app, Menu, session } from 'electron'
+import { app, Menu, session, dialog } from 'electron'
 import { APP_NAME, SETTINGS_FILE, LOG_DIR, RECOVERY_DIR } from '@shared/constants'
-import { EVENTS, type FileChangedEvent } from '@shared/ipc'
+import { EVENTS, IPC, type FileChangedEvent } from '@shared/ipc'
+import { trustedIpc } from './ipc/trusted'
+import { openArguments } from './openArguments'
 import { buildMenu } from './menu'
 import {
   devServerUrl,
@@ -22,8 +24,20 @@ import { DocumentRegistry } from './services/DocumentRegistry'
 import { FileWatcher } from './services/FileWatcher'
 import { RecoveryStore } from './services/RecoveryStore'
 import { DialogService } from './services/DialogService'
+import { RenderHost } from './services/RenderHost'
 
 app.setName(APP_NAME)
+const pendingOpen = openArguments(process.argv, process.cwd(), Boolean(process.defaultApp))
+let deliverOpen: (() => void) | undefined
+app.on('open-file', (event, filePath) => {
+  event.preventDefault()
+  pendingOpen.push(filePath)
+  deliverOpen?.()
+})
+app.on('second-instance', (_event, argv, cwd) => {
+  pendingOpen.push(...openArguments(argv, cwd, Boolean(process.defaultApp)))
+  deliverOpen?.()
+})
 
 // Тестовый/переносимый профиль (E2E) — до чтения userData.
 const userDataOverride = process.env['MDE_USER_DATA']
@@ -50,7 +64,12 @@ async function bootstrap(): Promise<void> {
   const userData = app.getPath('userData')
   const logger = new Logger(path.join(userData, LOG_DIR))
   const settings = new SettingsStore(path.join(userData, SETTINGS_FILE), logger)
-  await settings.load()
+  try {
+    await settings.load()
+  } catch {
+    setLanguage(settings.get().ui.language)
+    dialog.showErrorBox(t('settings'), t('settingsMigrationFailed'))
+  }
   setLanguage(settings.get().ui.language)
 
   const files = new FileService()
@@ -64,12 +83,14 @@ async function bootstrap(): Promise<void> {
   let untitledSeq = 0
   let quitPending = false
   let cleanedUp = false
+  let rendererReady = false
 
   const cleanup = async (): Promise<void> => {
     if (cleanedUp) return
     cleanedUp = true
     logger.info('app.quit')
     watcher.dispose()
+    renderHost.dispose()
     await settings.flush().catch(() => undefined)
     await logger.flush().catch(() => undefined)
   }
@@ -192,6 +213,7 @@ async function bootstrap(): Promise<void> {
       buildMenu({
         getWindow,
         getRecentFiles: () => settings.get().recentFiles,
+        getUi: () => settings.get().ui,
         isDev
       })
     )
@@ -201,8 +223,24 @@ async function bootstrap(): Promise<void> {
   installSessionSecurity(session.defaultSession, { isDev, devServerUrl: devUrl, logger })
   installGlobalGuards({ isDev, devServerUrl: devUrl, logger })
   registerIpcHandlers(ctx)
+  const renderHost = new RenderHost(ctx)
+  deliverOpen = () => {
+    const win = getWindow()
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.focus()
+    if (rendererReady && pendingOpen.length) send(EVENTS.openPaths, pendingOpen.splice(0))
+  }
+  trustedIpc(ctx).handle(IPC.appReady, () => {
+    rendererReady = true
+    deliverOpen?.()
+  })
 
   windowHandle = createMainWindow({ settings, logger, isDev, devServerUrl: devUrl })
+  windowHandle.win.on('closed', () => {
+    rendererReady = false
+    renderHost.dispose()
+  })
   rebuild()
 
   await recovery.prune(7).catch(() => undefined)
@@ -216,7 +254,12 @@ async function bootstrap(): Promise<void> {
 
   app.on('activate', () => {
     if (getWindow()) return
+    rendererReady = false
     windowHandle = createMainWindow({ settings, logger, isDev, devServerUrl: devUrl })
+    windowHandle.win.on('closed', () => {
+      rendererReady = false
+      renderHost.dispose()
+    })
     rebuild()
   })
 

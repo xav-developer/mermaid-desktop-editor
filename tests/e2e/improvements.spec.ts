@@ -58,10 +58,12 @@ test('Markdown блок сохраняется без изменения окр�
     )
     expect(await fs.readFile(target, 'utf8')).toBe(source.replace(' A->>B: hello', ' A->>C: changed'))
     await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0]?.webContents.send('menu:command', {
-        command: 'view.language',
-        payload: 'en'
-      })
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))
+        ?.webContents.send('menu:command', {
+          command: 'view.language',
+          payload: 'en'
+        })
     )
     await expect(page.getByRole('button', { name: 'New document', exact: true })).toBeVisible()
     await expect
@@ -159,7 +161,9 @@ test('реальный rename сохраняет путь, локальные п
     await expect.poll(async () => (await activeTab(launched.page)).path).toBe(target)
     expect((await activeTab(launched.page)).content).toBe('flowchart LR\n A-->C')
     await launched.app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0]?.webContents.send('menu:command', { command: 'edit.undo' })
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))
+        ?.webContents.send('menu:command', { command: 'edit.undo' })
     )
     await expect.poll(async () => (await activeTab(launched.page)).content).toBe('flowchart TD\n A-->B')
   } finally {

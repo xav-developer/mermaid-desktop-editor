@@ -1,4 +1,5 @@
-import { app, ipcMain } from 'electron'
+import { app } from 'electron'
+import { trustedIpc } from './trusted'
 import path from 'node:path'
 import { t } from '@shared/i18n'
 import { AppError, ERROR_MESSAGES } from '@shared/errors'
@@ -103,7 +104,7 @@ async function openDocument(
   const absolute = path.resolve(requestedPath)
   try {
     const file = await ctx.files.readTextFile(absolute)
-    if (ctx.registry.isReserved(file.realPath)) {
+    if (ctx.registry.isReserved(file.realPath) || ctx.registry.isReservedIdentity(file.identity)) {
       if (!silent)
         await ctx.dialogs.showError(ctx.getWindow(), { title: t('openFailed'), message: t('targetBusy') })
       return null
@@ -231,6 +232,7 @@ async function saveAsFlow(
 }
 
 export function registerDocHandlers(ctx: AppContext): void {
+  const ipcMain = trustedIpc(ctx)
   const handleSerialized = (
     channel: string,
     handler: (event: Electron.IpcMainInvokeEvent, raw: unknown) => Promise<unknown>

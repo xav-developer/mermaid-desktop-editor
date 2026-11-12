@@ -30,7 +30,9 @@ test('запускается с изолированным renderer и стро�
     expect(csp).not.toContain('unsafe-eval')
 
     const prefs = await launched.app.evaluate(({ BrowserWindow }) => {
-      const win = BrowserWindow.getAllWindows()[0]
+      const win = BrowserWindow.getAllWindows().find((win) =>
+        win.webContents.getURL().endsWith('/index.html')
+      )
       const contents = win?.webContents as unknown as
         { getLastWebPreferences: () => Record<string, unknown> } | undefined
       const webPreferences = contents?.getLastWebPreferences()

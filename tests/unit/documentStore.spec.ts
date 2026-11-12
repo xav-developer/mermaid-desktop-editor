@@ -9,10 +9,400 @@ import type {
   RecoveryWriteRequest,
   SaveRequest
 } from '@shared/ipc'
-import { MAX_RECOVERY_BYTES } from '@shared/constants'
+import { MAX_FILE_BYTES, MAX_RECOVERY_BYTES, RECOVERY_DEBOUNCE_MS } from '@shared/constants'
+import { defaultBlockView } from '@shared/documentView'
+import { sourceFingerprint } from '@renderer/editor/sourceFingerprint'
+import { mermaidBlocks } from '@shared/markdown'
 import { createDocumentStore, type DocumentStore } from '@renderer/stores/documentStore'
 
 const HASH = 'a'.repeat(64)
+
+describe('repair1 N11: sparse provenance без product cutoff', () => {
+  it.each(['changed', 'missing', 'rebound'] as const)(
+    'repair4: batch владеет B до завершения A, watcher %s не теряется',
+    async (event) => {
+      const api = createFakeApi(),
+        content = '```mermaid\nA-->B\n```\n'
+      const a = snapshot({ docId: 'a', path: '/a.md', content, format: 'markdown' })
+      const b = snapshot({ docId: 'b', path: '/b.md', content, format: 'markdown' })
+      api.doc.openPath.mockResolvedValue(a)
+      api.doc.openDialog.mockResolvedValue([a, b, b])
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content))
+      const gate = deferred<ArrayBuffer>()
+      const spy = vi.spyOn(crypto.subtle, 'digest').mockReturnValueOnce(gate.promise)
+      const store = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      try {
+        const first = store.openPath('/a.md', true, defaultBlockView())
+        await Promise.resolve()
+        await Promise.resolve()
+        const batch = store.openDialog()
+        await Promise.resolve()
+        await Promise.resolve()
+        const changed = {
+          docId: b.docId,
+          path: '/b.md',
+          content: content.replace('B', 'NEW'),
+          eol: 'lf' as const,
+          bom: false,
+          mtimeMs: 2,
+          size: 20,
+          hash: 'b'.repeat(64)
+        }
+        if (event === 'changed') {
+          await store.handleChanged(changed)
+          await store.handleChanged({
+            ...changed,
+            content: content.replace('B', 'LATEST'),
+            hash: 'c'.repeat(64)
+          })
+        } else if (event === 'missing')
+          store.handleMissing({ docId: b.docId, path: b.path!, reason: 'deleted' })
+        else {
+          store.handleRebound({
+            docId: b.docId,
+            oldPath: b.path!,
+            disk: disk({ path: '/moved.md', content: changed.content })
+          })
+          await store.handleChanged({ ...changed, path: '/moved.md' })
+          store.handleMissing({ docId: b.docId, path: b.path!, reason: 'deleted' })
+        }
+        expect(store.state.tabs).toHaveLength(0)
+        api.doc.openPath.mockResolvedValue(b)
+        const duplicate = store.openPath('/b.md')
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(store.state.tabs).toHaveLength(0)
+        gate.resolve(hash)
+        const [, , admitted] = await Promise.all([first, batch, duplicate])
+        expect(store.state.tabs.map((tab) => tab.docId)).toEqual(['a', 'b'])
+        expect(store.state.activeId).toBe('b')
+        expect(admitted).toBe(store.findTab('b'))
+        expect(admitted).toMatchObject({
+          path: event === 'rebound' ? '/moved.md' : b.path,
+          content:
+            event === 'missing'
+              ? content
+              : event === 'changed'
+                ? content.replace('B', 'LATEST')
+                : changed.content,
+          diskState: event === 'missing' ? 'deleted' : 'ok',
+          saveState: 'clean'
+        })
+        expect(api.doc.close).not.toHaveBeenCalled()
+      } finally {
+        spy.mockRestore()
+      }
+    }
+  )
+
+  it.each([false, true])(
+    'repair4: batch сохраняет dirty existing tab; failure=%s очищает только новые admissions',
+    async (fail) => {
+      const api = createFakeApi(),
+        content = '```mermaid\nA-->B\n```\n'
+      const a = snapshot({ docId: 'a', path: '/a.md', content, format: 'markdown' })
+      const b = snapshot({ docId: 'b', path: '/b.md', content, format: 'markdown' })
+      const c = snapshot({ docId: 'c', path: '/c.md', content, format: 'markdown' })
+      api.doc.openPath.mockResolvedValue(b)
+      const store = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const existing = (await store.openPath('/b.md'))!
+      store.setContent(existing.docId, content + 'dirty')
+      existing.view.preview.zoom = 3
+      api.doc.openPath.mockResolvedValue(a)
+      api.doc.openDialog.mockResolvedValue([a, b, c, c])
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content))
+      const gate = deferred<ArrayBuffer>()
+      const spy = vi.spyOn(crypto.subtle, 'digest').mockReturnValueOnce(gate.promise)
+      try {
+        const first = store.openPath('/a.md', true, defaultBlockView())
+        await Promise.resolve()
+        await Promise.resolve()
+        const batch = store.openDialog()
+        const settled = Promise.allSettled([first, batch])
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(store.state.tabs.map((tab) => tab.docId)).toEqual(['b'])
+        if (fail) gate.reject(new Error('hash failed'))
+        else gate.resolve(hash)
+        expect((await settled).map((result) => result.status)).toEqual(
+          fail ? ['rejected', 'rejected'] : ['fulfilled', 'fulfilled']
+        )
+        expect(store.findTab('b')).toBe(existing)
+        expect(existing).toMatchObject({
+          content: content + 'dirty',
+          saveState: 'dirty',
+          view: { preview: { zoom: 3 } }
+        })
+        expect(store.state.tabs.map((tab) => tab.docId)).toEqual(fail ? ['b'] : ['b', 'a', 'c'])
+        expect(store.state.activeId).toBe(fail ? 'b' : 'c')
+        expect(api.doc.close).toHaveBeenCalledTimes(fail ? 2 : 0)
+        if (fail) {
+          expect(api.doc.close).toHaveBeenCalledWith({ docId: 'a', discard: true })
+          expect(api.doc.close).toHaveBeenCalledWith({ docId: 'c', discard: true })
+        }
+      } finally {
+        spy.mockRestore()
+      }
+    }
+  )
+  it('repair3: pending admission принимает ordered watcher events и не восстанавливает stale view', async () => {
+    const api = createFakeApi(),
+      content = '```mermaid\nA-->B\n```\n'
+    const snap = snapshot({ path: '/race.md', content, format: 'markdown' })
+    api.doc.openPath.mockResolvedValue(snap)
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content))
+    const provenance = await sourceFingerprint(content)
+    const gate = deferred<ArrayBuffer>()
+    const digest = vi.spyOn(crypto.subtle, 'digest').mockReturnValueOnce(gate.promise)
+    const store = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    try {
+      const opening = store.openPath('/race.md', true, {
+        ...defaultBlockView(),
+        blocks: {
+          version: 1,
+          ...provenance,
+          blockCount: 1,
+          entries: [
+            { index: 0, view: { ...defaultBlockView(), preview: { mode: 'manual', zoom: 3, x: 4, y: 5 } } }
+          ]
+        }
+      })
+      await Promise.resolve()
+      await Promise.resolve()
+      const concurrent = store.openPath('/race.md')
+      await store.handleChanged({
+        docId: snap.docId,
+        path: '/race.md',
+        content: content.replace('B', 'NEW'),
+        eol: 'lf',
+        bom: false,
+        mtimeMs: 2,
+        size: 20,
+        hash: 'b'.repeat(64)
+      })
+      store.handleMissing({ docId: snap.docId, path: '/race.md', reason: 'deleted' })
+      const latest = disk({
+        path: '/moved.md',
+        content: content.replace('B', 'LATEST'),
+        hash: 'c'.repeat(64)
+      })
+      store.handleRebound({ docId: snap.docId, oldPath: '/race.md', disk: latest })
+      store.handleMissing({ docId: snap.docId, path: '/race.md', reason: 'deleted' })
+      expect(store.state.tabs).toHaveLength(0)
+      gate.resolve(hash)
+      const [tab, duplicate] = await Promise.all([opening, concurrent])
+      expect(tab).toBe(duplicate)
+      expect(store.state.tabs).toHaveLength(1)
+      expect(tab).toMatchObject({
+        path: '/moved.md',
+        content: latest.content,
+        baseHash: latest.hash,
+        diskState: 'ok',
+        saveState: 'clean',
+        view: { preview: defaultBlockView().preview }
+      })
+      expect(api.doc.stat).not.toHaveBeenCalled()
+    } finally {
+      digest.mockRestore()
+    }
+  })
+  it('repair2: openPath/session/OpenDialog разделяют admission по Main docId до hash', async () => {
+    const api = createFakeApi(),
+      content = '```mermaid\nA-->B\n```\n'
+    const snap = snapshot({ path: '/race.md', content, format: 'markdown' })
+    api.doc.openPath.mockResolvedValue(snap)
+    api.doc.openDialog.mockResolvedValue([snap])
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content))
+    const gate = deferred<ArrayBuffer>()
+    const digest = vi.spyOn(crypto.subtle, 'digest').mockReturnValueOnce(gate.promise)
+    const store = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    try {
+      const session = store.openPath('/race.md', true, defaultBlockView())
+      await Promise.resolve()
+      await Promise.resolve()
+      const recent = store.openPath('/race.md'),
+        dialog = store.openDialog()
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(store.state.tabs).toHaveLength(0)
+      gate.resolve(hash)
+      const [first, second] = await Promise.all([session, recent, dialog])
+      expect(first).toBe(second)
+      expect(store.state.tabs).toHaveLength(1)
+      store.setContent(first!.docId, 'dirty')
+      expect((await store.openPath('/race.md'))!.content).toBe('dirty')
+      expect(api.doc.close).not.toHaveBeenCalled()
+    } finally {
+      digest.mockRestore()
+    }
+  })
+  it('repair2: recovery hash failure не публикует вкладку и не удаляет исходный recovery', async () => {
+    const api = createFakeApi(),
+      content = '```mermaid\nA-->B\n```\n'
+    const snap = snapshot({ content, format: 'markdown' })
+    api.doc.create.mockResolvedValueOnce(snap)
+    const digest = vi.spyOn(crypto.subtle, 'digest').mockRejectedValueOnce(new Error('hash failed'))
+    const store = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    try {
+      await expect(
+        store.restoreRecovery({
+          docId: 'old',
+          content,
+          format: 'markdown',
+          path: null,
+          displayName: 'recovered.md',
+          eol: 'lf',
+          bom: false,
+          baseHash: null,
+          mtimeMs: null,
+          savedAt: 123,
+          sequence: 1,
+          size: content.length,
+          view: defaultBlockView()
+        })
+      ).rejects.toThrow('hash failed')
+      expect(store.state.tabs).toHaveLength(0)
+      expect(api.recovery.drop).not.toHaveBeenCalled()
+      expect(api.recovery.write).not.toHaveBeenCalled()
+      expect(api.doc.close).toHaveBeenCalledWith({ docId: snap.docId, discard: true })
+    } finally {
+      digest.mockRestore()
+    }
+  })
+  it('recovery hash задерживается: snapshot не смешивается с новым text/view, Close ждёт write перед drop', async () => {
+    const api = createFakeApi(),
+      content = '```mermaid\nA-->B\n```\n'
+    api.doc.openPath.mockResolvedValue(snapshot({ path: '/work.md', format: 'markdown', content }))
+    const store = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const tab = (await store.openPath('/work.md'))!
+    const digest = crypto.subtle.digest.bind(crypto.subtle)
+    const gate = deferred<ArrayBuffer>()
+    const spy = vi.spyOn(crypto.subtle, 'digest').mockReturnValueOnce(gate.promise)
+    try {
+      store.setContent(tab.docId, content + 'old')
+      tab.view.preview = { mode: 'manual', zoom: 2, x: 1, y: 2 }
+      await vi.advanceTimersByTimeAsync(RECOVERY_DEBOUNCE_MS)
+      expect(spy).toHaveBeenCalledTimes(1)
+      store.setContent(tab.docId, content + 'new')
+      tab.view.preview.zoom = 3
+      const closing = store.close(tab.docId)
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(api.doc.close).not.toHaveBeenCalled()
+      gate.resolve(await digest('SHA-256', new TextEncoder().encode(content + 'old')))
+      expect(await closing).toBe(true)
+      expect(api.recovery.write).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: content + 'old',
+          view: expect.objectContaining({
+            preview: expect.objectContaining({ zoom: 2 }),
+            blocks: expect.objectContaining({
+              sourceHash: (await sourceFingerprint(content + 'old')).sourceHash
+            })
+          })
+        })
+      )
+      expect(api.recovery.write.mock.invocationCallOrder[0]).toBeLessThan(
+        api.doc.close.mock.invocationCallOrder[0]!
+      )
+      await vi.advanceTimersByTimeAsync(10000)
+      expect(api.recovery.write).toHaveBeenCalledTimes(1)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+  it.each([501, 50002])(
+    'сохраняет selected view и точный UTF-8 hash для %s блоков, включая 10MiB',
+    async (count) => {
+      const api = createFakeApi()
+      const fences = '```mermaid\n```\n'.repeat(count)
+      const content = fences + 'x'.repeat(MAX_FILE_BYTES - Buffer.byteLength(fences))
+      api.doc.openPath.mockResolvedValue(snapshot({ path: '/large.md', format: 'markdown', content }))
+      const store = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const tab = (await store.openPath('/large.md'))!
+      store.selectBlock(tab.docId, count - 1)
+      tab.view.preview = { mode: 'manual', zoom: 2, x: 10, y: 20 }
+      const saved = (await store.sessionPaths()).views![0]!.view
+      expect(saved.blocks).toEqual({
+        version: 1,
+        ...(await sourceFingerprint(content)),
+        blockCount: count,
+        entries: [{ index: count - 1, view: { ...defaultBlockView(), preview: tab.view.preview } }]
+      })
+      expect(saved.blockIndex).toBe(count - 1)
+      expect(JSON.stringify(saved).length).toBeLessThan(1000)
+      const restoredStore = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const restored = (await restoredStore.openPath('/large.md', false, saved))!
+      expect(restored.selectedBlock).toBe(count - 1)
+      expect(restored.view.preview).toEqual(tab.view.preview)
+      api.doc.openPath.mockResolvedValue(
+        snapshot({
+          path: '/large.md',
+          format: 'markdown',
+          content: content.replace('```mermaid', '```Mermaid')
+        })
+      )
+      const changedStore = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const changed = (await changedStore.openPath('/large.md', false, saved))!
+      expect(changed.selectedBlock).toBe(0)
+      expect(changed.view.blockIndex).toBe(0)
+      expect(changed.view.preview.mode).toBe('fit')
+    }
+  )
+
+  it('missing provenance не применяет legacy ordinal/manual view', async () => {
+    const api = createFakeApi()
+    api.doc.openPath.mockResolvedValue(
+      snapshot({ path: '/work.md', format: 'markdown', content: '```mermaid\n```\n'.repeat(2) })
+    )
+    const store = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const tab = (await store.openPath('/work.md', false, {
+      ...defaultBlockView(),
+      blockIndex: 1,
+      preview: { mode: 'manual', zoom: 2, x: 3, y: 4 }
+    }))!
+    expect(tab.selectedBlock).toBe(0)
+    expect(tab.view.blockIndex).toBe(0)
+    expect(tab.view.preview.mode).toBe('fit')
+  })
+
+  it('delayed hash сохраняет immutable text/view pair и повторно использует hash при изменении только view', async () => {
+    const api = createFakeApi(),
+      content = '# Юникод\r\n```mermaid\nA-->B\n```\n'
+    api.doc.openPath.mockResolvedValue(snapshot({ path: '/work.md', format: 'markdown', content }))
+    const store = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const tab = (await store.openPath('/work.md'))!
+    const digest = crypto.subtle.digest.bind(crypto.subtle)
+    const gates: Array<() => Promise<void>> = []
+    const spy = vi.spyOn(crypto.subtle, 'digest').mockImplementation(
+      (algorithm, data) =>
+        new Promise((resolve) => {
+          gates.push(async () => resolve(await digest(algorithm, data)))
+        })
+    )
+    try {
+      tab.view.preview = { mode: 'manual', zoom: 2, x: 1, y: 2 }
+      const first = store.sessionPaths()
+      store.setContent(tab.docId, content + 'new')
+      tab.view.preview.zoom = 3
+      const second = store.sessionPaths()
+      await gates[1]!()
+      const latest = (await second).views![0]!.view
+      await gates[0]!()
+      const old = (await first).views![0]!.view
+      expect(old.preview.zoom).toBe(2)
+      expect(latest.preview.zoom).toBe(3)
+      expect(old.blocks?.sourceHash).not.toBe(latest.blocks?.sourceHash)
+      expect(old.blocks?.sourceBytes).toBe(new TextEncoder().encode(content).length)
+      tab.view.preview.zoom = 4
+      expect((await store.sessionPaths()).views![0]!.view.preview.zoom).toBe(4)
+      expect(spy).toHaveBeenCalledTimes(2)
+    } finally {
+      spy.mockRestore()
+      await store.close(tab.docId)
+    }
+  })
+})
 
 function snapshot(overrides: Partial<DocumentSnapshot> = {}): DocumentSnapshot {
   return {
@@ -75,7 +465,7 @@ function createFakeApi(
           content: opts?.content ?? ''
         })
       }),
-      openDialog: vi.fn(async () => []),
+      openDialog: vi.fn(async (): Promise<DocumentSnapshot[]> => []),
       openPath: vi.fn(async (): Promise<DocumentSnapshot | null> => null),
       save: vi.fn<(request: SaveRequest) => Promise<SaveResult>>(
         async () =>
@@ -135,10 +525,12 @@ afterEach(() => {
 
 function deferred<T>() {
   let resolve!: (value: T) => void
-  const promise = new Promise<T>((done) => {
+  let reject!: (reason: Error) => void
+  const promise = new Promise<T>((done, fail) => {
     resolve = done
+    reject = fail
   })
-  return { promise, resolve }
+  return { promise, resolve, reject }
 }
 
 const savedResult: SaveResult = {
@@ -152,6 +544,99 @@ const savedResult: SaveResult = {
 }
 
 describe('регрессии сохранения и recovery', () => {
+  it.each(['cancel', 'conflict'] as const)(
+    'Close Others: %s останавливает batch, активная вкладка сохранена',
+    async (reason) => {
+      const api = createFakeApi({ confirmUnsaved: reason === 'cancel' ? 'cancel' : 'save' })
+      const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const clean = await documents.createNew(),
+        dirty = await documents.createNew(),
+        active = await documents.createNew()
+      documents.setContent(dirty.docId, 'dirty')
+      documents.setContent(active.docId, 'active')
+      api.doc.saveAs.mockResolvedValue({ ok: false, code: 'CONFLICT', message: 'conflict', conflict: disk() })
+      expect(await documents.bulk('file.closeOthers')).toEqual({
+        done: 1,
+        total: 2,
+        reason: reason === 'cancel' ? 'bulkCanceled' : 'bulkConflict'
+      })
+      expect(documents.state.tabs.map((tab) => tab.docId)).toEqual([dirty.docId, active.docId])
+      expect(documents.state.activeId).toBe(active.docId)
+      expect(api.doc.close).toHaveBeenCalledTimes(1)
+      expect(api.doc.close).toHaveBeenCalledWith({ docId: clean.docId, discard: true })
+      expect(dirty.content).toBe('dirty')
+      expect(active.content).toBe('active')
+    }
+  )
+  it('Save All останавливается на cancel и сообщает уже обработанную часть', async () => {
+    const api = createFakeApi()
+    const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const tabs = await Promise.all([documents.createNew(), documents.createNew(), documents.createNew()])
+    for (const tab of tabs) documents.setContent(tab.docId, tab.docId)
+    api.doc.saveAs.mockResolvedValueOnce(savedResult).mockResolvedValueOnce({ ok: false, canceled: true })
+    expect(await documents.bulk('file.saveAll')).toEqual({ done: 1, total: 3, reason: 'bulkCanceled' })
+    expect(tabs.map((tab) => tab.saveState)).toEqual(['clean', 'dirty', 'dirty'])
+    expect(api.doc.saveAs).toHaveBeenCalledTimes(2)
+  })
+  it('Save All защищает новый ввод и не продолжает следующий документ', async () => {
+    const api = createFakeApi()
+    const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const first = await documents.createNew(),
+      second = await documents.createNew()
+    documents.setContent(first.docId, 'first')
+    documents.setContent(second.docId, 'second')
+    const writing = deferred<SaveResult>()
+    api.doc.saveAs.mockReturnValueOnce(writing.promise)
+    const pending = documents.bulk('file.saveAll')
+    await Promise.resolve()
+    await Promise.resolve()
+    documents.setContent(first.docId, 'newer')
+    writing.resolve(savedResult)
+    expect(await pending).toMatchObject({ done: 0, reason: 'bulkNewerSaved' })
+    expect(first.savedContent).toBe('first')
+    expect(first.content).toBe('newer')
+    expect(first.saveState).toBe('dirty')
+    expect(api.doc.saveAs).toHaveBeenCalledTimes(1)
+  })
+  it('Close Saved повторно проверяет disk version, не закрывает изменившуюся цель', async () => {
+    const api = createFakeApi()
+    const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const first = await documents.createNew()
+    Object.assign(first, { path: '/tmp/a.mmd', baseHash: HASH, mtimeMs: 1 })
+    api.doc.stat.mockResolvedValue({ exists: true, mtimeMs: 2, size: 10, hash: 'b'.repeat(64) })
+    expect(await documents.bulk('file.closeSaved')).toMatchObject({ done: 0, reason: 'bulkChanged' })
+    expect(api.doc.close).not.toHaveBeenCalled()
+  })
+  it('per-block view отделён и session provenance относится к текущему raw', async () => {
+    const api = createFakeApi()
+    const raw = '```mermaid\nflowchart TD\n A-->B\n```\n```mermaid\nsequenceDiagram\n A->>B: hi\n```\n'
+    api.doc.openPath.mockResolvedValue(snapshot({ path: '/tmp/blocks.md', content: raw, format: 'markdown' }))
+    const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const tab = (await documents.openPath('/tmp/blocks.md'))!
+    tab.view.preview = { mode: 'manual', zoom: 2, x: 40, y: 50 }
+    tab.view.scroll.top = 200
+    documents.selectBlock(tab.docId, 1)
+    expect(tab.view.preview.mode).toBe('fit')
+    expect(tab.view.scroll.top).toBe(0)
+    tab.view.preview = { mode: 'manual', zoom: 3, x: 70, y: 80 }
+    documents.selectBlock(tab.docId, 0)
+    expect(tab.view.preview.zoom).toBe(2)
+    expect(tab.view.scroll.top).toBe(200)
+    documents.setSource(tab.docId, 'flowchart LR\n C-->D')
+    const persisted = (await documents.sessionPaths()).views![0]!.view
+    expect(persisted.blocks?.sourceHash).toBe((await sourceFingerprint(tab.content)).sourceHash)
+    expect(persisted.blocks).not.toHaveProperty('source')
+    const restored = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    api.doc.openPath.mockResolvedValue(
+      snapshot({ path: '/tmp/blocks.md', content: tab.content, format: 'markdown' })
+    )
+    const reopened = (await restored.openPath('/tmp/blocks.md', false, persisted))!
+    restored.selectBlock(reopened.docId, 1)
+    expect(reopened.view.preview.zoom).toBe(3)
+    restored.applyExternalContent(reopened.docId, disk({ content: raw }))
+    expect(reopened.blockViews).toEqual({})
+    expect(reopened.view.preview.mode).toBe('fit')
+  })
   it.each(['close', 'closeAll', 'chooseFile'] as const)(
     '%s публикует каждую одинаковую ошибку без изменения pending',
     async (operation) => {
@@ -438,13 +923,19 @@ describe('documentStore', () => {
     const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
     const tab = await documents.openPath('/tmp/work.md', true, {
       blockIndex: 5,
+      blocks: {
+        version: 1,
+        ...(await sourceFingerprint(content)),
+        blockCount: mermaidBlocks(content).length,
+        entries: []
+      },
       cursor: { line: 1, column: 1 },
       scroll: { top: 0, left: 0 },
       preview: { mode: 'fit', zoom: 1, x: 0, y: 0 }
     })
     expect(tab?.selectedBlock).toBe(index)
     expect(tab?.view.blockIndex).toBe(index)
-    expect(documents.sessionPaths().views?.[0]?.view.blockIndex).toBe(index)
+    expect((await documents.sessionPaths()).views?.[0]?.view.blockIndex).toBe(index)
   })
 
   it('external reload синхронно сбрасывает runtime и session blockIndex', async () => {
@@ -462,7 +953,7 @@ describe('documentStore', () => {
     documents.applyExternalContent(tab.docId, disk({ content: '```mermaid\nflowchart LR\n```\n' }))
     expect(tab.selectedBlock).toBe(0)
     expect(tab.view.blockIndex).toBe(0)
-    expect(documents.sessionPaths().views?.[0]?.view.blockIndex).toBe(0)
+    expect((await documents.sessionPaths()).views?.[0]?.view.blockIndex).toBe(0)
   })
   it('creates a tab and marks it dirty on edit', async () => {
     const tab = await store.createNew('')
@@ -581,7 +1072,7 @@ describe('documentStore', () => {
   it('returns open paths for session restore', async () => {
     const tab = await store.createNew('a')
     tab.path = '/tmp/a.mmd'
-    const session = store.sessionPaths()
+    const session = await store.sessionPaths()
     expect(session.openPaths).toEqual(['/tmp/a.mmd'])
     expect(session.activePath).toBe('/tmp/a.mmd')
   })

@@ -1,11 +1,12 @@
 import { app, Menu, BrowserWindow, type MenuItemConstructorOptions } from 'electron'
-import { EVENTS, type MenuCommandId } from '@shared/ipc'
+import { EVENTS, type MenuCommandId, type Settings } from '@shared/ipc'
 import { APP_NAME } from '@shared/constants'
 import { t, getLanguage } from '@shared/i18n'
 
 export interface MenuContext {
   getWindow: () => BrowserWindow | null
   getRecentFiles: () => string[]
+  getUi: () => Settings['ui']
   isDev: boolean
 }
 
@@ -15,13 +16,17 @@ function basenameOf(filePath: string): string {
   return idx === -1 ? normalized : normalized.slice(idx + 1)
 }
 
+let mainWindow: (() => BrowserWindow | null) | undefined
+
 export function sendCommand(command: MenuCommandId, payload?: unknown): void {
-  const target = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+  const target = mainWindow?.()
   if (!target || target.isDestroyed()) return
   target.webContents.send(EVENTS.menuCommand, payload === undefined ? { command } : { command, payload })
 }
 
 export function buildMenu(ctx: MenuContext): Menu {
+  mainWindow = ctx.getWindow
+  const ui = ctx.getUi()
   const isMac = process.platform === 'darwin'
   const recentFiles = ctx.getRecentFiles().slice(0, 10)
 
@@ -49,6 +54,17 @@ export function buildMenu(ctx: MenuContext): Menu {
       { label: t('recent'), submenu: recentSubmenu },
       { type: 'separator' },
       { label: t('save'), accelerator: 'CmdOrCtrl+S', click: () => sendCommand('file.save') },
+      { label: t('saveAll'), accelerator: 'CmdOrCtrl+Alt+S', click: () => sendCommand('file.saveAll') },
+      {
+        label: t('closeOthers'),
+        accelerator: 'CmdOrCtrl+Alt+W',
+        click: () => sendCommand('file.closeOthers')
+      },
+      {
+        label: t('closeSaved'),
+        accelerator: 'CmdOrCtrl+Alt+Shift+W',
+        click: () => sendCommand('file.closeSaved')
+      },
       {
         label: t('saveAs'),
         accelerator: 'CmdOrCtrl+Shift+S',
@@ -107,8 +123,20 @@ export function buildMenu(ctx: MenuContext): Menu {
         click: () => sendCommand('view.toggleTheme')
       },
       { type: 'separator' },
-      { label: t('showEditor'), click: () => sendCommand('view.toggleEditor') },
-      { label: t('showPreview'), click: () => sendCommand('view.togglePreview') },
+      {
+        label: t('showEditor'),
+        type: 'checkbox',
+        checked: ui.showEditor,
+        enabled: ui.showPreview,
+        click: () => sendCommand('view.toggleEditor')
+      },
+      {
+        label: t('showPreview'),
+        type: 'checkbox',
+        checked: ui.showPreview,
+        enabled: ui.showEditor,
+        click: () => sendCommand('view.togglePreview')
+      },
       {
         label: t('language'),
         submenu: [

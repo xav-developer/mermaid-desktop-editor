@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 
-export type DialogKind = 'about' | 'shortcuts' | 'export' | 'recovery' | null
+export type DialogKind = 'about' | 'shortcuts' | 'export' | 'recovery' | 'settings' | 'gallery' | null
 
 export interface Toast {
   id: number

@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-const engine = vi.hoisted(() => ({
-  initialize: vi.fn(),
-  parse: vi.fn(async () => ({ diagramType: 'flowchart' })),
-  render: vi.fn(),
-  parseError: null
-}))
-vi.mock('mermaid', () => ({ default: engine }))
+import type { RenderOutcome } from '@shared/render'
+const engine = vi.hoisted(() => ({ run: vi.fn(), cancel: vi.fn(async () => undefined) }))
+vi.mock('@renderer/api', () => ({ getApi: () => ({ render: engine }) }))
 import { MermaidRenderer } from '@renderer/mermaid/MermaidRenderer'
-
+const outcome: RenderOutcome = {
+  kind: 'ok',
+  svg: '<svg/>',
+  width: 100,
+  height: 50,
+  diagramType: 'flowchart',
+  ms: 1
+}
 beforeEach(() => {
   vi.useFakeTimers()
-  engine.render.mockReset()
+  engine.run.mockReset()
+  engine.cancel.mockClear()
 })
 afterEach(() => {
   vi.clearAllTimers()
@@ -20,9 +24,7 @@ afterEach(() => {
 
 it('A-B-A во время debounce доставляет только завершённую A', async () => {
   const renderer = new MermaidRenderer()
-  engine.render.mockResolvedValue({
-    svg: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><text>A</text></svg>'
-  })
+  engine.run.mockResolvedValue(outcome)
   const first = vi.fn(),
     second = vi.fn(),
     last = vi.fn()
@@ -32,32 +34,44 @@ it('A-B-A во время debounce доставляет только завер�
   await vi.advanceTimersByTimeAsync(300)
   expect(first).not.toHaveBeenCalled()
   expect(second).not.toHaveBeenCalled()
-  expect(last).toHaveBeenCalledWith(expect.objectContaining({ kind: 'ok' }))
+  expect(last).toHaveBeenCalledWith(outcome)
+  expect(engine.run).toHaveBeenCalledTimes(1)
 })
 
-it('A-B-A при inflight render не принимает старый результат и выполняет последнюю задачу', async () => {
+it('A-B-A при inflight render отменяет host jobs и не принимает старые результаты', async () => {
   const renderer = new MermaidRenderer()
-  let finish!: (value: { svg: string }) => void
-  const pending = new Promise<{ svg: string }>((resolve) => {
-    finish = resolve
-  })
-  const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><text>A</text></svg>'
-  engine.render.mockImplementationOnce(() => pending).mockResolvedValue({ svg })
+  let finishA!: (value: RenderOutcome) => void, finishB!: (value: RenderOutcome) => void
+  engine.run
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishA = resolve
+        })
+    )
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishB = resolve
+        })
+    )
+    .mockResolvedValue(outcome)
   const first = vi.fn(),
     second = vi.fn(),
     last = vi.fn()
   renderer.schedule('A', 'flowchart TD', 'light', first)
   await vi.advanceTimersByTimeAsync(300)
-  expect(engine.render).toHaveBeenCalledTimes(1)
   renderer.schedule('B', 'flowchart LR', 'light', second)
   await vi.advanceTimersByTimeAsync(300)
   renderer.schedule('A', 'flowchart TD', 'dark', last)
   await vi.advanceTimersByTimeAsync(300)
-  finish({ svg })
+  finishA(outcome)
+  finishB(outcome)
   await vi.advanceTimersByTimeAsync(0)
   expect(first).not.toHaveBeenCalled()
   expect(second).not.toHaveBeenCalled()
-  expect(last).toHaveBeenCalledWith(expect.objectContaining({ kind: 'ok' }))
-  expect(engine.render).toHaveBeenCalledTimes(2)
+  expect(last).toHaveBeenCalledWith(outcome)
+  expect(engine.cancel).toHaveBeenCalledTimes(3)
+  expect(engine.run).toHaveBeenLastCalledWith(
+    expect.objectContaining({ code: 'flowchart TD', theme: 'dark' })
+  )
 })

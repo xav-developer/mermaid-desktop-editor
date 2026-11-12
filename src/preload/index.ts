@@ -1,4 +1,5 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
+import { RENDER_IPC, type RenderRequest, type RenderOutcome } from '@shared/render'
 import {
   IPC,
   EVENTS,
@@ -47,7 +48,14 @@ function subscribe<T>(channel: string, callback: (payload: T) => void): Unsubscr
 }
 
 const api = {
+  render: {
+    run: (request: Omit<RenderRequest, 'id'>): Promise<RenderOutcome> =>
+      ipcRenderer.invoke(RENDER_IPC.run, request),
+    cancel: (kind: 'preview' | 'export'): Promise<void> => ipcRenderer.invoke(RENDER_IPC.cancel, kind)
+  },
   app: {
+    ready: (): Promise<void> => ipcRenderer.invoke(IPC.appReady),
+    onOpenPaths: (cb: (paths: string[]) => void): Unsubscribe => subscribe(EVENTS.openPaths, cb),
     getInfo: (): Promise<AppInfo> => ipcRenderer.invoke(IPC.appGetInfo),
     getSettings: (): Promise<Settings> => ipcRenderer.invoke(IPC.appGetSettings),
     updateSettings: (patch: DeepPartial<Settings>): Promise<Settings> =>
@@ -66,6 +74,7 @@ const api = {
       subscribe<'light' | 'dark'>(EVENTS.themeChanged, cb)
   },
   doc: {
+    droppedPath: (file: File): string => webUtils.getPathForFile(file),
     create: (options?: { content?: string; format?: DocumentFormat }): Promise<DocumentSnapshot> =>
       ipcRenderer.invoke(IPC.docNew, options ?? {}),
     openDialog: (options?: { multi?: boolean }): Promise<DocumentSnapshot[]> =>
@@ -112,6 +121,21 @@ const api = {
     drop: (docId: string): Promise<void> => ipcRenderer.invoke(IPC.recoveryDrop, { docId })
   },
   export: {
+    clipboard: (
+      image: ExportPngRequest & { format: 'png' | 'svg' }
+    ): Promise<{ ok: boolean; message?: string }> => ipcRenderer.invoke(IPC.exportClipboard, image),
+    batchStart: (options: {
+      name: string
+      format: 'png' | 'svg'
+      overwrite: boolean
+    }): Promise<string | null> => ipcRenderer.invoke(IPC.exportBatchStart, options),
+    batchWrite: (
+      token: string,
+      index: number,
+      image: ExportPngRequest & { format: 'png' | 'svg' }
+    ): Promise<ExportResult> => ipcRenderer.invoke(IPC.exportBatchWrite, { token, index, image }),
+    batchEnd: (token: string): Promise<void> => ipcRenderer.invoke(IPC.exportBatchEnd, token),
+    displayScale: (): Promise<number> => ipcRenderer.invoke(IPC.exportDisplayScale),
     svg: (request: ExportSvgRequest): Promise<ExportResult> => ipcRenderer.invoke(IPC.exportSvg, request),
     png: (request: ExportPngRequest): Promise<ExportResult> => ipcRenderer.invoke(IPC.exportPng, request)
   }

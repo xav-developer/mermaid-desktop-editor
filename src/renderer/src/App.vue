@@ -29,8 +29,13 @@ import ConflictDialog from './components/ConflictDialog.vue'
 import RecoveryDialog from './components/RecoveryDialog.vue'
 import ExportDialog from './components/ExportDialog.vue'
 import ToastHost from './components/ToastHost.vue'
+import SettingsDialog from './components/SettingsDialog.vue'
+import { examples } from './examples'
 import { documentSource } from './editor/documentSource'
 import { t } from './i18n'
+import { language } from './i18n'
+import { mermaidBlocks, blockSource } from '@shared/markdown'
+import { SerialQueue } from '@shared/SerialQueue'
 
 const api = getApi()
 const documents = createDocumentStore(api)
@@ -44,6 +49,112 @@ const errorDismissed = ref(false)
 const workspace = ref<HTMLElement | null>(null)
 const editorRef = ref<InstanceType<typeof EditorPane> | null>(null)
 const previewRef = ref<InstanceType<typeof PreviewPane> | null>(null)
+const batch = ref<{
+  sources: Array<{ index: number; source: string; selected: boolean }>
+  name: string
+  theme: ResolvedTheme
+  format: 'png' | 'svg'
+  overwrite: boolean
+  running: boolean
+  canceled: boolean
+  token: string | null
+  results: string[]
+} | null>(null)
+
+async function copyDiagram(format: 'png' | 'svg'): Promise<void> {
+  const tab = activeTab.value
+  if (!tab?.render.svg || tab.render.kind !== 'ok') return
+  const prepared = prepareSvgForExport(tab.render.svg, tab.render.width, tab.render.height, null)
+  if (!prepared.ok) {
+    ui.toast(prepared.reason, 'error')
+    return
+  }
+  const result = await api.export.clipboard({
+    ...prepared.value,
+    suggestedName: tab.displayName,
+    format,
+    scale: settings.state.settings.export.pngScale,
+    background: backgroundFor(settings.state.settings.export.pngBackground, theme.value)
+  })
+  ui.toast(
+    result.ok ? t('copiedDiagram') : (result.message ?? t('clipboardFailed')),
+    result.ok ? 'success' : 'error'
+  )
+}
+function openBatch(): void {
+  const tab = activeTab.value
+  if (!tab || tab.format !== 'markdown') return
+  batch.value = {
+    sources: mermaidBlocks(tab.content).map((block, index) => ({
+      index: index + 1,
+      source: blockSource(tab.content, block),
+      selected: true
+    })),
+    name: tab.displayName,
+    theme: theme.value,
+    format: 'svg',
+    overwrite: false,
+    running: false,
+    canceled: false,
+    token: null,
+    results: []
+  }
+}
+async function cancelBatch(): Promise<void> {
+  const job = batch.value
+  if (!job) return
+  job.canceled = true
+  await api.render.cancel('export')
+  if (job.token) await api.export.batchEnd(job.token)
+  if (!job.running) batch.value = null
+}
+async function runBatch(): Promise<void> {
+  const job = batch.value
+  if (!job || job.running) return
+  job.running = true
+  const scale = settings.state.settings.export.pngScale
+  const background = backgroundFor(settings.state.settings.export.pngBackground, job.theme)
+  const renderLanguage = language.value
+  try {
+    job.token = await api.export.batchStart({ name: job.name, format: job.format, overwrite: job.overwrite })
+    if (!job.token) return
+    for (const item of job.sources.filter((item) => item.selected)) {
+      if (job.canceled) break
+      const rendered = await api.render.run({
+        code: item.source,
+        theme: job.theme,
+        language: renderLanguage,
+        kind: 'export'
+      })
+      if (job.canceled) break
+      if (rendered.kind !== 'ok') {
+        job.results.push(`${item.index}: ${rendered.kind === 'error' ? rendered.message : rendered.kind}`)
+        continue
+      }
+      const prepared = prepareSvgForExport(rendered.svg, rendered.width, rendered.height, null)
+      if (!prepared.ok) {
+        job.results.push(`${item.index}: ${prepared.reason}`)
+        continue
+      }
+      const result = await api.export.batchWrite(job.token, item.index, {
+        ...prepared.value,
+        suggestedName: job.name,
+        format: job.format,
+        scale,
+        background
+      })
+      job.results.push(
+        `${item.index}: ${result.ok ? `${t(result.skipped ? 'batchSkipped' : 'batchWritten')} ${result.path}` : result.canceled ? t('cancel') : result.message}`
+      )
+      if (!result.ok && result.canceled) break
+    }
+  } catch {
+    job.results.push(t('EXPORT_WRITE_FAILED'))
+  } finally {
+    if (job.token) await api.export.batchEnd(job.token)
+    job.running = false
+  }
+}
 
 const activeTab = documents.active
 const theme = computed<ResolvedTheme>(() => settings.state.resolvedTheme)
@@ -103,6 +214,8 @@ let sessionTimer: ReturnType<typeof setTimeout> | null = null
 const renderKeys = new Map<string, { key: string; outcome: RenderOutcome }>()
 let renderGeneration = 0
 let sessionPaused = true
+let sessionGeneration = 0
+const sessionWrites = new SerialQueue()
 
 function applyOutcome(docId: string, outcome: RenderOutcome): void {
   switch (outcome.kind) {
@@ -184,7 +297,9 @@ watch(
 
 watch(
   () => ui.state.dialog,
-  () => undefined
+  () => {
+    if (!sessionPaused && ui.state.dialog !== 'recovery') void api.app.ready()
+  }
 )
 
 watch(
@@ -227,17 +342,35 @@ watch(
 )
 
 function persistSession(): void {
+  const generation = ++sessionGeneration
   if (sessionPaused) return
   if (sessionTimer) clearTimeout(sessionTimer)
   sessionTimer = setTimeout(() => {
     sessionTimer = null
-    void api.app.setSession(documents.sessionPaths()).catch(() => undefined)
+    void documents
+      .sessionPaths()
+      .then((snapshot) => {
+        if (generation !== sessionGeneration || sessionPaused) return
+        return sessionWrites.run('session', () => api.app.setSession(snapshot))
+      })
+      .catch(() => undefined)
   }, SESSION_DEBOUNCE_MS)
 }
 
 watch(
-  () => JSON.stringify(documents.sessionPaths()),
-  () => persistSession()
+  () => [
+    documents.state.activeId,
+    documents.state.tabs.map((tab) => [
+      tab.path,
+      tab.content,
+      tab.view,
+      tab.blockViews,
+      tab.blockIds,
+      tab.selectedBlock
+    ])
+  ],
+  () => persistSession(),
+  { deep: true }
 )
 
 watch(
@@ -283,6 +416,19 @@ async function handleMenuCommand(command: MenuCommand): Promise<void> {
     case 'file.save':
       await saveActiveDoc(false)
       break
+    case 'file.saveAll':
+    case 'file.closeOthers':
+    case 'file.closeSaved': {
+      const result = await documents.bulk(command.command)
+      ui.setStatus(
+        t('bulkResult', {
+          done: result.done,
+          total: result.total,
+          reason: result.reason ? t(result.reason) : t('ok')
+        })
+      )
+      break
+    }
     case 'file.saveAs':
       await saveActiveDoc(true)
       break
@@ -331,10 +477,10 @@ async function handleMenuCommand(command: MenuCommand): Promise<void> {
         settings.update({ ui: { language: command.payload } })
       break
     case 'view.toggleEditor':
-      settings.update({ ui: { showEditor: !showEditor.value } })
+      if (showPreview.value) settings.update({ ui: { showEditor: !showEditor.value } })
       break
     case 'view.togglePreview':
-      settings.update({ ui: { showPreview: !showPreview.value } })
+      if (showEditor.value) settings.update({ ui: { showPreview: !showPreview.value } })
       break
     case 'help.shortcuts':
       ui.openDialog('shortcuts')
@@ -410,7 +556,13 @@ async function runExport(options: {
   })
   if (result.ok) {
     settings.update({ export: { pngScale: options.scale, pngBackground: options.background } })
-    ui.toast(t('exported', { format: 'PNG', path: result.path }), 'success')
+    ui.toast(
+      t('exported', {
+        format: `PNG ${result.width} × ${result.height} px${result.limited ? ' ↓' : ''}`,
+        path: result.path
+      }),
+      'success'
+    )
   } else if (!('canceled' in result) || !result.canceled) {
     ui.toast(result.message, 'error')
   }
@@ -422,7 +574,13 @@ async function restoreRecovery(entry: RecoveryEntryMeta): Promise<void> {
     ui.toast(t('recoveryCorrupt'), 'error')
     return
   }
-  const restored = await documents.restoreRecovery(full)
+  let restored: DocumentTab
+  try {
+    restored = await documents.restoreRecovery(full)
+  } catch {
+    ui.toast(t('recoveryWriteFailed'), 'error')
+    return
+  }
   if (restored.recoveryError) {
     ui.toast(t(restored.recoveryError), 'error')
     // При отказе drop вкладка и новая копия уже созданы: не предлагаем повторный restore.
@@ -477,13 +635,19 @@ onMounted(async () => {
 
   unsubscribers.push(api.app.onMenuCommand((command) => void handleMenuCommand(command)))
   unsubscribers.push(
+    api.app.onOpenPaths(async (paths) => {
+      for (const path of paths) await documents.openPath(path)
+    })
+  )
+  unsubscribers.push(
     api.app.onCloseRequest(async () => {
       sessionPaused = true
+      sessionGeneration++
       if (sessionTimer) clearTimeout(sessionTimer)
       editorRef.value?.capture()
       try {
         const canClose = await documents.closeAll(async () => {
-          await api.app.setSession(documents.sessionPaths())
+          await sessionWrites.run('session', async () => api.app.setSession(await documents.sessionPaths()))
           await settings.flush()
         })
         if (!canClose) {
@@ -525,6 +689,7 @@ onMounted(async () => {
   recoveryEntries.value = await api.recovery.list().catch(() => [])
   sessionPaused = false
   if (recoveryEntries.value.length > 0) ui.openDialog('recovery')
+  else await api.app.ready()
 
   if (activeTab.value) scheduleRender(activeTab.value)
   else {
@@ -597,6 +762,15 @@ function installTestHooks(): void {
   }
 }
 
+async function onDrop(event: DragEvent): Promise<void> {
+  if (!event.dataTransfer?.files.length) return
+  event.preventDefault()
+  for (const file of event.dataTransfer.files) {
+    const path = api.doc.droppedPath(file)
+    if (path) await documents.openPath(path)
+  }
+}
+
 onBeforeUnmount(() => {
   for (const unsubscribe of unsubscribers) unsubscribe()
   mermaidRenderer.cancel()
@@ -604,15 +778,67 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" @dragover.prevent @drop="onDrop">
     <TabBar
       :tabs="documents.state.tabs"
       :active-id="documents.state.activeId"
       @select="documents.activate"
+      @move="
+        (docId, index) => {
+          const from = documents.state.tabs.findIndex((tab) => tab.docId === docId)
+          if (from >= 0) {
+            const [tab] = documents.state.tabs.splice(from, 1)
+            if (tab) documents.state.tabs.splice(index, 0, tab)
+          }
+        }
+      "
       @close="(docId) => void documents.close(docId)"
       @create="() => void documents.createNew('')"
     />
 
+    <div class="workspace-toolbar" role="group" :aria-label="t('paneControls')">
+      <button
+        class="tool-btn"
+        type="button"
+        :disabled="activeTab?.render.kind !== 'ok'"
+        @click="copyDiagram('svg')"
+      >
+        {{ t('copySvg') }}
+      </button>
+      <button
+        class="tool-btn"
+        type="button"
+        :disabled="activeTab?.render.kind !== 'ok'"
+        @click="copyDiagram('png')"
+      >
+        {{ t('copyPng') }}
+      </button>
+      <button v-if="activeTab?.format === 'markdown'" class="tool-btn" type="button" @click="openBatch">
+        {{ t('batchExport') }}
+      </button>
+      <button class="tool-btn" type="button" @click="ui.openDialog('settings')">{{ t('settings') }}</button>
+      <button class="tool-btn" type="button" @click="ui.openDialog('gallery')">{{ t('gallery') }}</button>
+      <button
+        class="tool-btn"
+        type="button"
+        :aria-pressed="showEditor"
+        :disabled="!showPreview"
+        :title="t('showEditor')"
+        @click="handleMenuCommand({ command: 'view.toggleEditor' })"
+      >
+        {{ t('codePane') }}
+      </button>
+      <button
+        class="tool-btn"
+        type="button"
+        :aria-pressed="showPreview"
+        :disabled="!showEditor"
+        :title="t('showPreview')"
+        @click="handleMenuCommand({ command: 'view.togglePreview' })"
+      >
+        {{ t('diagram') }}
+      </button>
+    </div>
     <div ref="workspace" class="workspace" :class="{ 'is-dragging': splitDragging }">
       <div v-show="showEditor" class="pane-wrap" :style="editorStyle">
         <EditorPane
@@ -621,14 +847,15 @@ onBeforeUnmount(() => {
           :tabs="documents.state.tabs"
           :theme="theme"
           :visible="showEditor"
+          :preferences="settings.state.settings.editor"
           @change="(docId, content) => documents.setSource(docId, content)"
+          @raw="documents.setContent"
           @cursor="(docId, line, column) => documents.setCursor(docId, { line, column })"
           @block="
             (docId, index) => {
               const tab = documents.findTab(docId)
               if (tab) {
-                tab.selectedBlock = index
-                tab.view.blockIndex = index
+                documents.selectBlock(docId, index)
               }
             }
           "
@@ -678,6 +905,53 @@ onBeforeUnmount(() => {
     <div v-if="activeTab?.recoveryError" role="alert">{{ t(activeTab.recoveryError) }}</div>
 
     <AboutDialog v-if="ui.state.dialog === 'about'" :info="appInfo" @close="ui.closeDialog()" />
+    <BaseDialog v-if="batch" :title="t('batchExport')" @close="cancelBatch">
+      <select v-model="batch.format" :disabled="batch.running" :aria-label="t('format')">
+        <option value="svg">SVG</option>
+        <option value="png">PNG</option>
+      </select>
+      <label
+        ><input v-model="batch.overwrite" type="checkbox" :disabled="batch.running" />{{
+          t('batchOverwrite')
+        }}</label
+      >
+      <p v-if="!batch.overwrite">{{ t('skipExisting') }}</p>
+      <label v-for="item in batch.sources" :key="item.index" style="display: block"
+        ><input v-model="item.selected" type="checkbox" :disabled="batch.running" />{{ t('block') }}
+        {{ item.index }}</label
+      >
+      <button
+        type="button"
+        :disabled="batch.running || batch.canceled || !batch.sources.some((item) => item.selected)"
+        @click="runBatch"
+      >
+        {{ t('exportAction') }}
+      </button>
+      <button type="button" @click="cancelBatch">{{ t('cancel') }}</button>
+      <p v-for="(result, index) in batch.results" :key="index">{{ result }}</p>
+    </BaseDialog>
+    <SettingsDialog
+      v-if="ui.state.dialog === 'settings'"
+      :settings="settings.state.settings"
+      @update="settings.update"
+      @close="ui.closeDialog()"
+    />
+    <BaseDialog v-if="ui.state.dialog === 'gallery'" :title="t('gallery')" @close="ui.closeDialog()">
+      <button
+        v-for="example in examples"
+        :key="example.name"
+        class="btn"
+        type="button"
+        @click="
+          () => {
+            documents.insertExternalContent(example.source, `${example.name}.mmd`)
+            ui.closeDialog()
+          }
+        "
+      >
+        {{ example.name }}
+      </button>
+    </BaseDialog>
     <ShortcutsDialog v-if="ui.state.dialog === 'shortcuts'" :is-mac="isMac" @close="ui.closeDialog()" />
     <RecoveryDialog
       v-if="ui.state.dialog === 'recovery'"

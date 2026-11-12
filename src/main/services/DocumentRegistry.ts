@@ -25,20 +25,30 @@ export interface DocRecord {
 export class DocumentRegistry {
   readonly operations = new SerialQueue()
   private readonly targets = new Map<string, string>()
+  private readonly targetIdentities = new Map<string, string>()
+
+  isReservedIdentity(identity: { dev: number; ino: number }): boolean {
+    return this.targetIdentities.has(`${identity.dev}:${identity.ino}`)
+  }
 
   isReserved(target: string): boolean {
     const key = process.platform === 'win32' || process.platform === 'darwin' ? target.toLowerCase() : target
     return this.targets.has(key)
   }
 
-  reserve(target: string, docId: string): (() => void) | null {
+  reserve(target: string, docId: string, identity?: { dev: number; ino: number }): (() => void) | null {
     // Консервативная резервация также защищает ещё не созданные цели на case-insensitive APFS.
     const key = process.platform === 'win32' || process.platform === 'darwin' ? target.toLowerCase() : target
     const owner = this.findByPath(target)?.docId ?? this.targets.get(key)
     if (owner && owner !== docId) return null
+    const identityKey = identity ? `${identity.dev}:${identity.ino}` : null
+    if (identityKey && this.targetIdentities.has(identityKey)) return null
     this.targets.set(key, docId)
+    if (identityKey) this.targetIdentities.set(identityKey, docId)
     return () => {
       if (this.targets.get(key) === docId) this.targets.delete(key)
+      if (identityKey && this.targetIdentities.get(identityKey) === docId)
+        this.targetIdentities.delete(identityKey)
     }
   }
   private readonly records = new Map<string, DocRecord>()

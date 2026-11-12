@@ -10,6 +10,7 @@ import { validateSessionState } from './validators'
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
+  editor: { fontSize: 14, wrap: true, indent: 2 },
   ui: {
     language: 'ru',
     theme: 'system',
@@ -47,6 +48,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const input = raw as Partial<Settings>
 
   const ui = (input.ui ?? {}) as Partial<Settings['ui']>
+  const editor = input.editor ?? defaults.editor
   const exp = (input.export ?? {}) as Partial<Settings['export']>
   const win = (input.window ?? {}) as Partial<Settings['window']>
   const session = (input.session ?? {}) as Partial<Settings['session']>
@@ -61,6 +63,11 @@ export function normalizeSettings(raw: unknown): Settings {
 
   return {
     version: typeof input.version === 'number' ? input.version : defaults.version,
+    editor: {
+      fontSize: typeof editor.fontSize === 'number' ? Math.round(clamp(editor.fontSize, 10, 32)) : 14,
+      wrap: typeof editor.wrap === 'boolean' ? editor.wrap : true,
+      indent: typeof editor.indent === 'number' ? Math.round(clamp(editor.indent, 1, 8)) : 2
+    },
     ui: {
       language: ui.language === 'en' ? 'en' : 'ru',
       theme,
@@ -74,7 +81,7 @@ export function normalizeSettings(raw: unknown): Settings {
         MIN_PREVIEW_ZOOM,
         MAX_PREVIEW_ZOOM
       ),
-      showEditor: typeof ui.showEditor === 'boolean' ? ui.showEditor : true,
+      showEditor: ui.showEditor === false && ui.showPreview !== false ? false : true,
       showPreview: typeof ui.showPreview === 'boolean' ? ui.showPreview : true
     },
     export: { pngScale, pngBackground },
@@ -109,6 +116,7 @@ export function normalizeSettings(raw: unknown): Settings {
 export function mergeSettings(current: Settings, patch: DeepPartial<Settings>): Settings {
   const merged: Settings = {
     ...current,
+    editor: { ...current.editor, ...(patch.editor ?? {}) },
     ui: { ...current.ui, ...(patch.ui ?? {}) },
     export: { ...current.export, ...(patch.export ?? {}) },
     window: { ...current.window, ...(patch.window ?? {}) },

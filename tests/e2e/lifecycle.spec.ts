@@ -19,12 +19,16 @@ test('меню: новая вкладка и переключение темы',
   const { page } = launched
   try {
     await launched.app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.webContents.send('menu:command', { command: 'file.new' })
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))
+        ?.webContents.send('menu:command', { command: 'file.new' })
     })
     await expect(page.locator('.tab')).toHaveCount(2)
 
     await launched.app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.webContents.send('menu:command', { command: 'view.toggleTheme' })
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))
+        ?.webContents.send('menu:command', { command: 'view.toggleTheme' })
     })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark')
   } finally {
@@ -41,7 +45,9 @@ test('закрытие с несохранёнными изменениями с
     await waitForRender(page)
 
     await launched.app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.close()
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))
+        ?.close()
     })
     const filePath = await waitForFile(workDir, '.mmd')
     expect(await fs.readFile(filePath, 'utf8')).toBe(sample)
@@ -58,7 +64,9 @@ test('отмена закрытия оставляет окно и докуме�
     await waitForRender(page)
 
     await launched.app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.close()
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))
+        ?.close()
     })
     await page.waitForTimeout(1000)
     const current = await state(page)

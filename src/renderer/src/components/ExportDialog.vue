@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { t } from '../i18n'
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import BaseDialog from './BaseDialog.vue'
 import type { PngBackground, PngScale } from '@shared/ipc'
 import { MAX_PNG_SIDE } from '@shared/constants'
-import { effectiveScale } from '../export/ExportService'
+import { pngPlan } from '@shared/export'
+import { getApi } from '../api'
 
 const props = defineProps<{
   documentName: string
@@ -22,14 +23,13 @@ const emit = defineEmits<{
 const format = ref<'svg' | 'png'>('svg')
 const scale = ref<PngScale>(props.defaultScale)
 const background = ref<PngBackground>(props.defaultBackground)
+const displayScale = ref(1)
+onMounted(async () => {
+  displayScale.value = await getApi().export.displayScale()
+})
 
 const estimate = computed(() => {
-  const effective = effectiveScale(props.width, props.height, scale.value)
-  return {
-    width: Math.round(props.width * effective.scale),
-    height: Math.round(props.height * effective.scale),
-    limited: effective.limited
-  }
+  return pngPlan(props.width, props.height, scale.value, displayScale.value)
 })
 
 function submit(): void {

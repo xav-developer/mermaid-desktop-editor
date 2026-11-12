@@ -76,6 +76,14 @@ export function createMainWindow(deps: WindowDeps): MainWindowHandle {
   if (saved.maximized) win.maximize()
   win.setTitle(APP_NAME)
 
+  if (process.platform === 'linux') {
+    win.webContents.on('before-input-event', (event, input) => {
+      // Bare Alt активирует меню Electron после отпускания и перехватывает ввод.
+      // XKB меняет раскладку раньше; остальные клавиши Alt-команд не подавляются.
+      if (input.key === 'Alt') event.preventDefault()
+    })
+  }
+
   let allowClose = false
   let closePending = false
   let closeTimer: NodeJS.Timeout | null = null

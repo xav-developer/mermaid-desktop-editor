@@ -25,6 +25,15 @@ compression: normal
 artifactName: Mermaid-Desktop-Editor-${version}-${os}-${arch}.${ext}
 
 mac:
+  fileAssociations:
+    - ext: [mmd, mermaid]
+      name: Mermaid
+      role: Editor
+      rank: Alternate
+    - ext: md
+      name: Markdown
+      role: Editor
+      rank: Alternate
   target:
     - target: dmg
       arch:
@@ -41,6 +50,13 @@ dmg:
   artifactName: Mermaid-Desktop-Editor-${version}-mac-${arch}.${ext}
 
 linux:
+  fileAssociations:
+    - ext: [mmd, mermaid]
+      name: Mermaid
+      mimeType: text/x-mermaid
+    - ext: md
+      name: Markdown
+      mimeType: text/markdown
   target:
     - target: AppImage
       arch:

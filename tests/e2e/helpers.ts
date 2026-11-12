@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 export interface LaunchOptions {
+  args?: string[]
   env?: Record<string, string>
   userData?: string
 }
@@ -36,7 +37,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   })
 
   const app = await electron.launch({
-    args: [path.resolve(process.cwd(), 'out/main/index.js')],
+    args: [path.resolve(process.cwd(), 'out/main/index.js'), ...(options.args ?? [])],
     env
   })
   const page = await app.firstWindow()

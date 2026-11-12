@@ -9,6 +9,14 @@
 
 ### Added
 
+- Текущие исходники, не опубликованный v0.1.0: lossless Markdown fences, выбор версии
+  через diff, восстановление cursor/scroll, UI ru/en, безопасный rename/rebind.
+- docs09: настройки редактора, галерея, массовые Save/Close, список/порядок вкладок,
+  структурные Markdown-операции и ограниченная межблочная история, per-block workspace,
+  identifiers/snippets flowchart/graph/sequenceDiagram/classDiagram, несколько diff hunks,
+  clipboard и пакетный экспорт. Границы и фактическая проверка — docs/10.
+- Приём файлов через argv/open-file/повторный запуск/drop; association metadata macOS/Linux.
+- Видимые переключатели областей «Код» и «Диаграмма».
 - Файл `LICENSE` (MIT) в корне репозитория: GitHub определяет лицензию автоматически, а условия
   использования больше не зависят от формулировок в `README.md` и `LICENSES.md`.
 - `SECURITY.md` — политика сообщения об уязвимостях и область ответственности.
@@ -20,8 +28,42 @@
 - `README.md`: убрано упоминание закрытого репозитория; предупреждение о неподписанных сборках
   вынесено перед таблицей платформ.
 - `docs/`: процессные шаги, статусы документов и контрольные точки переформулированы нейтрально.
-- Входное ТЗ перенесено из корня в `docs/00-business.md`; ссылки в спецификации, анализе,
-  трассируемости и плане обновлены.
+
+### Fixed
+
+- Экспорт имеет отдельную нормализацию расширения и подтверждение окончательного пути,
+  защиту открытых source aliases, резервацию цели и повторную проверку binary version.
+- Общий расчёт PNG учитывает physical px/DIP; устранено обрезание SVG на HiDPI.
+- REPAIR1 docs09: plaintext Markdown в session заменён SHA-256 и sparse views с migration
+  legacy settings/recovery; сохранён domain файлов до 10 MiB без per-block cutoffs.
+- Structural Undo согласован с native CodeMirror history; restored states применяют текущие
+  настройки и сохраняют source block view. Отменённые edits не возвращаются через старый Redo.
+- Wide SVG не ограничивается raster dimensions; wide PNG допускает downscale. Identifiers
+  внутри quoted labels не предлагаются как объявления.
+- REPAIR2 docs09: canceled native Redo блокируется до применения transaction; concurrent open
+  разделяет admission, recovery получает dirty/view до публикации вкладки. Исключены identifiers
+  из unquoted shape labels. Batch поддерживает длинные basename с ограниченным UTF-8 stem;
+  ошибка запуска отличается от отмены выбора папки. Linux clipboard tests учитывают пустой clipboard.
+- REPAIR3 docs09: watcher updates применяются к pending admission во время hash; до structure
+  Redo остаётся per-block. Ctrl+Y выполняет только app Redo, без native macOS yank. Multiline
+  labels не дают ложных identifiers; native clipboard restore явно очищает созданные тестом formats.
+- REPAIR4 docs09: OpenDialog регистрирует watcher ownership всех snapshots до ожидания
+  первого admission, сохраняя порядок публикации. Apostrophe в Mermaid label/alias больше
+  не блокирует completion после закрытия label или перехода на следующую строку.
+- Mermaid выполняется в отдельном sandbox DOM host; отмена/deadline контролируются Main,
+  обычный privileged IPC отклоняет host и subframes.
+- Tabs больше не используют отрицательный нижний margin; активная вкладка прокручивается
+  только горизонтально. Pan предотвращает выделение и native drag в preview.
+- Linux-only подавление активации меню через bare Alt; native X11/Openbox проверка
+  сохраняет Alt+Shift и Ctrl+Alt-команды. WM bindings и неизвестная пользовательская
+  DE/Wayland-среда не объявляются исправленными.
+
+### Verification
+
+- Исторический этап docs07 после repair4: independent reviewer PASS, tester PASS
+  (93 unit / 60 E2E), goal BLOCKED по ручному smoke трёх ОС и реальным подписям.
+- Новый этап docs09: результаты отдельно в docs/10; исторические числа не являются
+  подтверждением новой реализации. Публикация и изменение зависимостей не выполнялись.
 
 ## [0.1.0] — 2026-11-01
 
