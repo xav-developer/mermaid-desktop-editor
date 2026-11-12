@@ -208,10 +208,12 @@ export class FileService {
 
     const tmp = path.join(dir, `.${base}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`)
     let handle: FileHandle | undefined
+    let writtenStat: { mtimeMs: number; size: number }
     try {
       handle = await fs.open(tmp, 'w', mode !== undefined ? mode & 0o777 : 0o666)
       await handle.writeFile(buffer)
       await handle.sync()
+      writtenStat = await handle.stat()
       await handle.close()
       handle = undefined
       await fs.rename(tmp, realPath)
@@ -238,11 +240,12 @@ export class FileService {
       }
     }
 
-    const stat = await fs.stat(realPath)
+    // Проверку доступности после rename сохраняем, но metadata принадлежит нашим bytes.
+    await fs.stat(realPath)
     return {
       path: realPath,
-      mtimeMs: stat.mtimeMs,
-      size: stat.size,
+      mtimeMs: writtenStat.mtimeMs,
+      size: writtenStat.size,
       hash: sha256(buffer),
       eol,
       bom

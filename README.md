@@ -10,10 +10,10 @@
 
 ## Возможности
 
-Этот раздел описывает **текущие исходники (Unreleased)**, а не опубликованный
-`v0.1.0` от 2026-11-01. Возможности скачиваемого `v0.1.0` перечислены в соответствующем
-разделе CHANGELOG. Новая реализация docs09 ещё требует независимой приёмки;
-фактические проверки и ограничения — в `docs/10-next-improvements-verification.md`.
+Этот раздел описывает **версию 0.2.0**. Возможности предыдущей версии `v0.1.0`
+перечислены в соответствующем разделе CHANGELOG. История проверок — в
+`docs/10-next-improvements-verification.md`; исключённые из плана проверки и
+нереализованные обязательства — в `docs/09-next-improvements.md`.
 
 - Редактирование `.mmd` / `.mermaid` с подсветкой синтаксиса, номерами строк, поиском/заменой, автоотступами и Undo/Redo.
 - `.md`: выбор, добавление, дублирование и удаление top-level Mermaid fences без изменения окружающего Markdown; структурный Undo внутри запуска.
@@ -21,7 +21,7 @@
 - Все **33 типа диаграмм** `mermaid@12.2.0` + служебный `info` — матрица с проверкой рендера (`docs/mermaid-matrix.md`).
 - Масштабирование, панорамирование, «Вписать в экран», светлая и тёмная темы.
 - Несколько вкладок, `Save` / `Save As`, подтверждение закрытия, восстановление сессии и crash-safe восстановление несохранённых буферов.
-- Save All / Close Others / Close Saved с остановкой и сообщением о частичном результате; список и перестановка вкладок.
+- Save All / Close Others / Close Saved с остановкой и сообщением о частичном результате; перестановка вкладок и навигация с клавиатуры.
 - Настройки font size, wrap, indent, system/light/dark, ru/en; локальная галерея примеров закреплённого Mermaid.
 - Видимые переключатели «Код» / «Диаграмма», отдельный sandbox DOM-процесс Mermaid с отменой и deadline в Main.
 - Clipboard SVG/PNG, последовательный экспорт выбранных Markdown-блоков; существующие файлы по умолчанию пропускаются.
@@ -37,7 +37,7 @@
 
 Репозиторий: **https://github.com/xav-developer/mermaid-desktop-editor**. CI: GitHub Actions (`ci.yml`, `release.yml`).
 
-> **Сборки не подписаны.** MVP не проходит code signing и notarization, поэтому macOS и Windows
+> **Сборки без Developer ID/notarization и Authenticode.** macOS использует ad-hoc подпись, поэтому macOS и Windows
 > покажут предупреждение при первом запуске. Это ожидаемо, а не ошибка; как обойти — в разделе
 > «Неподписанные сборки» ниже. Контрольные суммы — `SHA256SUMS.txt`.
 
@@ -58,7 +58,7 @@ Node.js, npm и Mermaid CLI для запуска **не требуются**.
 
 ### Неподписанные сборки
 
-MVP публикуется неподписанным. Это ожидаемо, а не ошибка:
+Релиз публикуется без Developer ID/notarization и Authenticode. Это ожидаемо, а не ошибка:
 
 **macOS.** Перетащите приложение в «Программы», затем снимите карантин:
 
@@ -73,14 +73,14 @@ xattr -dr com.apple.quarantine "/Applications/Mermaid Desktop Editor.app"
 **Linux.** Сделайте файл исполняемым:
 
 ```bash
-chmod +x "Mermaid-Desktop-Editor-0.1.0-linux-x86_64.AppImage"
-./"Mermaid-Desktop-Editor-0.1.0-linux-x86_64.AppImage"
+chmod +x "Mermaid-Desktop-Editor-0.2.0-linux-x86_64.AppImage"
+./"Mermaid-Desktop-Editor-0.2.0-linux-x86_64.AppImage"
 ```
 
 AppImage требует FUSE. Если FUSE нет:
 
 ```bash
-./"Mermaid-Desktop-Editor-0.1.0-linux-x86_64.AppImage" --appimage-extract-and-run
+./"Mermaid-Desktop-Editor-0.2.0-linux-x86_64.AppImage" --appimage-extract-and-run
 ```
 
 Подпись и notarization описаны как отдельная опция (`.github/workflows/sign.yml`); сертификаты не нужны для локальной сборки.

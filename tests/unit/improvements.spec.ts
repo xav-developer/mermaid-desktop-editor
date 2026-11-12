@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { FileService } from '../../src/main/services/FileService'
+import { FileService, encodeContent, sha256 } from '../../src/main/services/FileService'
 import { RecoveryStore } from '../../src/main/services/RecoveryStore'
 import { Logger } from '../../src/main/services/Logger'
 import { FileWatcher, findRenamedFile } from '../../src/main/services/FileWatcher'
@@ -33,25 +33,39 @@ describe('файловые гарантии', () => {
       emit = vi.fn()
     await fs.writeFile(target, 'flowchart TD\n A-->B')
     const file = await service.readTextFile(target)
-    const watcher = new FileWatcher(service, new Logger(path.join(dir, 'logs')), emit)
+    const watcher = new FileWatcher(service, new Logger(path.join(dir, 'logs')), (docId, event) => {
+      emit(docId, event)
+      watcher.acknowledge(docId, event.observation)
+    })
     watcher.watch('document', target, file)
     try {
       await fs.rm(target)
       await vi.waitFor(() =>
-        expect(emit).toHaveBeenCalledWith('document', { type: 'missing', reason: 'deleted' })
+        expect(emit).toHaveBeenCalledWith(
+          'document',
+          expect.objectContaining({ type: 'missing', reason: 'deleted' })
+        )
       )
       await fs.writeFile(target, file.content)
       await vi.waitFor(() =>
-        expect(emit).toHaveBeenCalledWith('document', {
-          type: 'appeared',
-          file: expect.objectContaining({ hash: file.hash })
-        })
+        expect(emit).toHaveBeenCalledWith(
+          'document',
+          expect.objectContaining({
+            type: 'appeared',
+            file: expect.objectContaining({ hash: file.hash })
+          })
+        )
       )
       emit.mockClear()
-      const written = await service.writeAtomic(target, 'flowchart LR\n A-->C', 'lf', false)
-      watcher.noteFileState('document', written)
-      // Реальные chokidar awaitWriteFinish/atomic timers должны успеть доставить событие.
-      await new Promise((resolve) => setTimeout(resolve, 500))
+      const content = 'flowchart LR\n A-->C'
+      const write = await watcher.beginWrite(
+        'document',
+        target,
+        file,
+        sha256(encodeContent(content, 'lf', false))
+      )
+      await service.writeAtomic(target, content, 'lf', false)
+      expect((await watcher.finishWrite(write, true)).events).toEqual([])
       expect(emit).not.toHaveBeenCalled()
     } finally {
       watcher.dispose()
@@ -121,10 +135,13 @@ describe('файловые гарантии', () => {
       const content = '# Title\r\n\n```mermaid\r\nflowchart TD\r\n```\n'
       await fs.writeFile(target, content)
       await vi.waitFor(() =>
-        expect(emit).toHaveBeenCalledWith('document', {
-          type: 'changed',
-          file: expect.objectContaining({ format: 'markdown', content })
-        })
+        expect(emit).toHaveBeenCalledWith(
+          'document',
+          expect.objectContaining({
+            type: 'changed',
+            file: expect.objectContaining({ format: 'markdown', content })
+          })
+        )
       )
     } finally {
       watcher.dispose()

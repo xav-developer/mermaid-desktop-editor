@@ -1,0 +1,582 @@
+import { test, expect } from '@playwright/test'
+import { promises as fs } from 'node:fs'
+import path from 'node:path'
+import { launchApp, activeTab, type LaunchedApp } from './helpers'
+
+type Hooks = {
+  openPath: (path: string) => Promise<unknown>
+  save: () => Promise<boolean>
+  saveAs: () => Promise<boolean>
+}
+type RendererProbe = {
+  __MDE_TEST__: Hooks
+  saveResult?: boolean
+  reservationResult?: boolean
+  missingReason?: string
+}
+type RenameProbe = { reached: boolean; release: () => void; restore: () => void }
+type WatcherProbe = { watcher?: import('chokidar').FSWatcher; ready?: Promise<void> }
+
+async function installBarrier(
+  run: LaunchedApp,
+  target: string,
+  fail = false,
+  watchError = false
+): Promise<void> {
+  await run.app.evaluate(
+    (_electron, { target, fail, watchError }) => {
+      const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+      const original = fs.promises.rename
+      let release!: () => void
+      const completion = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const probe: RenameProbe = {
+        reached: false,
+        release,
+        restore: () => {
+          fs.promises.rename = original
+        }
+      }
+      ;(globalThis as unknown as { renameProbe: RenameProbe }).renameProbe = probe
+      fs.promises.rename = async (...args) => {
+        if (watchError && String(args[1]) === target) {
+          const watcher = (globalThis as unknown as { watcherProbe: WatcherProbe }).watcherProbe.watcher
+          if (!watcher) throw new Error('Не найден настоящий FSWatcher')
+          watcher.emit('error', Object.assign(new Error('ENOSPC watcher repair1'), { code: 'ENOSPC' }))
+        }
+        await original(...args)
+        if (String(args[1]) !== target) return
+        probe.reached = true
+        await completion
+        if (fail) throw Object.assign(new Error('post-rename fault'), { code: 'EACCES' })
+      }
+      process.env['MDE_E2E_SAVE_PATH'] = target
+    },
+    { target, fail, watchError }
+  )
+}
+
+async function captureWatcher(run: LaunchedApp): Promise<void> {
+  await run.app.evaluate(() => {
+    const { EventEmitter } = process.getBuiltinModule('node:events') as typeof import('node:events')
+    const original = EventEmitter.prototype.on
+    const probe: WatcherProbe = {}
+    ;(globalThis as unknown as { watcherProbe: WatcherProbe }).watcherProbe = probe
+    EventEmitter.prototype.on = function (...args) {
+      const result = original.apply(this, args)
+      if (args[0] === 'error' && 'getWatched' in this && typeof this.getWatched === 'function') {
+        EventEmitter.prototype.on = original
+        probe.watcher = this as import('chokidar').FSWatcher
+        probe.ready = new Promise<void>((resolve) => this.once('ready', resolve))
+      }
+      return result
+    }
+  })
+}
+
+async function releaseBarrier(run: LaunchedApp): Promise<void> {
+  await run.app.evaluate(() => {
+    const probe = (globalThis as unknown as { renameProbe?: RenameProbe }).renameProbe
+    probe?.release()
+    probe?.restore()
+  })
+}
+
+async function classified(run: LaunchedApp, docId: string, size: number): Promise<void> {
+  // Запись лога выполняется после синхронной классификации уже прочитанного snapshot.
+  await expect
+    .poll(async () => {
+      const text = await fs.readFile(path.join(run.userData, 'logs', 'main.log'), 'utf8').catch(() => '')
+      return text
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as { event: string; data?: { docId: string; size: number } })
+        .some(
+          (entry) =>
+            entry.event === 'watch.changed' &&
+            entry.data?.docId === docId.slice(0, 8) &&
+            entry.data.size === size
+        )
+    })
+    .toBe(true)
+}
+
+for (const external of [false, true]) {
+  test(`repair1: настоящий watcher error перед own observation, external=${external}`, async () => {
+    const run = await launchApp()
+    const { page, app } = run
+    try {
+      const file = path.join(await fs.realpath(run.workDir), 'error.mmd')
+      await fs.writeFile(file, 'flowchart TD\n A-->BASE')
+      await captureWatcher(run)
+      await page.evaluate((file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file), file)
+      await app.evaluate(async () => {
+        const probe = (globalThis as unknown as { watcherProbe: WatcherProbe }).watcherProbe
+        if (!probe.watcher || !probe.ready) throw new Error('Не найден настоящий FSWatcher')
+        await probe.ready
+      })
+      const id = (await activeTab(page)).docId
+      const own = 'flowchart LR\n A-->OWN_SNAPSHOT'
+      await page.locator('.cm-content').fill(own)
+      await installBarrier(run, file, false, true)
+      await page.evaluate(() => {
+        const probe = window as unknown as RendererProbe
+        void probe.__MDE_TEST__.save().then((result) => {
+          probe.saveResult = result
+        })
+      })
+      await expect
+        .poll(() =>
+          app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached)
+        )
+        .toBe(true)
+      await classified(run, id, Buffer.byteLength(own))
+      expect(await fs.readFile(file, 'utf8')).toBe(own)
+      if (external) {
+        await fs.writeFile(file, 'flowchart TD\n A-->EXTERNAL_D2')
+        await classified(run, id, Buffer.byteLength('flowchart TD\n A-->EXTERNAL_D2'))
+      }
+      await releaseBarrier(run)
+      await expect(
+        page.locator('.toast').filter({ hasText: 'Не удалось отслеживать изменения файла' })
+      ).toBeVisible()
+      await expect.poll(() => page.evaluate(() => (window as unknown as RendererProbe).saveResult)).toBe(true)
+      expect(await activeTab(page)).toMatchObject({
+        content: own,
+        saveState: 'clean',
+        diskState: external ? 'external-change' : 'ok'
+      })
+      const conflict = page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })
+      if (external) {
+        await expect(conflict).toContainText('EXTERNAL_D2')
+        await conflict.getByRole('button', { name: /Перезагрузить с диска/ }).click()
+        await expect(page.locator('.cm-content')).toContainText('EXTERNAL_D2')
+      }
+      await expect(conflict).toHaveCount(0)
+      await page.getByRole('button', { name: 'Настройки', exact: true }).click()
+      await expect(page.locator('#font-size')).toBeVisible()
+    } finally {
+      await releaseBarrier(run)
+      await run.close()
+    }
+  })
+}
+
+test('repair1: настоящий missing → rename сохраняет dirty текст, recovery, Undo и наблюдение нового пути', async () => {
+  const run = await launchApp()
+  const { page, app } = run
+  try {
+    const root = await fs.realpath(run.workDir)
+    const watched = path.join(root, 'watched'),
+      outside = path.join(root, 'outside')
+    await fs.mkdir(watched)
+    await fs.mkdir(outside)
+    const source = path.join(watched, 'a.mmd'),
+      intermediate = path.join(outside, 'a.mmd'),
+      target = path.join(watched, 'b.mmd')
+    const base = 'flowchart TD\n A-->BASE',
+      local = 'flowchart LR\n A-->LOCAL'
+    await fs.writeFile(source, base)
+    const identity = await fs.stat(source)
+    await page.evaluate((file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file), source)
+    const id = (await activeTab(page)).docId
+    await page.locator('.cm-content').fill(local)
+    await fs.rename(source, intermediate)
+    await expect.poll(async () => (await activeTab(page)).diskState).toBe('deleted')
+    await expect(page.getByRole('button', { name: 'Указать перемещённый файл…', exact: true })).toBeVisible()
+    await fs.rename(intermediate, target)
+    expect((await fs.stat(target)).ino).toBe(identity.ino)
+    await expect.poll(async () => (await activeTab(page)).path).toBe(target)
+    expect(await activeTab(page)).toMatchObject({ content: local, saveState: 'dirty', diskState: 'ok' })
+    await expect(page.locator('.cm-content')).toContainText('LOCAL')
+    await expect(page.getByRole('button', { name: 'Указать перемещённый файл…', exact: true })).toHaveCount(0)
+    await expect
+      .poll(() => page.evaluate(async (id) => (await window.api.recovery.read(id))?.content, id))
+      .toBe(local)
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((win) => win.isVisible())!
+        .webContents.send('menu:command', { command: 'edit.undo' })
+    )
+    await expect.poll(async () => (await activeTab(page)).content).toBe(base)
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((win) => win.isVisible())!
+        .webContents.send('menu:command', { command: 'edit.redo' })
+    )
+    await expect.poll(async () => (await activeTab(page)).content).toBe(local)
+    await fs.writeFile(target, 'flowchart TD\n A-->AFTER_REBIND_D2')
+    const conflict = page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })
+    await expect(conflict).toContainText('AFTER_REBIND_D2')
+    await conflict.getByRole('button', { name: /Перезагрузить с диска/ }).click()
+    await expect(page.locator('.cm-content')).toContainText('AFTER_REBIND_D2')
+    await expect(conflict).toHaveCount(0)
+  } finally {
+    await run.close()
+  }
+})
+
+test('repair2: rename после временной reservation повторяется; Save пишет новый путь, не воссоздавая старый', async () => {
+  const run = await launchApp()
+  const { page, app } = run
+  const release = () =>
+    app.evaluate(() => {
+      const probe = (globalThis as unknown as { reservationProbe?: RenameProbe }).reservationProbe
+      probe?.release()
+      probe?.restore()
+    })
+  try {
+    const root = await fs.realpath(run.workDir),
+      watched = path.join(root, 'watched')
+    await fs.mkdir(watched)
+    const source = path.join(watched, 'a.mmd'),
+      target = path.join(watched, 'b.mmd'),
+      other = path.join(root, 'other.mmd')
+    const base = 'flowchart TD\n A-->BASE',
+      local = 'flowchart LR\n A-->LOCAL'
+    await fs.writeFile(source, base)
+    await fs.writeFile(other, 'flowchart TD\n A-->OTHER')
+    await page.evaluate((file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file), other)
+    const otherId = (await activeTab(page)).docId
+    await page.evaluate((file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file), source)
+    const id = (await activeTab(page)).docId
+    await page.locator('.cm-content').fill(local)
+    await app.evaluate((_electron, target) => {
+      const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+      const path = process.getBuiltinModule('node:path') as typeof import('node:path')
+      const original = fs.promises.open
+      let release!: () => void
+      const completion = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const probe: RenameProbe = {
+        reached: false,
+        release,
+        restore: () => {
+          fs.promises.open = original
+        }
+      }
+      ;(globalThis as unknown as { reservationProbe: RenameProbe }).reservationProbe = probe
+      // Настоящий Save As уже владеет reservation, но ещё не создал temp и не изменил target.
+      fs.promises.open = async (...args) => {
+        if (
+          String(args[0]).startsWith(path.join(path.dirname(target), `.${path.basename(target)}.`)) &&
+          String(args[0]).endsWith('.tmp')
+        ) {
+          probe.reached = true
+          await completion
+          throw Object.assign(new Error('repair2 release reservation'), { code: 'EACCES' })
+        }
+        return original(...args)
+      }
+      process.env['MDE_E2E_SAVE_PATH'] = target
+    }, target)
+    await page.evaluate(
+      ({ id, otherId }) => {
+        const probe = window as unknown as RendererProbe
+        window.api.doc.onMissing((event) => {
+          if (event.docId === id) probe.missingReason = event.reason
+        })
+        void window.api.doc
+          .saveAs({
+            docId: otherId,
+            content: 'flowchart TD\n A-->OTHER',
+            eol: 'lf',
+            bom: false,
+            format: 'mermaid'
+          })
+          .then((result) => {
+            probe.reservationResult = result.ok
+          })
+      },
+      { id, otherId }
+    )
+    await expect
+      .poll(() =>
+        app.evaluate(
+          () => (globalThis as unknown as { reservationProbe: RenameProbe }).reservationProbe.reached
+        )
+      )
+      .toBe(true)
+    await fs.rename(source, target)
+    const before = await fs.stat(target)
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as RendererProbe).missingReason))
+      .toBe('renamed')
+    await expect(page.getByRole('button', { name: 'Указать перемещённый файл…', exact: true })).toBeVisible()
+    expect(await activeTab(page)).toMatchObject({
+      path: source,
+      content: local,
+      saveState: 'dirty',
+      diskState: 'deleted'
+    })
+    await release()
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as RendererProbe).reservationResult))
+      .toBe(false)
+    // Новое native событие, а не изменение candidate или искусственная публикация rebound.
+    await fs.writeFile(path.join(watched, 'noise.mmd'), 'noise')
+    await expect.poll(async () => (await activeTab(page)).path).toBe(target)
+    expect(await activeTab(page)).toMatchObject({ content: local, saveState: 'dirty', diskState: 'ok' })
+    expect(await fs.readFile(target, 'utf8')).toBe(base)
+    const after = await fs.stat(target)
+    expect({ ino: after.ino, mtimeMs: after.mtimeMs }).toEqual({ ino: before.ino, mtimeMs: before.mtimeMs })
+    await expect(page.locator('.cm-content')).toContainText('LOCAL')
+    await expect(page.getByRole('button', { name: 'Указать перемещённый файл…', exact: true })).toHaveCount(0)
+    await expect
+      .poll(() => page.evaluate(async (id) => (await window.api.recovery.read(id))?.content, id))
+      .toBe(local)
+    expect(await page.evaluate(() => (window as unknown as RendererProbe).__MDE_TEST__.save())).toBe(true)
+    expect(await fs.readFile(target, 'utf8')).toBe(local)
+    await expect(fs.stat(source)).rejects.toMatchObject({ code: 'ENOENT' })
+    await page.locator('.cm-content').fill('flowchart LR\n A-->LOCAL_AFTER_SAVE')
+    await fs.writeFile(target, 'flowchart TD\n A-->EXTERNAL_AFTER_RETRY')
+    const conflict = page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })
+    await expect(conflict).toContainText('EXTERNAL_AFTER_RETRY')
+    await conflict.getByRole('button', { name: /Перезагрузить с диска/ }).click()
+    await expect(page.locator('.cm-content')).toContainText('EXTERNAL_AFTER_RETRY')
+    await expect(conflict).toHaveCount(0)
+  } finally {
+    await release()
+    await run.close()
+  }
+})
+
+for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
+  for (const scenario of ['own', 'external', 'newer', 'failure'] as const) {
+    test(`${mode}: post-rename barrier, ${scenario}, конфликт и доступность UI`, async () => {
+      const run = await launchApp()
+      const { page, app } = run
+      try {
+        const source = path.join(await fs.realpath(run.workDir), 'source.mmd')
+        const target = mode === 'saveAsNew' ? path.join(path.dirname(source), 'target.mmd') : source
+        await fs.writeFile(source, 'flowchart TD\n A-->BASE')
+        await page.evaluate(
+          (file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file),
+          source
+        )
+        const id = (await activeTab(page)).docId
+        const sent = 'flowchart LR\n A-->OWN_SNAPSHOT'
+        const newer = 'flowchart LR\n A-->NEWER_EDITOR'
+        await page.locator('.cm-content').fill(sent)
+        await installBarrier(run, target, scenario === 'failure')
+        if (mode === 'saveAll') {
+          await app.evaluate(({ Menu, BrowserWindow }) => {
+            const item = Menu.getApplicationMenu()!
+              .items.flatMap((item) => item.submenu?.items ?? [])
+              .find((item) => item.accelerator === 'CmdOrCtrl+Alt+S')!
+            item.click(
+              item,
+              BrowserWindow.getAllWindows().find((win) => win.isVisible())!,
+              { triggeredByAccelerator: true }
+            )
+          })
+        } else {
+          await page.evaluate((as) => {
+            const probe = window as unknown as RendererProbe
+            void probe.__MDE_TEST__[as ? 'saveAs' : 'save']().then((result) => {
+              probe.saveResult = result
+            })
+          }, mode.startsWith('saveAs'))
+        }
+        await expect
+          .poll(() =>
+            app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached)
+          )
+          .toBe(true)
+        await classified(run, id, Buffer.byteLength(sent))
+        expect(await fs.readFile(target, 'utf8')).toBe(sent)
+        const conflict = page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })
+        await expect(conflict).toHaveCount(0)
+        if (scenario === 'external') {
+          await fs.writeFile(target, 'flowchart TD\n A-->D1')
+          await classified(run, id, Buffer.byteLength('flowchart TD\n A-->D1'))
+          await fs.writeFile(target, 'flowchart TD\n A-->EXTERNAL_D2')
+          await classified(run, id, Buffer.byteLength('flowchart TD\n A-->EXTERNAL_D2'))
+        }
+        if (scenario === 'newer') await page.locator('.cm-content').fill(newer)
+        await releaseBarrier(run)
+        if (mode === 'saveAll') {
+          const status = page.getByRole('dialog', { name: 'Статус', exact: true })
+          await expect(status).toBeVisible()
+          await status.getByRole('button', { name: 'Закрыть', exact: true }).click()
+        } else {
+          await expect
+            .poll(() => page.evaluate(() => (window as unknown as RendererProbe).saveResult))
+            .toBe(scenario !== 'failure')
+        }
+        expect((await activeTab(page)).content).toBe(scenario === 'newer' ? newer : sent)
+        expect((await activeTab(page)).saveState).toBe(
+          scenario === 'failure' ? 'error' : scenario === 'newer' ? 'dirty' : 'clean'
+        )
+        if (scenario === 'external' || (scenario === 'failure' && mode !== 'saveAsNew')) {
+          await expect(conflict).toBeVisible()
+          if (scenario === 'external') {
+            await expect(conflict).toContainText('EXTERNAL_D2')
+            await fs.writeFile(target, 'flowchart TD\n A-->LATER_EXTERNAL_D3')
+            await expect(conflict).toContainText('LATER_EXTERNAL_D3')
+            await expect(conflict.getByRole('button', { name: /Оставить мою версию/ })).toBeEnabled()
+            expect((await activeTab(page)).content).toBe(sent)
+            expect(await fs.readFile(target, 'utf8')).toBe('flowchart TD\n A-->LATER_EXTERNAL_D3')
+          }
+          await conflict.getByRole('button', { name: /Оставить мою версию/ }).click()
+        } else {
+          await expect(conflict).toHaveCount(0)
+          expect((await activeTab(page)).diskState).toBe('ok')
+          expect(await fs.readFile(target, 'utf8')).toBe(sent)
+        }
+        if (scenario === 'newer') {
+          await expect
+            .poll(async () => page.evaluate(async (id) => (await window.api.recovery.read(id))?.content, id))
+            .toBe(newer)
+        }
+        await expect(conflict).toHaveCount(0)
+        // Без Escape: stale overlay не должен перехватывать обычные действия.
+        await page.getByRole('button', { name: 'Настройки', exact: true }).click()
+        await expect(page.locator('#font-size')).toBeVisible()
+      } finally {
+        await releaseBarrier(run)
+        await run.close()
+      }
+    })
+  }
+}
+
+test('D1 → D2 заменяет dialog; Dismiss одной вкладки не блокирует другую', async () => {
+  const run = await launchApp()
+  try {
+    const files = ['first.mmd', 'second.mmd'].map((name) => path.join(run.workDir, name))
+    for (const file of files) {
+      await fs.writeFile(file, 'flowchart TD\n A-->BASE')
+      await run.page.evaluate(
+        (file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file),
+        file
+      )
+      await run.page.locator('.cm-content').fill('flowchart LR\n A-->LOCAL')
+    }
+    const conflict = run.page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })
+    await fs.writeFile(files[0]!, 'flowchart TD\n A-->D1')
+    await expect(conflict).toContainText('D1')
+    await fs.writeFile(files[0]!, 'flowchart TD\n A-->NEW_D2')
+    await expect(conflict).toContainText('NEW_D2')
+    await expect(conflict.getByRole('button', { name: /Перезагрузить с диска/ })).toBeEnabled()
+    await fs.writeFile(files[1]!, 'flowchart TD\n A-->SECOND')
+    await expect
+      .poll(async () => {
+        const tabs = await run.page.evaluate(
+          () =>
+            (
+              window as unknown as { __MDE_TEST__: { getState: () => { tabs: { diskState: string }[] } } }
+            ).__MDE_TEST__.getState().tabs
+        )
+        return tabs.filter((tab) => tab.diskState === 'external-change').length
+      })
+      .toBe(2)
+    await conflict.getByRole('button', { name: 'Закрыть', exact: true }).click()
+    await expect(conflict).toContainText('SECOND')
+    await conflict.getByRole('button', { name: /Перезагрузить с диска/ }).click()
+    await expect(conflict).toHaveCount(0)
+    await run.page.getByRole('button', { name: 'Настройки', exact: true }).click()
+    await expect(run.page.locator('#font-size')).toBeVisible()
+  } finally {
+    await run.close()
+  }
+})
+
+for (const failure of [false, true]) {
+  test(`Reload: async recovery, failure=${failure}, старое действие не закрывает текущий dialog`, async () => {
+    const run = await launchApp()
+    try {
+      const file = path.join(run.workDir, 'reload.mmd')
+      await fs.writeFile(file, 'flowchart TD\n A-->BASE')
+      await run.page.evaluate(
+        (file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file),
+        file
+      )
+      const id = (await activeTab(run.page)).docId
+      await run.page.locator('.cm-content').fill('flowchart TD\n A-->LOCAL')
+      await fs.writeFile(file, 'flowchart TD\n A-->D1')
+      const conflict = run.page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })
+      await expect(conflict).toContainText('D1')
+      await installBarrier(run, path.join(run.userData, 'recovery', `${id}.json`), failure)
+      await conflict.getByRole('button', { name: /Перезагрузить с диска/ }).click()
+      await expect
+        .poll(() =>
+          run.app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached)
+        )
+        .toBe(true)
+      if (!failure) {
+        await fs.writeFile(file, 'flowchart TD\n A-->LATEST_D2')
+        await expect(conflict).toContainText('LATEST_D2')
+      }
+      await releaseBarrier(run)
+      // Очередь recovery завершилась; новый вызов read проходит Main после записи.
+      await expect
+        .poll(() => run.page.evaluate(async (id) => Boolean(await window.api.recovery.read(id)), id))
+        .toBe(true)
+      await expect(conflict).toBeVisible()
+      await expect(conflict.getByRole('button', { name: /Перезагрузить с диска/ })).toBeEnabled()
+      expect((await activeTab(run.page)).content).toContain('LOCAL')
+      await expect(run.page.locator('.toast').filter({ hasText: 'Загружена версия с диска' })).toHaveCount(0)
+      await conflict.getByRole('button', { name: /Перезагрузить с диска/ }).click()
+      await expect(conflict).toHaveCount(0)
+      expect((await activeTab(run.page)).content).toContain(failure ? 'D1' : 'LATEST_D2')
+    } finally {
+      await releaseBarrier(run)
+      await run.close()
+    }
+  })
+}
+
+for (const format of ['mmd', 'md']) {
+  test(`BOM и EOL ${format}: actual rename не создаёт собственный конфликт`, async () => {
+    const run = await launchApp()
+    try {
+      const file = path.join(await fs.realpath(run.workDir), `encoded.${format}`)
+      const raw =
+        format === 'md'
+          ? '\uFEFF# Title\r\n\n```mermaid\r\nflowchart TD\r\n A-->BASE\r\n```\nfooter\r\n'
+          : '\uFEFFflowchart TD\r\n A-->BASE\r\n'
+      await fs.writeFile(file, raw)
+      await run.page.evaluate(
+        (file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file),
+        file
+      )
+      await run.page.locator('.cm-content').fill('flowchart LR\n A-->ENCODED\n')
+      const tab = await activeTab(run.page)
+      const bytes = '\uFEFF' + (format === 'md' ? tab.content : tab.content.replace(/\n/g, '\r\n'))
+      await installBarrier(run, file)
+      await run.page.evaluate(() => {
+        const probe = window as unknown as RendererProbe
+        void probe.__MDE_TEST__.save().then((result) => {
+          probe.saveResult = result
+        })
+      })
+      await expect
+        .poll(() =>
+          run.app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached)
+        )
+        .toBe(true)
+      await classified(run, tab.docId, Buffer.byteLength(bytes))
+      await expect(run.page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })).toHaveCount(
+        0
+      )
+      await releaseBarrier(run)
+      await expect
+        .poll(() => run.page.evaluate(() => (window as unknown as RendererProbe).saveResult))
+        .toBe(true)
+      expect(await fs.readFile(file, 'utf8')).toBe(bytes)
+      expect(await activeTab(run.page)).toMatchObject({
+        content: tab.content,
+        saveState: 'clean',
+        diskState: 'ok'
+      })
+      await run.page.getByRole('button', { name: 'Настройки', exact: true }).click()
+      await expect(run.page.locator('#font-size')).toBeVisible()
+    } finally {
+      await releaseBarrier(run)
+      await run.close()
+    }
+  })
+}

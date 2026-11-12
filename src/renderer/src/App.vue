@@ -310,26 +310,37 @@ watch(
   { immediate: true }
 )
 
+const dismissedConflicts = ref(new Map<string, string>())
+const conflictKey = (tab: DocumentTab): string => `${tab.docId}:${tab.path}:${tab.diskRevision}`
+const conflictTab = computed(() => {
+  if (ui.state.dialog === 'recovery') return null
+  const eligible = documents.state.tabs.filter(
+    (tab) =>
+      !tab.pending &&
+      !tab.closing &&
+      tab.diskState === 'external-change' &&
+      tab.pendingDisk &&
+      dismissedConflicts.value.get(tab.docId) !== conflictKey(tab) &&
+      (tab.confirmedDisk?.hash !== tab.pendingDisk.hash ||
+        tab.confirmedDisk?.mtimeMs !== tab.pendingDisk.mtimeMs ||
+        tab.confirmedDisk?.observation?.version !== tab.pendingDisk.observation?.version)
+  )
+  return eligible.find((tab) => tab.docId === ui.state.conflictDocId) ?? eligible[0] ?? null
+})
 watch(
-  () =>
-    documents.state.tabs
-      .map(
-        (tab) =>
-          `${tab.docId}:${tab.diskState}:${tab.saveState}:${tab.pendingDisk?.hash}:${tab.pendingDisk?.mtimeMs}:${tab.confirmedDisk?.hash}:${tab.confirmedDisk?.mtimeMs}`
-      )
-      .join('|'),
-  () => {
-    if (ui.state.dialog === 'recovery') return
-    const conflictTab = documents.state.tabs.find(
-      (tab) =>
-        tab.diskState === 'external-change' &&
-        tab.pendingDisk &&
-        (tab.confirmedDisk?.hash !== tab.pendingDisk.hash ||
-          tab.confirmedDisk?.mtimeMs !== tab.pendingDisk.mtimeMs)
-    )
-    if (conflictTab && !ui.state.conflictDocId) ui.openConflict(conflictTab.docId)
-  }
+  () => conflictTab.value?.docId,
+  (id) => {
+    if (id) ui.openConflict(id)
+    else ui.closeConflict()
+  },
+  { immediate: true }
 )
+
+function dismissConflict(): void {
+  const tab = conflictTab.value
+  if (tab) dismissedConflicts.value.set(tab.docId, conflictKey(tab))
+  ui.closeConflict()
+}
 
 watch(
   () => [activeTab.value?.docId, activeTab.value?.displayName, documents.dirtyCount.value],
@@ -386,6 +397,7 @@ async function saveActiveDoc(saveAs = false): Promise<void> {
   const ok = saveAs ? await documents.saveAs(tab.docId) : await documents.save(tab.docId)
   if (!ok) {
     if (tab.pendingDisk) {
+      dismissedConflicts.value.delete(tab.docId)
       ui.openConflict(tab.docId)
     } else if (tab.errorMessage) {
       ui.toast(tab.errorMessage, 'error')
@@ -614,11 +626,24 @@ async function resolveConflict(
     !tab ||
     tab.content !== shownLocal ||
     tab.pendingDisk?.hash !== shownDisk?.hash ||
-    tab.pendingDisk?.mtimeMs !== shownDisk?.mtimeMs
+    tab.pendingDisk?.mtimeMs !== shownDisk?.mtimeMs ||
+    tab.pendingDisk?.path !== shownDisk?.path ||
+    tab.pendingDisk?.observation?.version !== shownDisk?.observation?.version ||
+    tab.pendingDisk?.observation?.binding !== shownDisk?.observation?.binding ||
+    tab.pending
   )
     return
-  await documents.resolveConflict(docId, action)
-  ui.closeConflict()
+  const key = conflictKey(tab)
+  const applied = await documents.resolveConflict(docId, action)
+  if (
+    !applied ||
+    documents.findTab(docId) !== tab ||
+    conflictKey(tab) !== key ||
+    (action !== 'reload' && tab.content !== shownLocal)
+  )
+    return
+  dismissedConflicts.value.set(docId, key)
+  if (ui.state.conflictDocId === docId) ui.closeConflict()
   if (action === 'keep') ui.toast(t('keepHint'))
   if (action === 'reload' && !documents.findTab(docId)?.recoveryError) ui.toast(t('diskLoaded'))
   if (action === 'openCopy') ui.toast(t('diskOpened'))
@@ -971,13 +996,13 @@ onBeforeUnmount(() => {
       @export="(options) => void runExport(options)"
     />
     <ConflictDialog
-      v-if="ui.state.conflictDocId && documents.findTab(ui.state.conflictDocId)"
-      :key="ui.state.conflictDocId"
-      :file-name="documents.findTab(ui.state.conflictDocId)?.displayName ?? ''"
-      :local="documents.findTab(ui.state.conflictDocId)?.content ?? ''"
-      :disk="documents.findTab(ui.state.conflictDocId)?.pendingDisk ?? null"
+      v-if="conflictTab"
+      :key="conflictKey(conflictTab)"
+      :file-name="conflictTab.displayName"
+      :local="conflictTab.content"
+      :disk="conflictTab.pendingDisk"
       @choose="(action, local, disk) => void resolveConflict(action, local, disk)"
-      @close="ui.closeConflict()"
+      @close="dismissConflict()"
     />
 
     <ToastHost :toasts="ui.state.toasts" @dismiss="ui.dismissToast" />

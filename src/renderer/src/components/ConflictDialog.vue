@@ -12,7 +12,10 @@ const stale = computed(
   () =>
     props.local !== shownLocal ||
     props.disk?.hash !== shownDisk?.hash ||
-    props.disk?.mtimeMs !== shownDisk?.mtimeMs
+    props.disk?.mtimeMs !== shownDisk?.mtimeMs ||
+    props.disk?.path !== shownDisk?.path ||
+    props.disk?.observation?.version !== shownDisk?.observation?.version ||
+    props.disk?.observation?.binding !== shownDisk?.observation?.binding
 )
 const diff = multiLineDiff(shownLocal, shownDisk?.content ?? '')
 const selected = ref(0)

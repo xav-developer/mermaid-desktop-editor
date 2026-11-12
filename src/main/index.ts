@@ -2,7 +2,7 @@ import path from 'node:path'
 import { t, setLanguage } from '@shared/i18n'
 import { app, Menu, session, dialog } from 'electron'
 import { APP_NAME, SETTINGS_FILE, LOG_DIR, RECOVERY_DIR } from '@shared/constants'
-import { EVENTS, IPC, type FileChangedEvent } from '@shared/ipc'
+import { EVENTS, IPC } from '@shared/ipc'
 import { trustedIpc } from './ipc/trusted'
 import { openArguments } from './openArguments'
 import { buildMenu } from './menu'
@@ -15,7 +15,7 @@ import {
 } from './security'
 import { createMainWindow, type MainWindowHandle } from './window'
 import { registerIpcHandlers } from './ipc/register'
-import { rebindDocument } from './ipc/docHandlers'
+import { publishWatcherEvent } from './ipc/docHandlers'
 import type { AppContext } from './ipc/context'
 import { Logger } from './services/Logger'
 import { SettingsStore } from './services/SettingsStore'
@@ -124,63 +124,10 @@ async function bootstrap(): Promise<void> {
   }
 
   const watcher = new FileWatcher(files, logger, (docId, event) => {
-    const record = registry.get(docId)
-    if (!record) return
-    if (event.type === 'renamed') {
-      void registry.operations
-        .run(docId, async () => {
-          const current = registry.get(docId)
-          if (!current || current.path !== event.oldPath || (await files.stat(event.oldPath)).exists) return
-          const oldPath = current.displayPath ?? event.oldPath
-          const displayTarget = path.join(path.dirname(oldPath), path.basename(event.file.realPath))
-          const disk = await rebindDocument(ctx, docId, displayTarget, event.file.identity)
-          if (disk) send(EVENTS.fileRebound, { docId, oldPath, disk })
-          else send(EVENTS.fileMissing, { docId, reason: 'renamed' })
-        })
-        .catch(() => send(EVENTS.fileMissing, { docId, reason: 'renamed' }))
-      return
-    }
-    if (event.type === 'changed') {
-      record.hash = event.file.hash
-      record.mtimeMs = event.file.mtimeMs
-      record.size = event.file.size
-      const payload: FileChangedEvent = {
-        docId,
-        path: record.displayPath ?? undefined,
-        format: event.file.format,
-        content: event.file.content,
-        mtimeMs: event.file.mtimeMs,
-        size: event.file.size,
-        hash: event.file.hash,
-        eol: event.file.eol,
-        bom: event.file.bom
-      }
-      send(EVENTS.fileChanged, payload)
-      return
-    }
-    if (event.type === 'appeared') {
-      record.hash = event.file.hash
-      record.mtimeMs = event.file.mtimeMs
-      record.size = event.file.size
-      send(EVENTS.fileAppeared, {
-        docId,
-        content: event.file.content,
-        mtimeMs: event.file.mtimeMs,
-        size: event.file.size,
-        hash: event.file.hash,
-        eol: event.file.eol,
-        bom: event.file.bom,
-        exists: true,
-        path: record.displayPath ?? '',
-        readOnly: event.file.readOnly
-      })
-      return
-    }
-    if (event.type === 'missing') {
-      send(EVENTS.fileMissing, { docId, path: record.displayPath ?? undefined, reason: event.reason })
-      return
-    }
-    send(EVENTS.fileWatchError, { docId, message: event.message })
+    // Не await: Save может ждать очередь чтения watcher внутри registry.operations.
+    void registry.operations
+      .run(docId, () => publishWatcherEvent(ctx, docId, event))
+      .catch(() => send(EVENTS.fileWatchError, { docId, message: t('watchFailed') }))
   })
 
   const ctx: AppContext = {

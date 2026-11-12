@@ -3,23 +3,49 @@ import { promises as nodeFs } from 'node:fs'
 import path from 'node:path'
 import { SerialQueue } from '@shared/SerialQueue'
 import { t } from '@shared/i18n'
-import type { DocumentFormat } from '@shared/ipc'
+import type { DiskSnapshot, DocumentFormat, FileObservationVersion } from '@shared/ipc'
 import type { TextFileData } from './FileService'
 import type { FileService } from './FileService'
 import type { Logger } from './Logger'
 
-export type WatcherEvent =
+type WatcherChange =
   | { type: 'renamed'; oldPath: string; file: TextFileData }
   | { type: 'changed'; file: TextFileData }
   | { type: 'missing'; reason: 'deleted' | 'unavailable' }
   | { type: 'appeared'; file: TextFileData }
   | { type: 'error'; message: string }
 
+export type WatcherEvent = WatcherChange & { observation: FileObservationVersion; path: string }
+
+export interface LocalWrite {
+  entry: WatchEntry
+  staged: boolean
+  created: boolean
+  expectedHash: string
+  external: boolean
+  events: WatcherEvent[]
+  tentative: WatcherEvent[]
+}
+
+type KnownState = {
+  format?: DocumentFormat
+  hash: string | null
+  mtimeMs: number | null
+  size: number | null
+  identity?: TextFileData['identity']
+}
+
 interface WatchEntry {
   missing: boolean
+  renamed?: Pick<TextFileData, 'realPath' | 'hash' | 'mtimeMs'> & { observation: FileObservationVersion }
   format: DocumentFormat | undefined
   identity: TextFileData['identity'] | null
-  revision: number
+  docId: string
+  binding: number
+  ready: Promise<void>
+  write?: LocalWrite
+  unpublished: WatcherEvent[]
+  publishedVersion: number
   watcher: FSWatcher
   realPath: string
   knownHash: string | null
@@ -39,6 +65,8 @@ const POLL_INTERVAL_MS = 30_000
 export class FileWatcher {
   private readonly queue = new SerialQueue()
   private readonly entries = new Map<string, WatchEntry>()
+  private sequence = 0
+  private binding = 0
 
   constructor(
     private readonly fs: FileService,
@@ -46,55 +74,195 @@ export class FileWatcher {
     private readonly emit: (docId: string, event: WatcherEvent) => void
   ) {}
 
-  watch(
-    docId: string,
-    realPath: string,
-    known: {
-      format?: DocumentFormat
-      hash: string | null
-      mtimeMs: number | null
-      size: number | null
-      identity?: TextFileData['identity']
-    }
-  ): void {
+  watch(docId: string, realPath: string, known: KnownState): FileObservationVersion {
     this.unwatch(docId)
+    this.entries.set(docId, this.createEntry(docId, realPath, known))
+    return { binding: this.entries.get(docId)!.binding, version: ++this.sequence }
+  }
+
+  private createEntry(docId: string, realPath: string, known: KnownState): WatchEntry {
     const entry: WatchEntry = {
-      missing: false,
+      missing: known.hash === null,
       format: known.format,
       identity: known.identity ?? null,
-      revision: 0,
-      watcher: watch(path.dirname(realPath), {
-        depth: 0,
-        ignoreInitial: true,
-        awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 },
-        atomic: true,
-        followSymlinks: true
-      }),
+      docId,
+      binding: ++this.binding,
+      unpublished: [],
+      publishedVersion: 0,
+      ready: Promise.resolve(),
+      watcher: this.nativeWatcher(realPath),
       realPath,
       knownHash: known.hash,
       lastMtimeMs: known.mtimeMs,
       lastSize: known.size,
-      poll: setInterval(() => void this.poll(docId), POLL_INTERVAL_MS),
+      poll: setInterval(() => this.check(entry, true), POLL_INTERVAL_MS),
       closed: false
     }
-    const check = (): void => {
-      void this.queue
-        .run(docId, () => this.handleChange(docId))
-        .catch(() => this.emit(docId, { type: 'error', message: t('watchFailed') }))
-    }
-    entry.watcher.on('change', check)
-    entry.watcher.on('add', check)
-    entry.watcher.on('unlink', check)
-    entry.watcher.on('ready', check)
+    this.connect(entry)
+    entry.poll.unref?.()
+    this.logger.debug('watch.start', { docId: docId.slice(0, 8) })
+    return entry
+  }
+
+  private nativeWatcher(realPath: string): FSWatcher {
+    return watch(path.dirname(realPath), {
+      depth: 0,
+      ignoreInitial: true,
+      awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 },
+      atomic: true,
+      followSymlinks: true
+    })
+  }
+
+  private check(entry: WatchEntry, poll = false): void {
+    void this.queue
+      .run(entry.docId, async () => {
+        if (entry.closed) return
+        if (poll) {
+          const stat = await this.fs.stat(entry.realPath)
+          if (
+            !entry.missing &&
+            stat.exists &&
+            stat.mtimeMs === entry.lastMtimeMs &&
+            stat.size === entry.lastSize
+          )
+            return
+        }
+        await this.handleChange(entry)
+      })
+      .catch(() => this.publish(entry, { type: 'error', message: t('watchFailed') }))
+  }
+
+  private connect(entry: WatchEntry): void {
+    let ready!: () => void
+    entry.ready = new Promise<void>((resolve) => {
+      ready = resolve
+    })
+    entry.watcher.on('change', () => this.check(entry))
+    entry.watcher.on('add', () => this.check(entry))
+    entry.watcher.on('unlink', () => this.check(entry))
+    entry.watcher.on('ready', () => {
+      ready()
+      this.check(entry)
+    })
     entry.watcher.on('error', (error: unknown) => {
       const message = error instanceof Error ? error.message.slice(0, 200) : 'watch error'
-      this.logger.warn('watch.error', { docId: docId.slice(0, 8), message })
-      this.emit(docId, { type: 'error', message })
+      this.logger.warn('watch.error', { docId: entry.docId.slice(0, 8), message })
+      ready()
+      this.publish(entry, { type: 'error', message })
     })
-    entry.poll.unref?.()
-    this.entries.set(docId, entry)
-    if (!entry.identity) void this.refreshIdentity(entry)
-    this.logger.debug('watch.start', { docId: docId.slice(0, 8) })
+  }
+
+  async beginWrite(
+    docId: string,
+    target: string,
+    known: KnownState,
+    expectedHash: string
+  ): Promise<LocalWrite> {
+    const current = this.entries.get(docId)
+    const staged = current?.realPath !== target
+    const entry = staged ? this.createEntry(docId, target, known) : current
+    // Чтение могло завершиться уже внутри Save, до beginWrite. Его публикация
+    // ждёт registry.operations; включаем snapshot в outcome, а не только в поздний IPC.
+    const token: LocalWrite = {
+      entry,
+      staged,
+      created: entry.missing,
+      expectedHash,
+      external: entry.unpublished.some((event) => event.type !== 'error'),
+      events: [...entry.unpublished],
+      tentative: []
+    }
+    entry.write = token
+    await entry.ready
+    await this.queue.run(docId, () => this.handleChange(entry))
+    token.created ||= entry.missing
+    return token
+  }
+
+  async finishWrite(
+    token: LocalWrite,
+    success: boolean
+  ): Promise<{ observation: FileObservationVersion; events: WatcherEvent[] }> {
+    const entry = token.entry
+    if (success && token.created) {
+      // awaitWriteFinish может поглотить add→unlink нового файла. До ответа Save
+      // включаем созданный файл в initial scan; старая подписка пока продолжает чтения.
+      const previous = entry.watcher
+      entry.watcher = this.nativeWatcher(entry.realPath)
+      this.connect(entry)
+      await entry.ready
+      void previous.close()
+    }
+    return this.queue.run(entry.docId, async () => {
+      await this.handleChange(entry)
+      entry.write = undefined
+      if (success && token.staged) {
+        this.unwatch(entry.docId)
+        this.entries.set(entry.docId, entry)
+      }
+      const events = success
+        ? token.events
+        : [...token.events, ...token.tentative].sort((a, b) => a.observation.version - b.observation.version)
+      if (!success && token.staged) this.closeEntry(entry)
+      return { observation: { binding: entry.binding, version: this.sequence }, events }
+    })
+  }
+
+  acknowledge(docId: string, observation: FileObservationVersion): boolean {
+    const entry = this.entries.get(docId)
+    if (!entry || entry.binding !== observation.binding || entry.publishedVersion >= observation.version)
+      return false
+    entry.publishedVersion = observation.version
+    entry.unpublished = entry.unpublished.filter((event) => event.observation.version > observation.version)
+    return true
+  }
+
+  finishRename(docId: string, observation: FileObservationVersion): void {
+    const entry = this.entries.get(docId)
+    if (entry?.binding !== observation.binding || entry.renamed?.observation.version !== observation.version)
+      return
+    // Дедупликация действует только до завершения попытки rebind. После отказа
+    // следующее native/poll/reconcile чтение может повторить её без изменения файла.
+    entry.renamed = undefined
+  }
+
+  async readSnapshot(docId: string, read: () => Promise<DiskSnapshot>): Promise<DiskSnapshot> {
+    return this.queue.run(docId, async () => {
+      const disk = await read()
+      const entry = this.entries.get(docId)
+      if (!entry) return disk
+      const observation = { binding: entry.binding, version: ++this.sequence }
+      // Snapshot возвращается вызывающему как конфликт. Повторное чтение тех же
+      // bytes watcher не должно превращать keep(D1) в якобы новую D2.
+      entry.knownHash = disk.hash
+      entry.lastMtimeMs = disk.mtimeMs
+      entry.lastSize = disk.size
+      entry.missing = !disk.exists || disk.content === null
+      await this.handleChange(entry)
+      return { ...disk, observation }
+    })
+  }
+
+  private publish(entry: WatchEntry, change: WatcherChange, own = false): FileObservationVersion | undefined {
+    if (entry.closed) return
+    const event = {
+      ...change,
+      path: entry.realPath,
+      observation: { binding: entry.binding, version: ++this.sequence }
+    }
+    const token = entry.write
+    if (token) {
+      if (own && !token.external) token.tentative.push(event)
+      else {
+        if (change.type !== 'error') token.external = true
+        token.events.push(event)
+      }
+    } else {
+      entry.unpublished.push(event)
+      this.emit(entry.docId, event)
+    }
+    return event.observation
   }
 
   /** Обновляет известное состояние после открытия/сохранения/применения изменений. */
@@ -104,92 +272,99 @@ export class FileWatcher {
   ): void {
     const entry = this.entries.get(docId)
     if (!entry) return
-    entry.knownHash = state.hash
-    entry.lastMtimeMs = state.mtimeMs
-    entry.lastSize = state.size
-    entry.missing = false
-    entry.revision++
-    void this.refreshIdentity(entry)
-  }
-
-  private async refreshIdentity(entry: WatchEntry): Promise<void> {
-    const revision = entry.revision
-    const stat = await nodeFs.stat(entry.realPath).catch(() => null)
-    if (!entry.closed && entry.revision === revision && stat)
-      entry.identity = { dev: stat.dev, ino: stat.ino, nlink: stat.nlink }
+    void this.queue.run(docId, async () => {
+      if (entry.closed) return
+      entry.knownHash = state.hash
+      entry.lastMtimeMs = state.mtimeMs
+      entry.lastSize = state.size
+      entry.missing = false
+      await this.handleChange(entry)
+    })
   }
 
   unwatch(docId: string): void {
     const entry = this.entries.get(docId)
     if (!entry) return
+    this.closeEntry(entry)
+    this.entries.delete(docId)
+    this.logger.debug('watch.stop', { docId: docId.slice(0, 8) })
+  }
+
+  private closeEntry(entry: WatchEntry): void {
     entry.closed = true
     clearInterval(entry.poll)
     void entry.watcher.close()
-    this.entries.delete(docId)
-    this.logger.debug('watch.stop', { docId: docId.slice(0, 8) })
   }
 
   dispose(): void {
     for (const docId of [...this.entries.keys()]) this.unwatch(docId)
   }
 
-  private async handleChange(docId: string): Promise<void> {
-    const entry = this.entries.get(docId)
-    if (!entry || entry.closed) return
-    const revision = entry.revision
+  private async handleChange(entry: WatchEntry): Promise<void> {
+    if (entry.closed) return
+    const docId = entry.docId
     const file = await this.fs.tryReadTextFile(entry.realPath, entry.format)
-    if (entry.closed || this.entries.get(docId) !== entry || entry.revision !== revision) return
+    if (entry.closed) return
     if (!file) {
       if (!(await this.fs.stat(entry.realPath)).exists) {
         const moved = await findRenamedFile(entry.realPath, entry.identity)
-        if (entry.closed || entry.revision !== revision) return
+        if (entry.closed) return
         const candidate = moved ? await this.fs.tryReadTextFile(moved) : null
-        if (entry.closed || entry.revision !== revision) return
+        if (entry.closed) return
         if (
           candidate &&
           candidate.identity.ino === entry.identity?.ino &&
           candidate.identity.dev === entry.identity.dev &&
           candidate.identity.nlink === 1
         ) {
-          this.emit(docId, { type: 'renamed', oldPath: entry.realPath, file: candidate })
+          if (
+            entry.renamed?.realPath !== candidate.realPath ||
+            entry.renamed.hash !== candidate.hash ||
+            entry.renamed.mtimeMs !== candidate.mtimeMs
+          ) {
+            const observation = this.publish(entry, {
+              type: 'renamed',
+              oldPath: entry.realPath,
+              file: candidate
+            })
+            if (observation)
+              entry.renamed = {
+                realPath: candidate.realPath,
+                hash: candidate.hash,
+                mtimeMs: candidate.mtimeMs,
+                observation
+              }
+          }
+          entry.missing = true
           return
         }
       }
-      if (entry.closed || this.entries.get(docId) !== entry || entry.revision !== revision) return
-      this.handleMissing(docId)
+      if (entry.closed) return
+      entry.renamed = undefined
+      this.handleMissing(entry)
       return
     }
+    entry.renamed = undefined
     entry.identity = file.identity
     const appeared = entry.missing
     entry.missing = false
-    if (!appeared && this.isSelfEvent(entry, file)) return
+    if (!appeared && file.hash === entry.knownHash) return
     entry.knownHash = file.hash
     entry.lastMtimeMs = file.mtimeMs
     entry.lastSize = file.size
     this.logger.info('watch.changed', { docId: docId.slice(0, 8), size: file.size })
-    this.emit(docId, { type: appeared ? 'appeared' : 'changed', file })
+    this.publish(
+      entry,
+      { type: appeared ? 'appeared' : 'changed', file },
+      file.hash === entry.write?.expectedHash
+    )
   }
 
-  private handleMissing(docId: string): void {
-    const entry = this.entries.get(docId)
-    if (!entry || entry.closed || entry.missing) return
+  private handleMissing(entry: WatchEntry): void {
+    if (entry.closed || entry.missing) return
     entry.missing = true
-    this.logger.info('watch.missing', { docId: docId.slice(0, 8) })
-    this.emit(docId, { type: 'missing', reason: 'deleted' })
-  }
-
-  private async poll(docId: string): Promise<void> {
-    const entry = this.entries.get(docId)
-    if (!entry || entry.closed) return
-    const stat = await this.fs.stat(entry.realPath)
-    if (!entry.missing && stat.exists && stat.mtimeMs === entry.lastMtimeMs && stat.size === entry.lastSize)
-      return
-    await this.handleChange(docId)
-  }
-
-  private isSelfEvent(entry: WatchEntry, file: TextFileData): boolean {
-    if (entry.knownHash && file.hash === entry.knownHash) return true
-    return false
+    this.logger.info('watch.missing', { docId: entry.docId.slice(0, 8) })
+    this.publish(entry, { type: 'missing', reason: 'deleted' })
   }
 }
 

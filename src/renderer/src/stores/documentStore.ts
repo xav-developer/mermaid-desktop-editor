@@ -13,6 +13,8 @@ import type {
   FileChangedEvent,
   FileMissingEvent,
   FileReboundEvent,
+  FileObservation,
+  FileObservationVersion,
   RecoveryEntry,
   SaveResult,
   DocumentViewState,
@@ -59,6 +61,9 @@ export interface DocumentTab {
   saveState: SaveState
   diskState: DiskState
   pendingDisk: DiskSnapshot | null
+  diskRevision: number
+  observation: FileObservationVersion | null
+  saveWatermark: number
   readOnly: boolean
   errorMessage: string | null
   errorRevision: number
@@ -98,7 +103,7 @@ export interface DocumentStore {
   handleAppeared: (event: FileAppearedEvent) => Promise<void>
   handleRebound: (event: FileReboundEvent) => void
   chooseFile: (docId: string) => Promise<void>
-  resolveConflict: (docId: string, action: 'reload' | 'keep' | 'openCopy') => Promise<void>
+  resolveConflict: (docId: string, action: 'reload' | 'keep' | 'openCopy') => Promise<boolean>
   setRender: (docId: string, patch: Partial<RenderState>) => void
   applyExternalContent: (docId: string, disk: DiskSnapshot) => void
   insertExternalContent: (content: string, name: string, format?: DocumentFormat) => Promise<DocumentTab>
@@ -157,6 +162,9 @@ function tabFromSnapshot(snapshot: {
     saveState: 'clean',
     diskState: 'ok',
     pendingDisk: null,
+    diskRevision: 0,
+    observation: null,
+    saveWatermark: 0,
     readOnly: snapshot.readOnly,
     errorMessage: null,
     errorRevision: 0,
@@ -181,6 +189,7 @@ function tabFromSnapshot(snapshot: {
 export function createDocumentStore(api: PreloadApi): DocumentStore {
   const operations = new SerialQueue()
   const failures = new Map<string, BulkReason>()
+  const pendingEvents = new Map<string, FileObservation[]>()
   const recoveryOperations = new SerialQueue()
   const fingerprints = new Map<string, { source: string; value: ReturnType<typeof sourceFingerprint> }>()
   const fingerprint = (tab: DocumentTab): ReturnType<typeof sourceFingerprint> => {
@@ -379,7 +388,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
 
   const dropRecoveryIfClean = (tab: DocumentTab): Promise<void> =>
     recoveryOperations.run(tab.docId, async () => {
-      if (tab.content !== tab.savedContent) return
+      if (tab.content !== tab.savedContent || tab.diskState !== 'ok' || tab.pending) return
       try {
         await api.recovery.drop(tab.docId)
       } catch {
@@ -393,7 +402,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     tab.content = content
     tab.saveState = content === tab.savedContent ? 'clean' : 'dirty'
     void api.doc.setDirty(docId, tab.saveState !== 'clean')
-    if (tab.saveState === 'dirty') scheduleRecovery(tab)
+    if (tab.saveState === 'dirty' || tab.diskState !== 'ok') scheduleRecovery(tab)
     else cancelRecoveryTimer(tab)
   }
 
@@ -446,24 +455,26 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     tab: DocumentTab,
     result: Extract<SaveResult, { ok: true }>,
     sentContent: string,
-    diskAtStart: DiskSnapshot | null
+    diskAtStart: number
   ): void => {
+    const changedPath = tab.path !== result.path
     tab.path = result.path
     tab.displayName = basename(result.path)
     tab.savedContent = sentContent
     tab.baseHash = result.hash
     tab.mtimeMs = result.mtimeMs
     tab.saveState = tab.content === sentContent ? 'clean' : 'dirty'
-    const laterDisk =
-      tab.pendingDisk !== diskAtStart && tab.pendingDisk?.hash !== result.hash ? tab.pendingDisk : null
-    tab.diskState = laterDisk ? 'external-change' : 'ok'
-    tab.pendingDisk = laterDisk
+    if (changedPath || tab.diskRevision === diskAtStart) {
+      tab.diskState = 'ok'
+      tab.pendingDisk = null
+    }
+    if (result.watch) {
+      if (tab.observation?.binding !== result.watch.binding)
+        tab.observation = { binding: result.watch.binding, version: 0 }
+      tab.saveWatermark = result.watch.version
+    }
     tab.confirmedDisk = null
     tab.errorMessage = null
-    if (tab.saveState === 'clean') {
-      cancelRecoveryTimer(tab)
-      void dropRecoveryIfClean(tab)
-    } else scheduleRecovery(tab)
     void api.doc.setDirty(tab.docId, tab.saveState !== 'clean')
   }
 
@@ -472,7 +483,8 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     const tab = findTab(docId)
     if (!tab || tab.closing) return false
     const sentContent = tab.content
-    const diskAtStart = tab.pendingDisk
+    const diskAtStart = tab.diskRevision
+    pendingEvents.set(docId, [])
     tab.pending = true
     try {
       const result =
@@ -496,6 +508,11 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
             })
       if (result.ok) {
         applySaveSuccess(tab, result, sentContent, diskAtStart)
+        const events = [...(result.watch?.events ?? []), ...(pendingEvents.get(docId) ?? [])]
+        pendingEvents.delete(docId)
+        events.sort((a, b) => (a.event.observation?.version ?? 0) - (b.event.observation?.version ?? 0))
+        for (const event of events) await applyObservation(event)
+        if (tab.diskState !== 'ok') failures.set(docId, 'bulkConflict')
         return true
       }
       if ('canceled' in result && result.canceled) {
@@ -506,11 +523,19 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       if (!('canceled' in result) && result.code === 'CONFLICT') {
         failures.set(docId, 'bulkConflict')
         tab.saveState = 'dirty'
-        tab.pendingDisk = result.conflict ?? null
+        const disk = result.conflict
+        if (disk && (!disk.observation || disk.observation.version > (tab.observation?.version ?? 0))) {
+          tab.pendingDisk = disk
+          tab.observation = disk.observation ?? tab.observation
+          tab.diskRevision++
+          tab.diskState = disk.exists ? 'external-change' : 'deleted'
+          tab.confirmedDisk = null
+        }
         if (result.conflict) tab.errorMessage = null
-        else reportError(tab, result.message)
-        tab.diskState = 'external-change'
-        tab.confirmedDisk = null
+        else {
+          reportError(tab, result.message)
+          if (tab.diskState === 'ok') tab.diskState = 'external-change'
+        }
         return false
       }
       tab.saveState = 'error'
@@ -523,7 +548,14 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       reportError(tab, t('SAVE_UNKNOWN'))
       return false
     } finally {
+      const events = pendingEvents.get(docId) ?? []
+      pendingEvents.delete(docId)
+      for (const event of events) await applyObservation(event)
       tab.pending = false
+      if (tab.saveState === 'clean' && tab.diskState === 'ok') {
+        cancelRecoveryTimer(tab)
+        void dropRecoveryIfClean(tab)
+      } else scheduleRecovery(tab)
     }
   }
 
@@ -551,6 +583,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
           if (!tab || tab.content !== target.content || tab.closing) return 'bulkChanged' as const
           if (command === 'file.saveAll') {
             if (!(await saveInternal(tab.docId))) return failures.get(tab.docId) ?? 'bulkError'
+            if (tab.diskState !== 'ok') return 'bulkConflict' as const
             if (tab.content !== target.content || tab.saveState !== 'clean') return 'bulkNewerSaved' as const
           } else {
             if (command === 'file.closeSaved') {
@@ -617,7 +650,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       }
       if (choice === 'save') {
         const saved = await saveInternal(tab.docId)
-        if (!saved || tab.content !== tab.savedContent) return null
+        if (!saved || tab.content !== tab.savedContent || tab.diskState !== 'ok') return null
       }
     }
     return tab.content
@@ -707,10 +740,53 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     void api.doc.setDirty(docId, false)
   }
 
+  const acceptObservation = (tab: DocumentTab, observation: FileObservation): boolean => {
+    const buffered = pendingEvents.get(tab.docId)
+    if (buffered) {
+      buffered.push(observation)
+      return false
+    }
+    const event = observation.event
+    const eventPath = observation.type === 'rebound' ? observation.event.oldPath : observation.event.path
+    if (eventPath && tab.path !== eventPath) return false
+    const version = event.observation
+    if (version) {
+      if (tab.observation && version.version <= tab.observation.version) return false
+      if (tab.observation && version.binding !== tab.observation.binding && observation.type !== 'rebound')
+        return false
+      tab.observation = version
+    }
+    tab.diskRevision++
+    return true
+  }
+
+  const applyObservation = async (observation: FileObservation): Promise<void> => {
+    switch (observation.type) {
+      case 'changed':
+        return handleChanged(observation.event)
+      case 'appeared':
+        return handleAppeared(observation.event)
+      case 'missing':
+        return handleMissing(observation.event)
+      case 'rebound':
+        return handleRebound(observation.event)
+    }
+  }
+
+  const canReload = (tab: DocumentTab, version?: FileObservationVersion): boolean =>
+    !tab.pending &&
+    tab.diskState !== 'external-change' &&
+    (tab.diskState === 'ok' || !tab.observation || tab.observation.version > tab.saveWatermark) &&
+    tab.saveState === 'clean' &&
+    tab.content === tab.savedContent &&
+    (!version || version.version > tab.saveWatermark)
+
   const handleChanged = async (event: FileChangedEvent): Promise<void> => {
     const tab = observedTab(event.docId)
-    if (!tab || (event.path && tab.path !== event.path)) return
+    const reload = tab && canReload(tab, event.observation)
+    if (!tab || !acceptObservation(tab, { type: 'changed', event })) return
     const disk: DiskSnapshot = {
+      observation: event.observation,
       exists: true,
       path: tab.path ?? '',
       content: event.content,
@@ -721,17 +797,18 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       hash: event.hash,
       readOnly: false
     }
-    if (!tab.pending && tab.saveState === 'clean' && tab.content === tab.savedContent) {
+    if (reload) {
       applyExternalContent(tab.docId, disk)
       return
     }
     tab.diskState = 'external-change'
     tab.pendingDisk = disk
+    scheduleRecovery(tab)
   }
 
   const handleRebound = (event: FileReboundEvent): void => {
     const tab = observedTab(event.docId)
-    if (!tab || tab.path !== event.oldPath) return
+    if (!tab || !acceptObservation(tab, { type: 'rebound', event })) return
     tab.path = event.disk.path
     tab.displayName = basename(event.disk.path)
     if (openingTabs.has(tab.docId) && tab.saveState === 'clean' && tab.content === tab.savedContent) {
@@ -747,6 +824,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       tab.diskState = 'external-change'
     }
     tab.confirmedDisk = null
+    if (tab.diskState !== 'ok') scheduleRecovery(tab)
   }
 
   const chooseFile = (docId: string): Promise<void> =>
@@ -755,47 +833,62 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       if (!tab || tab.closing) return
       const oldPath = tab.path ?? ''
       const disk = await api.doc.rebind(docId)
-      if (disk) handleRebound({ docId, oldPath, disk })
+      if (disk) handleRebound({ docId, oldPath, disk, observation: disk.observation })
       else reportError(tab, t('rebindFailed'))
     })
 
   const handleMissing = (event: FileMissingEvent): void => {
     const tab = observedTab(event.docId)
-    if (!tab || (event.path && tab.path !== event.path)) return
+    if (!tab || !acceptObservation(tab, { type: 'missing', event })) return
     tab.diskState = event.reason === 'unavailable' ? 'unavailable' : 'deleted'
     tab.pendingDisk = null
+    tab.confirmedDisk = null
+    scheduleRecovery(tab)
   }
 
   const handleAppeared = async (event: FileAppearedEvent): Promise<void> => {
     const tab = observedTab(event.docId)
-    if (!tab) return
-    if (tab.saveState === 'clean' && !tab.pending) {
+    const reload = tab && canReload(tab, event.observation)
+    if (!tab || !acceptObservation(tab, { type: 'appeared', event })) return
+    if (reload) {
       applyExternalContent(tab.docId, event)
     } else {
       tab.pendingDisk = { ...event, path: tab.path ?? '' }
       tab.diskState = 'external-change'
+      scheduleRecovery(tab)
     }
   }
 
-  const resolveConflict = async (docId: string, action: 'reload' | 'keep' | 'openCopy'): Promise<void> => {
+  const resolveConflict = async (docId: string, action: 'reload' | 'keep' | 'openCopy'): Promise<boolean> => {
     const tab = findTab(docId)
-    if (!tab || !tab.pendingDisk) return
+    if (!tab || !tab.pendingDisk || tab.pending) return false
     const disk = tab.pendingDisk
+    const content = tab.content
+    const revision = tab.diskRevision
+    const path = tab.path
+    const current = (): boolean =>
+      findTab(docId) === tab &&
+      !tab.pending &&
+      tab.content === content &&
+      tab.pendingDisk === disk &&
+      tab.diskRevision === revision &&
+      tab.path === path
     if (action === 'reload') {
       // Страховочный снимок локальной версии перед потерей правок.
-      const content = tab.content
-      if (!(await writeRecovery(tab)) || tab.content !== content || tab.pendingDisk !== disk) return
+      if (!(await writeRecovery(tab)) || !current() || disk.content === null) return false
       applyExternalContent(docId, disk)
-      return
+      return true
     }
     if (action === 'keep') {
       tab.confirmedDisk = { ...disk }
       tab.diskState = 'external-change'
-      return
+      return true
     }
     if (disk.content !== null) {
       await insertExternalContent(disk.content, t('diskCopyName', { name: tab.displayName }), tab.format)
+      return current()
     }
+    return false
   }
 
   const insertExternalContent = async (

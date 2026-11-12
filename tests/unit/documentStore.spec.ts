@@ -7,7 +7,8 @@ import type {
   RecoveryEntry,
   RecoveryWriteResult,
   RecoveryWriteRequest,
-  SaveRequest
+  SaveRequest,
+  FileChangedEvent
 } from '@shared/ipc'
 import { MAX_FILE_BYTES, MAX_RECOVERY_BYTES, RECOVERY_DEBOUNCE_MS } from '@shared/constants'
 import { defaultBlockView } from '@shared/documentView'
@@ -542,6 +543,221 @@ const savedResult: SaveResult = {
   eol: 'lf',
   bom: false
 }
+
+function changed(
+  docId: string,
+  version: number,
+  content: string,
+  path = '/tmp/a.mmd',
+  binding = 1
+): FileChangedEvent {
+  return {
+    docId,
+    path,
+    content,
+    eol: 'lf',
+    bom: false,
+    hash: content.padEnd(64, 'x'),
+    mtimeMs: version,
+    size: content.length,
+    observation: { binding, version }
+  }
+}
+
+describe('Save/watcher: порядок IPC и snapshot', () => {
+  it('appeared после missing во время Save не заменяет успешно сохранённую локальную копию', async () => {
+    const api = createFakeApi()
+    const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const tab = await documents.createNew('base')
+    tab.path = '/tmp/a.mmd'
+    documents.setContent(tab.docId, 'sent')
+    api.doc.save.mockResolvedValueOnce({
+      ...savedResult,
+      watch: {
+        binding: 1,
+        version: 2,
+        events: [
+          {
+            type: 'missing',
+            event: {
+              docId: tab.docId,
+              path: tab.path,
+              reason: 'deleted',
+              observation: { binding: 1, version: 2 }
+            }
+          }
+        ]
+      }
+    })
+    expect(await documents.save(tab.docId)).toBe(true)
+    expect(tab.diskState).toBe('deleted')
+    await documents.handleAppeared({
+      ...disk({ content: 'D2', hash: 'b'.repeat(64), observation: { binding: 1, version: 3 } }),
+      docId: tab.docId
+    })
+    expect(tab).toMatchObject({
+      content: 'sent',
+      savedContent: 'sent',
+      diskState: 'external-change',
+      pendingDisk: { content: 'D2' }
+    })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(api.recovery.drop).not.toHaveBeenCalled()
+    expect(api.recovery.write).toHaveBeenLastCalledWith(expect.objectContaining({ content: 'sent' }))
+  })
+  it.each(['save', 'saveAs', 'bulk'] as const)(
+    '%s сохраняет snapshot, D2 и новые правки при событии до/после response',
+    async (mode) => {
+      const api = createFakeApi()
+      const gate = deferred<SaveResult>()
+      api.doc.save.mockReturnValueOnce(gate.promise)
+      api.doc.saveAs.mockReturnValueOnce(gate.promise)
+      const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const tab = await documents.createNew('base')
+      tab.path = '/tmp/a.mmd'
+      documents.setContent(tab.docId, 'sent')
+      const operation = mode === 'bulk' ? documents.bulk('file.saveAll') : documents[mode](tab.docId)
+      await vi.advanceTimersByTimeAsync(0)
+      const target = mode === 'saveAs' ? '/tmp/new.mmd' : tab.path
+      const d1 = changed(tab.docId, 2, 'D1', target)
+      const d2 = changed(tab.docId, 3, 'D2', target)
+      if (mode === 'saveAs') await documents.handleChanged(changed(tab.docId, 1, 'old binding', tab.path!, 9))
+      await documents.handleChanged(d1)
+      if (mode === 'saveAs')
+        documents.handleMissing({
+          docId: tab.docId,
+          path: '/tmp/a.mmd',
+          reason: 'deleted',
+          observation: { binding: 9, version: 100 }
+        })
+      documents.setContent(tab.docId, 'newer')
+      gate.resolve({
+        ...savedResult,
+        path: target,
+        watch: {
+          binding: 1,
+          version: 3,
+          events: [
+            { type: 'changed', event: d1 },
+            { type: 'changed', event: d2 }
+          ]
+        }
+      })
+      const result = await operation
+      if (mode === 'bulk') expect(result).toMatchObject({ reason: 'bulkConflict', done: 0 })
+      else expect(result).toBe(true)
+      await documents.handleChanged(d2)
+      await documents.handleChanged(d1)
+      expect(tab).toMatchObject({
+        content: 'newer',
+        savedContent: 'sent',
+        saveState: 'dirty',
+        diskState: 'external-change',
+        pendingDisk: { content: 'D2' },
+        path: target
+      })
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(api.recovery.drop).not.toHaveBeenCalled()
+      expect(api.recovery.write).toHaveBeenLastCalledWith(expect.objectContaining({ content: 'newer' }))
+      expect(await documents.resolveConflict(tab.docId, 'keep')).toBe(true)
+      expect(tab.confirmedDisk?.content).toBe('D2')
+    }
+  )
+
+  it.each(['missing', 'rebound', 'changed'] as const)(
+    'поздний %s в watermark не теряет сохранённую локальную копию',
+    async (kind) => {
+      const api = createFakeApi({
+        saveResult: { ...savedResult, watch: { binding: 1, version: 5, events: [] } }
+      })
+      const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const tab = await documents.createNew('base')
+      tab.path = '/tmp/a.mmd'
+      documents.setContent(tab.docId, 'sent')
+      await documents.save(tab.docId)
+      if (kind === 'missing')
+        documents.handleMissing({
+          docId: tab.docId,
+          path: tab.path,
+          reason: 'deleted',
+          observation: { binding: 1, version: 4 }
+        })
+      else if (kind === 'rebound')
+        documents.handleRebound({
+          docId: tab.docId,
+          oldPath: tab.path,
+          disk: disk({ path: '/tmp/moved.mmd', content: 'D2', hash: 'b'.repeat(64) }),
+          observation: { binding: 2, version: 4 }
+        })
+      else await documents.handleChanged(changed(tab.docId, 4, 'D2'))
+      expect(tab.content).toBe('sent')
+      expect(tab.diskState).toBe(kind === 'missing' ? 'deleted' : 'external-change')
+      documents.setContent(tab.docId, 'temporary edit')
+      documents.setContent(tab.docId, 'sent')
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(api.recovery.write).toHaveBeenLastCalledWith(expect.objectContaining({ content: 'sent' }))
+    }
+  )
+
+  it('старый CONFLICT response не заменяет D2, cancel сохраняет события старой привязки', async () => {
+    const api = createFakeApi()
+    const gate = deferred<SaveResult>()
+    api.doc.save.mockReturnValueOnce(gate.promise)
+    const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const tab = await documents.createNew('base')
+    tab.path = '/tmp/a.mmd'
+    documents.setContent(tab.docId, 'local')
+    const saving = documents.save(tab.docId)
+    await vi.advanceTimersByTimeAsync(0)
+    await documents.handleChanged(changed(tab.docId, 3, 'D2'))
+    gate.resolve({
+      ok: false,
+      code: 'CONFLICT',
+      message: 'D1',
+      conflict: disk({ content: 'D1', observation: { binding: 1, version: 2 } })
+    })
+    expect(await saving).toBe(false)
+    expect(tab.pendingDisk?.content).toBe('D2')
+    const cancel = deferred<SaveResult>()
+    api.doc.saveAs.mockReturnValueOnce(cancel.promise)
+    const savingAs = documents.saveAs(tab.docId)
+    await vi.advanceTimersByTimeAsync(0)
+    await documents.handleChanged(changed(tab.docId, 4, 'D3'))
+    cancel.resolve({ ok: false, canceled: true })
+    expect(await savingAs).toBe(false)
+    expect(tab).toMatchObject({ path: '/tmp/a.mmd', content: 'local', pendingDisk: { content: 'D3' } })
+  })
+
+  it.each(['reload', 'openCopy'] as const)(
+    'D2 во время async %s оставляет текущий конфликт actionable',
+    async (action) => {
+      const api = createFakeApi()
+      const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const tab = await documents.createNew('base')
+      tab.path = '/tmp/a.mmd'
+      documents.setContent(tab.docId, 'local')
+      await documents.handleChanged(changed(tab.docId, 1, 'D1'))
+      const gate = deferred<void>()
+      api.recovery.write.mockImplementationOnce(async () => {
+        await gate.promise
+        return { ok: true }
+      })
+      const originalCreate = api.doc.create.getMockImplementation()!
+      api.doc.create.mockImplementationOnce(async (opts) => {
+        await gate.promise
+        return originalCreate(opts)
+      })
+      const resolving = documents.resolveConflict(tab.docId, action)
+      await vi.advanceTimersByTimeAsync(0)
+      await documents.handleChanged(changed(tab.docId, 2, 'D2'))
+      gate.resolve()
+      expect(await resolving).toBe(false)
+      expect(tab).toMatchObject({ content: 'local', pendingDisk: { content: 'D2' } })
+      expect(await documents.resolveConflict(tab.docId, 'keep')).toBe(true)
+      expect(tab.confirmedDisk?.content).toBe('D2')
+    }
+  )
+})
 
 describe('регрессии сохранения и recovery', () => {
   it.each(['cancel', 'conflict'] as const)(

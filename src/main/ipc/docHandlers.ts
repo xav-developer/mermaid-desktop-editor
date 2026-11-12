@@ -5,6 +5,9 @@ import { t } from '@shared/i18n'
 import { AppError, ERROR_MESSAGES } from '@shared/errors'
 import {
   IPC,
+  EVENTS,
+  type FileObservation,
+  type SaveWatchResult,
   type DiskSnapshot,
   type DocumentFormat,
   type DocumentSnapshot,
@@ -20,7 +23,8 @@ import {
   validateSaveRequest
 } from '@shared/validators'
 import { SUPPORTED_EXTENSIONS } from '@shared/constants'
-import type { TextFileData } from '../services/FileService'
+import { encodeContent, sha256, type TextFileData } from '../services/FileService'
+import type { LocalWrite, WatcherEvent } from '../services/FileWatcher'
 import type { AppContext } from './context'
 
 export function ensureExtension(filePath: string, extension: string): string {
@@ -94,6 +98,87 @@ async function diskSnapshot(ctx: AppContext, target: string, format?: DocumentFo
 function snapshotOf(ctx: AppContext, docId: string, file: TextFileData): DocumentSnapshot {
   const record = ctx.registry.getOrThrow(docId)
   return ctx.registry.snapshot(record, file)
+}
+
+/** Вызывается только в registry.operations; watcher никогда не ждёт эту очередь. */
+export async function publishWatcherEvent(
+  ctx: AppContext,
+  docId: string,
+  event: WatcherEvent
+): Promise<FileObservation | null> {
+  const record = ctx.registry.get(docId)
+  if (!record || !ctx.watcher.acknowledge(docId, event.observation)) {
+    if (event.type === 'renamed') ctx.watcher.finishRename(docId, event.observation)
+    return null
+  }
+  const observation = event.observation
+  const displayPath = record.displayPath ?? event.path
+  let published: FileObservation
+  if (event.type === 'error') {
+    ctx.send(EVENTS.fileWatchError, { docId, message: event.message })
+    return null
+  }
+  if (event.type === 'renamed') {
+    try {
+      if (record.path !== event.oldPath || (await ctx.files.stat(event.oldPath)).exists) return null
+      const target = path.join(path.dirname(displayPath), path.basename(event.file.realPath))
+      const disk = await rebindDocument(ctx, docId, target, event.file.identity, event.file)
+      published = disk
+        ? {
+            type: 'rebound',
+            event: { docId, oldPath: displayPath, disk, observation: disk.observation }
+          }
+        : { type: 'missing', event: { docId, path: displayPath, reason: 'renamed', observation } }
+    } finally {
+      ctx.watcher.finishRename(docId, observation)
+    }
+  } else if (event.type === 'missing') {
+    published = { type: 'missing', event: { docId, path: displayPath, reason: event.reason, observation } }
+  } else {
+    const file = event.file
+    record.hash = file.hash
+    record.mtimeMs = file.mtimeMs
+    record.size = file.size
+    const disk = {
+      docId,
+      path: displayPath,
+      content: file.content,
+      format: file.format,
+      mtimeMs: file.mtimeMs,
+      size: file.size,
+      hash: file.hash,
+      eol: file.eol,
+      bom: file.bom,
+      observation
+    }
+    published =
+      event.type === 'appeared'
+        ? { type: 'appeared', event: { ...disk, exists: true, readOnly: file.readOnly } }
+        : { type: 'changed', event: disk }
+  }
+  const channels = {
+    changed: EVENTS.fileChanged,
+    appeared: EVENTS.fileAppeared,
+    missing: EVENTS.fileMissing,
+    rebound: EVENTS.fileRebound
+  }
+  ctx.send(channels[published.type], published.event)
+  return published
+}
+
+async function finishWrite(
+  ctx: AppContext,
+  docId: string,
+  token: LocalWrite,
+  success: boolean
+): Promise<SaveWatchResult> {
+  const finished = await ctx.watcher.finishWrite(token, success)
+  const events: FileObservation[] = []
+  for (const event of finished.events) {
+    const published = await publishWatcherEvent(ctx, docId, event)
+    if (published) events.push(published)
+  }
+  return { ...finished.observation, events }
 }
 
 async function openDocument(
@@ -180,6 +265,7 @@ async function saveAsFlow(
     }
   }
 
+  let write: LocalWrite | undefined
   try {
     const shownDisk = await diskSnapshot(ctx, realTarget, record.format)
     if (shownDisk.exists) {
@@ -187,6 +273,12 @@ async function saveAsFlow(
       if (!(await ctx.dialogs.confirmOverwrite(ctx.getWindow(), shownDisk)))
         return { ok: false, canceled: true }
     }
+    write = await ctx.watcher.beginWrite(
+      docId,
+      realTarget,
+      { ...shownDisk, format: record.format },
+      sha256(encodeContent(content, eol, bom, record.format))
+    )
     const checkedDisk = await diskSnapshot(ctx, realTarget, record.format)
     if (
       checkedDisk.exists !== shownDisk.exists ||
@@ -196,7 +288,6 @@ async function saveAsFlow(
       return { ok: false, code: 'CONFLICT', message: ERROR_MESSAGES.SAVE_CONFLICT }
     }
     const written = await ctx.files.writeAtomic(realTarget, content, eol, bom, record.format)
-    if (record.path && record.path !== realTarget) ctx.watcher.unwatch(docId)
     ctx.registry.updateAfterSave(docId, {
       path: realTarget,
       displayPath: finalPath,
@@ -205,17 +296,19 @@ async function saveAsFlow(
       hash: written.hash,
       readOnly: false
     })
-    ctx.watcher.watch(docId, realTarget, {
-      format: record.format,
-      hash: written.hash,
-      mtimeMs: written.mtimeMs,
-      size: written.size
-    })
-    await ctx.settings.addRecentFile(finalPath)
+    let watch: SaveWatchResult
+    try {
+      await ctx.settings.addRecentFile(finalPath)
+    } finally {
+      // Путь уже committed: даже ошибка recent-files не возвращает старую привязку.
+      watch = await finishWrite(ctx, docId, write, true)
+      write = undefined
+    }
     ctx.rebuildMenu()
     ctx.logger.info('doc.save_as', { docId: docId.slice(0, 8), size: written.size })
     return {
       ok: true,
+      watch,
       path: finalPath,
       mtimeMs: written.mtimeMs,
       size: written.size,
@@ -227,7 +320,11 @@ async function saveAsFlow(
     const appError = error instanceof AppError ? error : new AppError('SAVE_UNKNOWN')
     return { ok: false, code: saveErrorCode(appError), message: appError.message }
   } finally {
-    release()
+    try {
+      if (write) await finishWrite(ctx, docId, write, false)
+    } finally {
+      release()
+    }
   }
 }
 
@@ -317,7 +414,9 @@ export function registerDocHandlers(ctx: AppContext): void {
     {
       const stat = await ctx.files.stat(record.path)
       if (stat.exists && request.expectedMtimeMs !== null && stat.mtimeMs !== request.expectedMtimeMs) {
-        const disk = await diskSnapshot(ctx, record.path, record.format)
+        const disk = await ctx.watcher.readSnapshot(request.docId, () =>
+          diskSnapshot(ctx, record.path!, record.format)
+        )
         return {
           ok: false,
           code: 'CONFLICT',
@@ -328,7 +427,9 @@ export function registerDocHandlers(ctx: AppContext): void {
       if (stat.exists && request.expectedHash) {
         const hash = await ctx.files.hashFile(record.path)
         if (hash && hash !== request.expectedHash) {
-          const disk = await diskSnapshot(ctx, record.path, record.format)
+          const disk = await ctx.watcher.readSnapshot(request.docId, () =>
+            diskSnapshot(ctx, record.path!, record.format)
+          )
           return {
             ok: false,
             code: 'CONFLICT',
@@ -339,31 +440,38 @@ export function registerDocHandlers(ctx: AppContext): void {
       }
     }
 
+    let write: LocalWrite | undefined
+    const savedPath = record.path
+    const displayPath = record.displayPath ?? savedPath
     try {
+      write = await ctx.watcher.beginWrite(
+        request.docId,
+        savedPath,
+        { ...record, format: record.format },
+        sha256(encodeContent(request.content, request.eol, request.bom, record.format))
+      )
       const written = await ctx.files.writeAtomic(
-        record.path,
+        savedPath,
         request.content,
         request.eol,
         request.bom,
         record.format
       )
       ctx.registry.updateAfterSave(request.docId, {
-        path: record.path,
-        displayPath: record.displayPath ?? record.path,
+        path: savedPath,
+        displayPath,
         mtimeMs: written.mtimeMs,
         size: written.size,
         hash: written.hash,
         readOnly: false
       })
-      ctx.watcher.noteFileState(request.docId, {
-        hash: written.hash,
-        mtimeMs: written.mtimeMs,
-        size: written.size
-      })
+      const watch = await finishWrite(ctx, request.docId, write, true)
+      write = undefined
       ctx.logger.info('doc.save', { docId: request.docId.slice(0, 8), size: written.size })
       return {
         ok: true,
-        path: record.displayPath ?? record.path,
+        watch,
+        path: displayPath,
         mtimeMs: written.mtimeMs,
         size: written.size,
         hash: written.hash,
@@ -374,6 +482,8 @@ export function registerDocHandlers(ctx: AppContext): void {
       const appError = error instanceof AppError ? error : new AppError('SAVE_UNKNOWN')
       ctx.logger.error('doc.save_failed', { code: appError.code })
       return { ok: false, code: saveErrorCode(appError), message: appError.message }
+    } finally {
+      if (write) await finishWrite(ctx, request.docId, write, false)
     }
   })
 
@@ -437,23 +547,28 @@ export async function rebindDocument(
   ctx: AppContext,
   docId: string,
   target: string,
-  identity?: TextFileData['identity']
+  identity?: TextFileData['identity'],
+  observed?: TextFileData
 ): Promise<DiskSnapshot | null> {
   const record = ctx.registry.get(docId)
   if (!record) return null
-  const file = await ctx.files.tryReadTextFile(target)
+  const current = await ctx.files.tryReadTextFile(target)
+  const file = observed ?? current
   if (!file || file.format !== record.format) return null
   if (!validateOpenPath(target, process.platform).ok) return null
   if (
     identity &&
-    (file.identity.dev !== identity.dev || file.identity.ino !== identity.ino || file.identity.nlink !== 1)
+    (!current ||
+      current.identity.dev !== identity.dev ||
+      current.identity.ino !== identity.ino ||
+      current.identity.nlink !== 1)
   )
     return null
   const release = ctx.registry.reserve(file.realPath, docId)
   if (!release) return null
   try {
     ctx.registry.updateFromFile(docId, file, target)
-    ctx.watcher.watch(docId, file.realPath, {
+    const observation = ctx.watcher.watch(docId, file.realPath, {
       format: record.format,
       hash: file.hash,
       mtimeMs: file.mtimeMs,
@@ -461,6 +576,7 @@ export async function rebindDocument(
       identity: file.identity
     })
     return {
+      observation,
       exists: true,
       path: target,
       content: file.content,

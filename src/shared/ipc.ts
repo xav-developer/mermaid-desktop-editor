@@ -156,6 +156,7 @@ export interface OpenPathRequest {
 }
 
 export interface DiskSnapshot {
+  observation?: FileObservationVersion
   format?: DocumentFormat
   exists: boolean
   path: string
@@ -193,6 +194,7 @@ export type SaveErrorCode =
 export type SaveResult =
   | {
       ok: true
+      watch?: SaveWatchResult
       path: string
       mtimeMs: number
       size: number
@@ -204,6 +206,7 @@ export type SaveResult =
   | { ok: false; canceled?: false; code: SaveErrorCode; message: string; conflict?: DiskSnapshot }
 
 export interface FileChangedEvent {
+  observation?: FileObservationVersion
   format?: DocumentFormat
   path?: string
   docId: string
@@ -216,12 +219,14 @@ export interface FileChangedEvent {
 }
 
 export interface FileReboundEvent {
+  observation?: FileObservationVersion
   docId: string
   oldPath: string
   disk: DiskSnapshot
 }
 
 export interface FileMissingEvent {
+  observation?: FileObservationVersion
   path?: string
   docId: string
   reason: 'deleted' | 'renamed' | 'unavailable'
@@ -229,6 +234,22 @@ export interface FileMissingEvent {
 
 export interface FileAppearedEvent extends DiskSnapshot {
   docId: string
+}
+
+/** Порядок наблюдений в текущей Main session, не версия файловой системы. */
+export interface FileObservationVersion {
+  binding: number
+  version: number
+}
+
+export type FileObservation =
+  | { type: 'changed'; event: FileChangedEvent }
+  | { type: 'appeared'; event: FileAppearedEvent }
+  | { type: 'missing'; event: FileMissingEvent }
+  | { type: 'rebound'; event: FileReboundEvent }
+
+export interface SaveWatchResult extends FileObservationVersion {
+  events: FileObservation[]
 }
 
 export interface FileWatchErrorEvent {
