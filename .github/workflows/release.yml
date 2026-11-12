@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   build:
@@ -20,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             script: dist:mac
           - os: ubuntu-24.04
             script: dist:linux
@@ -76,6 +77,18 @@ jobs:
     needs: checksums
     runs-on: ubuntu-24.04
     steps:
+      - name: Проверить CI релизного commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          ci_run="$(gh run list --workflow ci.yml --commit "$TARGET_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -z "$ci_run" ]; then
+            echo "::error::Для релизного commit нет прогона CI"
+            exit 1
+          fi
+          gh run watch "$ci_run" --exit-status
       - uses: actions/download-artifact@v4
         with:
           path: release
