@@ -1,5 +1,14 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { RENDER_IPC, type RenderRequest, type RenderOutcome } from '@shared/render'
+import type {
+  ExplorerState,
+  ExplorerRootResult,
+  ExplorerDirectoryRequest,
+  ExplorerListing,
+  ExplorerInvalidation,
+  ExplorerSubscriptions,
+  ExplorerExternalResult
+} from '@shared/explorer'
 import {
   IPC,
   EVENTS,
@@ -47,6 +56,22 @@ function subscribe<T>(channel: string, callback: (payload: T) => void): Unsubscr
 }
 
 const api = {
+  explorer: {
+    state: (): Promise<ExplorerState> => ipcRenderer.invoke(IPC.explorerState),
+    choose: (): Promise<ExplorerRootResult> => ipcRenderer.invoke(IPC.explorerChoose),
+    read: (request: ExplorerDirectoryRequest): Promise<ExplorerListing> =>
+      ipcRenderer.invoke(IPC.explorerRead, request),
+    subscribe: (request: ExplorerSubscriptions): Promise<void> =>
+      ipcRenderer.invoke(IPC.explorerSubscribe, request),
+    preferences: (patch: { visible?: boolean; width?: number }): Promise<ExplorerState> =>
+      ipcRenderer.invoke(IPC.explorerPreferences, patch),
+    external: (paths: string[]): Promise<ExplorerExternalResult> =>
+      ipcRenderer.invoke(IPC.explorerExternal, paths),
+    identity: (docId: string | null): Promise<string | null> =>
+      ipcRenderer.invoke(IPC.explorerIdentity, docId),
+    onChanged: (cb: (event: ExplorerInvalidation) => void): Unsubscribe =>
+      subscribe(EVENTS.explorerChanged, cb)
+  },
   render: {
     run: (request: Omit<RenderRequest, 'id'>): Promise<RenderOutcome> =>
       ipcRenderer.invoke(RENDER_IPC.run, request),

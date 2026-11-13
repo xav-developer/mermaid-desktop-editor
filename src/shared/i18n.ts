@@ -2,6 +2,37 @@ export type Language = 'ru' | 'en'
 
 // Пары задают один закрытый набор ключей для обоих языков.
 export const messages = {
+  explorer: ['Проводник', 'Explorer'],
+  openFolder: ['Открыть папку…', 'Open folder…'],
+  expandBranch: ['Развернуть ветку', 'Expand branch'],
+  collapseBranch: ['Свернуть ветку', 'Collapse branch'],
+  explorerEmpty: ['Папка пуста', 'Empty folder'],
+  explorerLoading: ['Загрузка каталогов: {count}', 'Loading directories: {count}'],
+  explorerPartial: [
+    'Обход остановлен или завершён с ошибками; повторите загрузку.',
+    'Traversal stopped or completed with errors; retry loading.'
+  ],
+  explorerUnavailable: [
+    'Папка недоступна. Повторите загрузку или выберите другую папку.',
+    'Folder unavailable. Retry or choose another folder.'
+  ],
+  explorerWatch: ['Наблюдение недоступно. Повторите загрузку.', 'Watching unavailable. Retry loading.'],
+  explorerLimit: [
+    'Достигнут предел ресурсов. Сверните другие ветки и повторите загрузку.',
+    'Resource limit reached. Collapse other branches and retry.'
+  ],
+  explorerBusy: [
+    'Каталог меняется слишком быстро. Повторите загрузку.',
+    'Directory is changing too quickly. Retry loading.'
+  ],
+  explorerRetry: ['Повторить загрузку', 'Retry loading'],
+  explorerLink: ['Ссылка на каталог: обход отключён', 'Directory link: traversal disabled'],
+  explorerSingleRoot: [
+    'Проводник поддерживает одну корневую папку. Пропущено: {count}.',
+    'Explorer supports one root folder. Ignored: {count}.'
+  ],
+  explorerResize: ['Ширина проводника', 'Explorer width'],
+  explorerActive: ['Активный документ', 'Active document'],
   renderHostUnavailable: [
     'Процесс рендеринга недоступен. Повторите попытку.',
     'Render process is unavailable. Please retry.'

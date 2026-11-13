@@ -271,3 +271,22 @@
 **Статус реализации (2026-11-01):** все 100 требований реализованы и покрыты автоматическими проверками. CI (GitHub Actions) зелёный на macOS/Linux/Windows, релиз `v0.1.0` опубликован с `.dmg`, `.AppImage`, portable `.exe` и `SHA256SUMS.txt`; результаты — `docs/05-acceptance-report.md`.
 
 Числа этой сводки относятся к MVP, не к приёмке SVG-only. R-5.4.3 снято решением пользователя; текущие проверки перечислены выше. Исторический успех CI не подтверждает новую сборку на Arch Linux/Wayland.
+
+## 19. Проводник: соответствие требованиям
+
+| Критерий | Реализация | Проверки |
+| --- | --- | --- |
+| E1: open file/folder, batches, cancel | DialogService, menu, explorerHandlers, App external queue | explorerHandlers unit, explorer E2E, existing external-input E2E |
+| E2: фильтрация, сортировка, выбор, symlinks, dedup | DirectoryExplorer, explorerStore, FileExplorer, прежний documentStore | real FS directoryExplorer unit, explorerStore unit, explorer E2E |
+| E3: visibility, width, session isolation | outer workspace, narrow preferences, settings normalization | explorerSettings unit, explorer E2E layout/restart |
+| E4: выбранная ветка, cancel, partial errors | explorerStore | controlled late-response unit, lazy traversal E2E |
+| E5: owner, generation, revision, containment | trustedIpc, explorerHandlers, DirectoryExplorer | explorerHandlers unit, directoryExplorer real FS/barriers |
+| E6: каталоговые watchers и retry | DirectoryExplorer | directoryExplorer unit, explorer E2E create/rename/unlink/Save As |
+| E7: drain, Cancel, reopen | index window-owned explorer | shutdown E2E, existing document lifecycle tests |
+| E8: ARIA, клавиатура, темы, ru/en, layout | FileExplorer, App, i18n, CSS | explorer E2E keyboard/zoom/themes |
+| E9: unit/integration/E2E и настоящий exit | tests/unit/explorer*, directoryExplorer, tests/e2e/explorer, shutdown | фактические команды и платформы в docs14 |
+| E10: текущая документация и история | README, docs00/02/03/14, CHANGELOG | final diff и hash неизменённого docs13 |
+| E11: границы изменения | четыре новые ответственности, прежний lifecycle | final diff, package/lock/version/history без изменений |
+
+Таблица — карта требований, не независимый verdict. Результаты реализации и
+незапущенные платформенные проверки перечислены в `14-file-explorer-verification.md`.

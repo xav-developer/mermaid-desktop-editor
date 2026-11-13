@@ -25,17 +25,18 @@ import { FileWatcher } from './services/FileWatcher'
 import { RecoveryStore } from './services/RecoveryStore'
 import { DialogService } from './services/DialogService'
 import { RenderHost } from './services/RenderHost'
+import { DirectoryExplorer } from './services/DirectoryExplorer'
 
 app.setName(APP_NAME)
-const pendingOpen = openArguments(process.argv, process.cwd(), Boolean(process.defaultApp))
+const pendingOpen = [openArguments(process.argv, process.cwd(), Boolean(process.defaultApp))]
 let deliverOpen: (() => void) | undefined
 app.on('open-file', (event, filePath) => {
   event.preventDefault()
-  pendingOpen.push(filePath)
+  pendingOpen.push([filePath])
   deliverOpen?.()
 })
 app.on('second-instance', (_event, argv, cwd) => {
-  pendingOpen.push(...openArguments(argv, cwd, Boolean(process.defaultApp)))
+  pendingOpen.push(openArguments(argv, cwd, Boolean(process.defaultApp)))
   deliverOpen?.()
 })
 
@@ -80,6 +81,7 @@ async function bootstrap(): Promise<void> {
   const isDev = !app.isPackaged
 
   let windowHandle: MainWindowHandle | null = null
+  let explorer: DirectoryExplorer | null = null
   let untitledSeq = 0
   let quitPending = false
   let cleanedUp = false
@@ -120,6 +122,7 @@ async function bootstrap(): Promise<void> {
   const finishClose = (): void => {
     if (closingWindow || cleanupPromise) return
     closingWindow = true
+    void explorer?.dispose()
     const win = getWindow()
     windowHandle?.markAllowClose()
     if (win && !win.isDestroyed()) win.close()
@@ -151,6 +154,7 @@ async function bootstrap(): Promise<void> {
   })
 
   const ctx: AppContext = {
+    getExplorer: () => explorer,
     logger,
     settings,
     files,
@@ -210,7 +214,10 @@ async function bootstrap(): Promise<void> {
     if (!win) return
     if (win.isMinimized()) win.restore()
     win.focus()
-    if (rendererReady && pendingOpen.length) send(EVENTS.openPaths, pendingOpen.splice(0))
+    if (rendererReady)
+      for (const batch of pendingOpen.splice(0)) {
+        if (batch.length) send(EVENTS.openPaths, batch)
+      }
   }
   trustedIpc(ctx).handle(IPC.appReady, () => {
     rendererReady = true
@@ -220,17 +227,29 @@ async function bootstrap(): Promise<void> {
   const openWindow = (): void => {
     closingWindow = false
     windowHandle = createMainWindow({ settings, logger, isDev, devServerUrl: devUrl })
+    const owner = windowHandle.win.webContents
+    const windowExplorer = new DirectoryExplorer(
+      settings.get().explorer,
+      (event) => {
+        if (ctx.canMutate(owner)) send(EVENTS.explorerChanged, event)
+      },
+      (patch) => (ctx.canMutate(owner) ? settings.update({ explorer: patch }) : Promise.resolve())
+    )
+    explorer = windowExplorer
     windowHandle.win.on('closed', () => {
       closingWindow = true
       rendererReady = false
       cancelExports?.()
-      windowDrain = Promise.all([attempt('render', () => renderHost.dispose()), drainMutations()]).then(
-        async () => {
-          await attempt('watcher', () => watcher.dispose())
-          // Fallback обходит doc.close: новые records получат новые watchers; recovery сохраняем.
-          for (const record of registry.all()) registry.remove(record.docId)
-        }
-      )
+      const explorerDrain = windowExplorer.dispose()
+      windowDrain = Promise.all([
+        attempt('explorer', () => explorerDrain),
+        attempt('render', () => renderHost.dispose()),
+        drainMutations()
+      ]).then(async () => {
+        await attempt('watcher', () => watcher.dispose())
+        // Fallback обходит doc.close: новые records получат новые watchers; recovery сохраняем.
+        for (const record of registry.all()) registry.remove(record.docId)
+      })
       if (quitPending || process.platform !== 'darwin') void cleanup()
     })
   }

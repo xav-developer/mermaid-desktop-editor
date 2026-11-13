@@ -74,6 +74,20 @@ async function requestQuit(run: Run, closeWindow = false): Promise<void> {
   }, closeWindow)
 }
 
+async function openExplorer(run: Run): Promise<string> {
+  const folder = path.join(run.workDir, 'explorer')
+  await fs.mkdir(folder)
+  await fs.writeFile(path.join(folder, 'before.mmd'), '')
+  await run.app.evaluate(({ BrowserWindow }, folder) => {
+    process.env['MDE_E2E_OPEN_FOLDER'] = folder
+    BrowserWindow.getAllWindows()
+      .find((win) => win.webContents.getURL().endsWith('/index.html'))!
+      .webContents.send('menu:command', { command: 'file.openFolder' })
+  }, folder)
+  await expect(run.page.locator('[data-path="before.mmd"]')).toBeVisible()
+  return folder
+}
+
 test.describe('штатный выход main + descendants (PID + start time)', () => {
   test.skip(
     process.platform === 'win32',
@@ -84,6 +98,7 @@ test.describe('штатный выход main + descendants (PID + start time)',
     test(`${decision}: Quit/крестик со служебным окном завершается без forced cleanup`, async () => {
       const run = await launchApp({ env: { MDE_E2E_CONFIRM: decision } })
       try {
+        await openExplorer(run)
         await setContent(run.page, 'flowchart TD\n A-->B')
         expect(await waitForRender(run.page)).toBe('ok')
         await run.app.evaluate(({ BrowserWindow }) => {
@@ -107,6 +122,7 @@ test.describe('штатный выход main + descendants (PID + start time)',
   test('Cancel и repeated Quit не обходят confirmation; следующий Quit завершает процесс', async () => {
     const run = await launchApp({ env: { MDE_E2E_CONFIRM: 'cancel' } })
     try {
+      const folder = await openExplorer(run)
       await setContent(run.page, 'flowchart TD\n A-->B')
       expect(await waitForRender(run.page)).toBe('ok')
       await run.app.evaluate(({ app }) => {
@@ -115,6 +131,8 @@ test.describe('штатный выход main + descendants (PID + start time)',
       })
       await expect(run.page.locator('.cm-content')).toContainText('A-->B')
       expect(run.app.process().exitCode).toBeNull()
+      await fs.writeFile(path.join(folder, 'after-cancel.mmd'), '')
+      await expect(run.page.locator('[data-path="after-cancel.mmd"]')).toBeVisible()
       await run.app.evaluate(() => {
         process.env['MDE_E2E_CONFIRM'] = 'discard'
       })
@@ -253,6 +271,7 @@ test.describe('штатный выход main + descendants (PID + start time)',
     test.skip(process.platform !== 'darwin', 'Специфично для macOS')
     const run = await launchApp()
     try {
+      const folder = await openExplorer(run)
       await setContent(run.page, 'flowchart TD\n A-->B')
       expect(await waitForRender(run.page)).toBe('ok')
       await requestQuit(run, true)
@@ -262,6 +281,26 @@ test.describe('штатный выход main + descendants (PID + start time)',
       await expect.poll(() => run.app.windows().length).toBeGreaterThan(0)
       const page = run.app.windows().find((page) => page.url().endsWith('/index.html'))!
       await page.waitForSelector('.app')
+      await expect(page.locator('[data-path="before.mmd"]')).toBeVisible()
+      await fs.writeFile(path.join(folder, 'after-reopen.mmd'), '')
+      await expect(page.locator('[data-path="after-reopen.mmd"]')).toBeVisible()
+      await observeExit(run, () => requestQuit(run))
+    } finally {
+      await run.close()
+    }
+  })
+
+  test('Quit при активном lazy обходе закрывает watchers и все процессы до cleanup', async () => {
+    const run = await launchApp()
+    try {
+      const folder = await openExplorer(run)
+      for (let index = 0; index < 100; index++)
+        await fs.mkdir(path.join(folder, `branch-${index}`, 'child'), { recursive: true })
+      await expect(run.page.locator('[data-path="branch-99"]')).toBeVisible()
+      await run.page.locator('.explorer__header').getByRole('button', { name: 'Развернуть ветку' }).click()
+      await expect(
+        run.page.locator('.explorer__header').getByRole('button', { name: 'Развернуть ветку' })
+      ).toBeDisabled()
       await observeExit(run, () => requestQuit(run))
     } finally {
       await run.close()

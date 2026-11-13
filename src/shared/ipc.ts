@@ -5,6 +5,13 @@
  */
 
 export const IPC = {
+  explorerState: 'explorer:state',
+  explorerChoose: 'explorer:choose',
+  explorerRead: 'explorer:read',
+  explorerSubscribe: 'explorer:subscribe',
+  explorerPreferences: 'explorer:preferences',
+  explorerExternal: 'explorer:external',
+  explorerIdentity: 'explorer:identity',
   // app
   appGetInfo: 'app:getInfo',
   appReady: 'app:ready',
@@ -50,6 +57,7 @@ export const IPC = {
 } as const
 
 export const EVENTS = {
+  explorerChanged: 'explorer:changed',
   openPaths: 'app:openPaths',
   fileChanged: 'file:changed',
   fileRebound: 'file:rebound',
@@ -67,6 +75,7 @@ export type Eol = 'lf' | 'crlf'
 export type DocumentFormat = 'mermaid' | 'markdown'
 
 export interface Settings {
+  explorer: { rootPath: string | null; visible: boolean; width: number }
   version: number
   editor: { fontSize: number; wrap: boolean; indent: number }
   ui: {
@@ -299,6 +308,7 @@ export interface ExportSvgRequest {
 }
 
 export type MenuCommandId =
+  | 'file.openFolder'
   | 'file.new'
   | 'file.open'
   | 'file.openRecent'

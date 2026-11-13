@@ -28,11 +28,50 @@ import { t } from './i18n'
 import { language } from './i18n'
 import { mermaidBlocks, blockSource } from '@shared/markdown'
 import { SerialQueue } from '@shared/SerialQueue'
+import { createExplorerStore } from './stores/explorerStore'
+import FileExplorer from './components/FileExplorer.vue'
+import type { ExplorerError } from '@shared/explorer'
 
 const api = getApi()
 const documents = createDocumentStore(api)
 const settings = createSettingsStore(api)
 const ui = createUiStore()
+const explorer = createExplorerStore(api.explorer)
+const activeExplorerPath = ref<string | null>(null)
+let identityRevision = 0
+watch(
+  () => [documents.active.value?.docId, documents.active.value?.path],
+  async () => {
+    const revision = ++identityRevision
+    const path = await api.explorer.identity(documents.active.value?.docId ?? null).catch(() => null)
+    if (revision === identityRevision) activeExplorerPath.value = path
+  }
+)
+function explorerError(error: ExplorerError | undefined): void {
+  if (error) ui.toast(t(error === 'limit' ? 'explorerLimit' : 'explorerUnavailable'), 'error')
+}
+async function chooseFolder(): Promise<void> {
+  try {
+    explorerError(await explorer.choose())
+  } catch {
+    explorerError('unavailable')
+  }
+}
+let externalQueue = Promise.resolve()
+function openExternal(paths: string[]): Promise<void> {
+  externalQueue = externalQueue
+    .catch(() => undefined)
+    .then(async () => {
+      const result = await api.explorer.external(paths)
+      if (result.root) explorerError(await explorer.accept(result.root))
+      if (result.ignoredFolders) ui.toast(t('explorerSingleRoot', { count: result.ignoredFolders }))
+      for (const path of result.files) await documents.openPath(path)
+    })
+    .catch(() => {
+      explorerError('unavailable')
+    })
+  return externalQueue
+}
 
 const appInfo = ref<AppInfo | null>(null)
 const recoveryEntries = ref<RecoveryEntryMeta[]>([])
@@ -397,6 +436,9 @@ async function handleMenuCommand(command: MenuCommand): Promise<void> {
     case 'file.open':
       await documents.openDialog()
       break
+    case 'file.openFolder':
+      await chooseFolder()
+      break
     case 'file.openRecent': {
       const payload = command.payload as { path?: string; clear?: boolean } | undefined
       if (payload?.clear) {
@@ -615,12 +657,16 @@ let closePending = false
 onMounted(async () => {
   appInfo.value = await api.app.getInfo().catch(() => null)
   await settings.init()
+  // Медленный сохранённый root не задерживает восстановление документов.
+  const explorerReady = explorer.init().catch(() => {
+    explorerError('unavailable')
+  })
   await mermaidRenderer.prepare(settings.state.resolvedTheme).catch(() => undefined)
 
   unsubscribers.push(api.app.onMenuCommand((command) => void handleMenuCommand(command)))
   unsubscribers.push(
-    api.app.onOpenPaths(async (paths) => {
-      for (const path of paths) await documents.openPath(path)
+    api.app.onOpenPaths((paths) => {
+      void openExternal(paths)
     })
   )
   unsubscribers.push(
@@ -640,6 +686,7 @@ onMounted(async () => {
           sessionPaused = false
           persistSession()
         }
+        if (canClose) explorer.dispose()
         await api.app.respondClose(canClose ? 'close' : 'cancel')
       } catch {
         sessionPaused = false
@@ -675,6 +722,7 @@ onMounted(async () => {
   }
 
   recoveryEntries.value = await api.recovery.list().catch(() => [])
+  await explorerReady
   sessionPaused = false
   if (recoveryEntries.value.length > 0) ui.openDialog('recovery')
   else await api.app.ready()
@@ -753,13 +801,13 @@ function installTestHooks(): void {
 async function onDrop(event: DragEvent): Promise<void> {
   if (!event.dataTransfer?.files.length) return
   event.preventDefault()
-  for (const file of event.dataTransfer.files) {
-    const path = api.doc.droppedPath(file)
-    if (path) await documents.openPath(path)
-  }
+  await openExternal(
+    Array.from(event.dataTransfer.files, (file) => api.doc.droppedPath(file)).filter(Boolean)
+  )
 }
 
 onBeforeUnmount(() => {
+  explorer.dispose()
   for (const unsubscribe of unsubscribers) unsubscribe()
   mermaidRenderer.cancel()
 })
@@ -801,6 +849,15 @@ onBeforeUnmount(() => {
       <button
         class="tool-btn"
         type="button"
+        :aria-pressed="explorer.state.visible"
+        :title="t('explorer')"
+        @click="explorer.setVisible(!explorer.state.visible)"
+      >
+        {{ t('explorer') }}
+      </button>
+      <button
+        class="tool-btn"
+        type="button"
         :aria-pressed="showEditor"
         :disabled="!showPreview"
         :title="t('showEditor')"
@@ -819,54 +876,63 @@ onBeforeUnmount(() => {
         {{ t('diagram') }}
       </button>
     </div>
-    <div ref="workspace" class="workspace" :class="{ 'is-dragging': splitDragging }">
-      <div v-show="showEditor" class="pane-wrap" :style="editorStyle">
-        <EditorPane
-          ref="editorRef"
-          :tab="activeTab"
-          :tabs="documents.state.tabs"
-          :theme="theme"
-          :visible="showEditor"
-          :preferences="settings.state.settings.editor"
-          @change="(docId, content) => documents.setSource(docId, content)"
-          @raw="documents.setContent"
-          @cursor="(docId, line, column) => documents.setCursor(docId, { line, column })"
-          @block="
-            (docId, index) => {
-              const tab = documents.findTab(docId)
-              if (tab) {
-                documents.selectBlock(docId, index)
-              }
-            }
-          "
-          @scroll="
-            (docId, scroll) => {
-              const tab = documents.findTab(docId)
-              if (tab) tab.view.scroll = scroll
-            }
-          "
-        />
-      </div>
-      <Splitter
-        v-if="bothVisible"
-        :dragging="splitDragging"
-        :ratio="ratio"
-        @ratio="settings.setSplitRatio"
-        @start="startDrag"
+    <div class="explorer-workspace">
+      <FileExplorer
+        v-if="explorer.state.visible"
+        :store="explorer"
+        :active-path="activeExplorerPath"
+        @choose="chooseFolder"
+        @open="(path) => documents.openPath(path)"
       />
-      <div v-show="showPreview" class="pane-wrap" :style="previewStyle">
-        <PreviewPane
-          ref="previewRef"
-          :tab="activeTab"
-          @export="openExport"
-          @locate="goToLine"
-          @view="
-            (docId, patch) => {
-              const tab = documents.findTab(docId)
-              if (tab) Object.assign(tab.view.preview, patch)
-            }
-          "
+      <div ref="workspace" class="workspace" :class="{ 'is-dragging': splitDragging }">
+        <div v-show="showEditor" class="pane-wrap" :style="editorStyle">
+          <EditorPane
+            ref="editorRef"
+            :tab="activeTab"
+            :tabs="documents.state.tabs"
+            :theme="theme"
+            :visible="showEditor"
+            :preferences="settings.state.settings.editor"
+            @change="(docId, content) => documents.setSource(docId, content)"
+            @raw="documents.setContent"
+            @cursor="(docId, line, column) => documents.setCursor(docId, { line, column })"
+            @block="
+              (docId, index) => {
+                const tab = documents.findTab(docId)
+                if (tab) {
+                  documents.selectBlock(docId, index)
+                }
+              }
+            "
+            @scroll="
+              (docId, scroll) => {
+                const tab = documents.findTab(docId)
+                if (tab) tab.view.scroll = scroll
+              }
+            "
+          />
+        </div>
+        <Splitter
+          v-if="bothVisible"
+          :dragging="splitDragging"
+          :ratio="ratio"
+          @ratio="settings.setSplitRatio"
+          @start="startDrag"
         />
+        <div v-show="showPreview" class="pane-wrap" :style="previewStyle">
+          <PreviewPane
+            ref="previewRef"
+            :tab="activeTab"
+            @export="openExport"
+            @locate="goToLine"
+            @view="
+              (docId, patch) => {
+                const tab = documents.findTab(docId)
+                if (tab) Object.assign(tab.view.preview, patch)
+              }
+            "
+          />
+        </div>
       </div>
     </div>
 

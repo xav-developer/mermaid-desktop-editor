@@ -42,7 +42,17 @@ test('недоверенный Mermaid-код не исполняет JS и не
       await page.evaluate(() =>
         Object.keys((window as unknown as { api: Record<string, unknown> }).api).sort()
       )
-    ).toEqual(['app', 'dialog', 'doc', 'export', 'recovery', 'render'])
+    ).toEqual(['app', 'dialog', 'doc', 'explorer', 'export', 'recovery', 'render'])
+    expect(await page.evaluate(() => Object.keys(window.api.explorer).sort())).toEqual([
+      'choose',
+      'external',
+      'identity',
+      'onChanged',
+      'preferences',
+      'read',
+      'state',
+      'subscribe'
+    ])
     expect(await page.evaluate(() => Object.keys(window.api.render).sort())).toEqual(['cancel', 'run'])
     const hostSurface = await launched.app.evaluate(async ({ BrowserWindow }) => {
       const host = BrowserWindow.getAllWindows().find((win) =>

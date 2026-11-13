@@ -6,8 +6,10 @@ import type { DocumentRegistry } from '../services/DocumentRegistry'
 import type { FileWatcher } from '../services/FileWatcher'
 import type { RecoveryStore } from '../services/RecoveryStore'
 import type { DialogService } from '../services/DialogService'
+import type { DirectoryExplorer } from '../services/DirectoryExplorer'
 
 export interface AppContext {
+  getExplorer: () => DirectoryExplorer | null
   logger: Logger
   settings: SettingsStore
   files: FileService

@@ -39,6 +39,14 @@ function e2ePathFor(defaultName: string, extension: string): string | null {
 export class DialogService {
   constructor(private readonly logger: Logger) {}
 
+  async openFolder(win: BrowserWindow | null): Promise<string | null> {
+    const override = e2e('MDE_E2E_OPEN_FOLDER')
+    if (override !== undefined) return override || null
+    const options: OpenDialogOptions = { title: t('openFolder'), properties: ['openDirectory'] }
+    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    return result.canceled ? null : (result.filePaths[0] ?? null)
+  }
+
   async confirmExport(win: BrowserWindow | null, target: string, exists: boolean): Promise<boolean> {
     if (e2e('MDE_E2E_CONFIRM') !== undefined) return e2e('MDE_E2E_CONFIRM') !== 'cancel'
     if (e2e('MDE_E2E') === '1') return true

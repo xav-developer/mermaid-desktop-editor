@@ -51,6 +51,7 @@ export function buildMenu(ctx: MenuContext): Menu {
     submenu: [
       { label: t('new'), accelerator: 'CmdOrCtrl+N', click: () => sendCommand('file.new') },
       { label: t('open'), accelerator: 'CmdOrCtrl+O', click: () => sendCommand('file.open') },
+      { label: t('openFolder'), click: () => sendCommand('file.openFolder') },
       { label: t('recent'), submenu: recentSubmenu },
       { type: 'separator' },
       { label: t('save'), accelerator: 'CmdOrCtrl+S', click: () => sendCommand('file.save') },
