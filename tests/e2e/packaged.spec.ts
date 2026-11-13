@@ -4,6 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 
 function packagedExecutable(): string {
+  // Локальная проверка свежей сборки вне release/, без перезаписи существующих артефактов.
+  if (process.env['MDE_PACKAGED_EXECUTABLE']) return process.env['MDE_PACKAGED_EXECUTABLE']
   const root = process.cwd()
   if (process.platform === 'darwin') {
     return path.join(

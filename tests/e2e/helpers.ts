@@ -18,9 +18,11 @@ export interface LaunchedApp {
   close: (options?: { keepProfile?: boolean; keepFiles?: boolean }) => Promise<void>
 }
 
-export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
-  const userData = options.userData ?? (await fs.mkdtemp(path.join(os.tmpdir(), 'mde-e2e-user-')))
-  const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mde-e2e-files-'))
+export function launchEnvironment(
+  userData: string,
+  workDir: string,
+  overrides: Record<string, string> = {}
+): Record<string, string> {
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) {
     if (value !== undefined) env[key] = value
@@ -33,8 +35,17 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     MDE_E2E_NO_SANDBOX: '1',
     // Без этого native-диалог «несохранённые изменения» заблокирует app.close().
     MDE_E2E_CONFIRM: 'discard',
-    ...options.env
+    ...overrides
   })
+  // Playwright удаляет NODE_OPTIONS; настоящий второй процесс должен иметь те же условия.
+  delete env['NODE_OPTIONS']
+  return env
+}
+
+export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
+  const userData = options.userData ?? (await fs.mkdtemp(path.join(os.tmpdir(), 'mde-e2e-user-')))
+  const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mde-e2e-files-'))
+  const env = launchEnvironment(userData, workDir, options.env)
 
   const app = await electron.launch({
     args: [path.resolve(process.cwd(), 'out/main/index.js'), ...(options.args ?? [])],
@@ -67,6 +78,18 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       }
     }
   }
+}
+
+/** Штатный Quit с проверкой выхода процесса, без fallback на SIGKILL. */
+export async function quitApp(launched: LaunchedApp): Promise<void> {
+  const proc = launched.app.process()
+  const exited = new Promise<void>((resolve, reject) => {
+    proc.once('exit', (code, signal) => {
+      if (code === 0 && signal === null) resolve()
+      else reject(new Error(`Приложение завершилось: code=${code}, signal=${signal}`))
+    })
+  })
+  await Promise.all([launched.app.close(), exited])
 }
 
 export interface TabState {

@@ -115,5 +115,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: artifacts-${{ matrix.os }}
-          path: release/*
-          retention-days: 14
+          path: |
+            release/*.dmg
+            release/*.AppImage
+            release/*.exe
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7

@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { launchApp, activeTab, state } from './helpers'
-import { defaultBlockView } from '../../src/shared/documentView'
 
 type Run = Awaited<ReturnType<typeof launchApp>>
 const raw = '```mermaid\nflowchart TD\n A-->B\n```\n'
@@ -47,15 +46,14 @@ for (const event of ['changed', 'missing', 'rebound'] as const) {
         moved = path.join(run.workDir, 'moved.md')
       await fs.writeFile(a, raw)
       await fs.writeFile(b, raw)
-      await run.page.evaluate(
-        ({ a, view }) =>
-          window.api.app.setSession({
-            openPaths: [a],
-            activePath: a,
-            views: [{ path: a, view }]
-          }),
-        { a, view: { ...defaultBlockView(), blockIndex: 0 } }
-      )
+      await open(run, a)
+      await expect
+        .poll(() => run.page.evaluate(() => window.api.app.getSession()))
+        .toMatchObject({
+          openPaths: [a],
+          activePath: a,
+          views: [{ path: a, view: { blockIndex: 0 } }]
+        })
       await run.page.addInitScript(() => {
         const digest = crypto.subtle.digest.bind(crypto.subtle)
         const hashes: Array<() => Promise<void>> = []

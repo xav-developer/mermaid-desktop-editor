@@ -83,16 +83,19 @@ async function bootstrap(): Promise<void> {
   let untitledSeq = 0
   let quitPending = false
   let cleanedUp = false
+  let cleanupPromise: Promise<void> | undefined
   let rendererReady = false
 
-  const cleanup = async (): Promise<void> => {
-    if (cleanedUp) return
-    cleanedUp = true
-    logger.info('app.quit')
-    watcher.dispose()
-    renderHost.dispose()
-    await settings.flush().catch(() => undefined)
-    await logger.flush().catch(() => undefined)
+  const cleanup = (): Promise<void> => {
+    cleanupPromise ??= (async () => {
+      logger.info('app.quit')
+      watcher.dispose()
+      renderHost.dispose()
+      await settings.flush().catch(() => undefined)
+      await logger.flush().catch(() => undefined)
+      cleanedUp = true
+    })()
+    return cleanupPromise
   }
 
   const finishClose = (): void => {
@@ -212,8 +215,10 @@ async function bootstrap(): Promise<void> {
 
   app.on('before-quit', (event) => {
     if (cleanedUp) return
+    event.preventDefault()
+    // Повторный Quit не должен обходить незавершённую запись настроек.
+    if (cleanupPromise) return
     if (getWindow()) {
-      event.preventDefault()
       if (quitPending && windowHandle?.isClosePending()) return
       quitPending = true
       const requested = windowHandle?.requestClose() ?? false
@@ -224,7 +229,6 @@ async function bootstrap(): Promise<void> {
       }
       return
     }
-    event.preventDefault()
     void cleanup().finally(() => app.quit())
   })
 

@@ -128,6 +128,11 @@ export function createEditor(options: EditorOptions): EditorHandle {
     highlightActiveLineGutter(),
     highlightSpecialChars(),
     EditorView.domEventHandlers({
+      focus: (event, view) => {
+        // Native input может прийти до отложенной синхронизации DOM selection в CodeMirror.
+        if (event.target === view.contentDOM && view.root.activeElement === view.contentDOM) view.focus()
+        return false
+      },
       beforeinput: (event) => {
         if (
           (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') &&
@@ -164,7 +169,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
       {
         key: 'Mod-z',
         run: () => options.undoRouter?.(false) ?? false,
-        shift: () => options.undoRouter?.(true) ?? false
+        shift: (view) => options.undoRouter?.(true) || redo(view)
       },
       {
         key: 'Ctrl-y',

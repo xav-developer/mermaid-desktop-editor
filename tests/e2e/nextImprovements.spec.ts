@@ -9,7 +9,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { spawn } from 'node:child_process'
-import { launchApp, activeTab, state, waitForRender } from './helpers'
+import { launchApp, launchEnvironment, quitApp, activeTab, state, waitForRender } from './helpers'
 import { preserveClipboard, readNativeSvg, restoreClipboard } from './nativeClipboard'
 
 test('N05/N09: cold argv, настоящий second-instance, dedup и reorder после restart', async () => {
@@ -25,15 +25,62 @@ test('N05/N09: cold argv, настоящий second-instance, dedup и reorder �
   try {
     await expect.poll(async () => (await activeTab(run.page)).path).toBe(first)
     const executable = await run.app.evaluate(() => process.execPath)
-    const child = spawn(executable, [path.resolve('out/main/index.js'), second, first], {
-      env: { ...process.env, MDE_USER_DATA: run.userData, MDE_E2E: '1' },
-      stdio: 'ignore'
+    await run.app.evaluate(({ app }) => {
+      const events: Array<{ argv: string[]; cwd: string }> = []
+      Object.assign(globalThis, { __secondInstances: events })
+      app.on('second-instance', (_event, argv, cwd) => events.push({ argv, cwd }))
+    })
+    const child = spawn(
+      executable,
+      [
+        ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
+        path.resolve('out/main/index.js'),
+        second,
+        first
+      ],
+      {
+        env: launchEnvironment(run.userData, run.workDir),
+        cwd: process.cwd(),
+        stdio: ['ignore', 'ignore', 'pipe']
+      }
+    )
+    let stderr = '',
+      error: string | null = null
+    let exit: { code: number | null; signal: string | null } | null = null
+    child.stderr!.on('data', (chunk) => {
+      stderr = (stderr + String(chunk)).slice(-8000)
+    })
+    child.once('error', (cause) => {
+      error = cause.message
+    })
+    child.once('exit', (code, signal) => {
+      exit = { code, signal }
     })
     try {
+      await expect
+        .poll(() => ({ exit, error }), { message: 'Второй процесс должен штатно завершиться' })
+        .toEqual({ exit: { code: 0, signal: null }, error: null })
+      await expect
+        .poll(() =>
+          run.app.evaluate(
+            () => (globalThis as unknown as { __secondInstances: unknown[] }).__secondInstances.length
+          )
+        )
+        .toBe(1)
+      const events = await run.app.evaluate(
+        () =>
+          (globalThis as unknown as { __secondInstances: Array<{ argv: string[]; cwd: string }> })
+            .__secondInstances
+      )
+      expect(events).toHaveLength(1)
+      expect(events[0]!.argv.slice(-2)).toEqual([second, first])
+      expect(events[0]!.cwd).toBe(process.cwd())
       await expect.poll(async () => (await state(run.page)).tabs.filter((tab) => tab.path).length).toBe(2)
       await expect.poll(async () => (await activeTab(run.page)).path).toBe(first)
+    } catch (cause) {
+      throw new Error(`second-instance: ${JSON.stringify({ exit, error, stderr })}`, { cause })
     } finally {
-      child.kill()
+      if (!exit) child.kill()
     }
     await expect(run.page.locator('.tab__title').filter({ hasText: first })).toHaveCount(1)
     await expect(run.page.locator('.tab__title').filter({ hasText: second })).toHaveCount(1)
@@ -57,6 +104,7 @@ test('N05/N09: cold argv, настоящий second-instance, dedup и reorder �
     expect((await state(run.page)).tabs.filter((tab) => tab.path).length).toBe(2)
     await run.page.getByRole('tab').filter({ hasText: first }).click()
     await run.page.getByRole('tab', { selected: true }).press('Shift+End')
+    await quitApp(run)
     await run.close({ keepFiles: true, keepProfile: true })
     restarted = await launchApp({ userData: run.userData })
     expect((await state(restarted.page)).tabs.map((tab) => tab.path)).toEqual([second, first])
@@ -110,6 +158,14 @@ test('N06/N07: native bulk Save/Close и настройки после restart',
     await run.page.locator('#theme-mode').selectOption('dark')
     await run.page.locator('#ui-language').selectOption('en')
     await run.page.keyboard.press('Escape')
+    const bounds = await run.app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((win) => win.isVisible())!
+      win.setSize(960, 640)
+      return win.getNormalBounds()
+    })
+    await quitApp(run)
+    const saved = JSON.parse(await fs.readFile(path.join(run.userData, 'settings.json'), 'utf8'))
+    expect(saved.window).toMatchObject({ ...bounds })
     await run.close({ keepFiles: true, keepProfile: true })
     restarted = await launchApp({ userData: run.userData })
     await expect(restarted.page.locator('.cm-editor')).toHaveCSS('font-size', '23px')
@@ -581,6 +637,7 @@ test('N11: два block preview и cursor сохраняются после ре
     await expect
       .poll(() => run.page.locator('.cm-scroller').evaluate((el) => Math.abs(el.scrollTop - 650)))
       .toBeLessThanOrEqual(1)
+    await quitApp(run)
     await run.close({ keepProfile: true, keepFiles: true })
     const saved = JSON.parse(await fs.readFile(path.join(run.userData, 'settings.json'), 'utf8'))
     const entries = saved.session.views.find((entry: { path: string }) => entry.path === file).view.blocks

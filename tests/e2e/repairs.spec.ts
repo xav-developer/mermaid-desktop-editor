@@ -63,6 +63,43 @@ async function settleLayout(page: Page): Promise<void> {
   })
 }
 
+async function canonicalPreviewTransform(
+  page: Page,
+  expected: Pick<DocumentViewState['preview'], 'zoom' | 'x' | 'y'>
+): Promise<string> {
+  return page.evaluate(({ zoom, x, y }) => {
+    // CSSOM сериализует expected тем же Chromium, не читая canvas под проверкой.
+    const element = document.createElement('div')
+    element.style.cssText = 'position: absolute; visibility: hidden; pointer-events: none;'
+    element.style.transform = `matrix(${zoom}, 0, 0, ${zoom}, ${x}, ${y})`
+    try {
+      document.body.append(element)
+      return getComputedStyle(element).transform
+    } finally {
+      element.remove()
+    }
+  }, expected)
+}
+
+test('preview transform oracle: CSSOM сохраняет различия координат и zoom', async () => {
+  const run = await launchApp()
+  try {
+    const expected = { zoom: 1.2, x: 198.2, y: 201.10000000000002 }
+    const canonical = await canonicalPreviewTransform(run.page, expected)
+    expect(canonical).toBe('matrix(1.2, 0, 0, 1.2, 198.2, 201.1)')
+    expect(await canonicalPreviewTransform(run.page, { ...expected, y: 201.1 })).toBe(canonical)
+    for (const wrong of [
+      { ...expected, x: expected.x + 1 },
+      { ...expected, y: expected.y + 1 },
+      { ...expected, zoom: expected.zoom + 0.01 }
+    ]) {
+      expect(await canonicalPreviewTransform(run.page, wrong), JSON.stringify(wrong)).not.toBe(canonical)
+    }
+  } finally {
+    await run.close()
+  }
+})
+
 test('два файла: точные cursor/scroll и manual preview после restart и переключений', async () => {
   const first = await launchApp()
   let second: Awaited<ReturnType<typeof launchApp>> | null = null
@@ -134,7 +171,7 @@ test('два файла: точные cursor/scroll и manual preview после
       expect(Math.abs(actual.scroll.top - item.view.scroll.top)).toBeLessThanOrEqual(1)
       await expect(second.page.locator('.preview__canvas')).toHaveCSS(
         'transform',
-        `matrix(${item.view.preview.zoom}, 0, 0, ${item.view.preview.zoom}, ${item.view.preview.x}, ${item.view.preview.y})`
+        await canonicalPreviewTransform(second.page, item.view.preview)
       )
     }
     await second.close({ keepProfile: true })
