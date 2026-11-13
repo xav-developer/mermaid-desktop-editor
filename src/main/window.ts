@@ -89,9 +89,15 @@ export function createMainWindow(deps: WindowDeps): MainWindowHandle {
   let closeTimer: NodeJS.Timeout | null = null
 
   const requestClose = (): boolean => {
+    if (win.isDestroyed()) return false
     if (closePending) return true
     closePending = true
     win.webContents.send(EVENTS.requestClose)
+    armCloseTimer()
+    return true
+  }
+
+  const armCloseTimer = (): void => {
     closeTimer = setTimeout(() => {
       closeTimer = null
       if (win.isDestroyed()) return
@@ -104,16 +110,22 @@ export function createMainWindow(deps: WindowDeps): MainWindowHandle {
         message: t('noCloseReply'),
         detail: t('recoveryWarning')
       })
+      if (win.isDestroyed() || !closePending) return
       if (choice === 1) {
         allowClose = true
         win.destroy()
       } else {
-        closePending = false
+        // Продолжаем ждать тот же closeAll, не запускаем второй запрос.
+        armCloseTimer()
       }
     }, CLOSE_TIMEOUT_MS)
     closeTimer.unref?.()
-    return true
   }
+
+  win.once('closed', () => {
+    if (closeTimer) clearTimeout(closeTimer)
+    closeTimer = null
+  })
 
   const handle: MainWindowHandle = {
     win,

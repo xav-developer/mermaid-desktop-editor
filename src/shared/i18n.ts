@@ -21,7 +21,6 @@ export const messages = {
   clipboardFailed: ['Не удалось записать clipboard.', 'Could not write to clipboard.'],
   copiedDiagram: ['Диаграмма скопирована', 'Diagram copied'],
   copySvg: ['Копировать SVG', 'Copy SVG'],
-  copyPng: ['Копировать PNG', 'Copy PNG'],
   batchExport: ['Экспорт блоков', 'Export blocks'],
   skipExisting: ['Существующие файлы пропускаются', 'Existing files are skipped'],
   batchOverwrite: ['Подтверждать перезапись существующих файлов', 'Confirm overwriting existing files'],
@@ -273,21 +272,10 @@ export const messages = {
   noDocument: ['Нет документа', 'No document'],
   notSaved: ['Не сохранено', 'Not saved'],
   export: ['Экспорт…', 'Export…'],
-  exportTitle: ['Экспорт диаграммы', 'Export diagram'],
   exportSvg: ['Экспорт в SVG', 'Export SVG'],
-  exportPng: ['Экспорт в PNG', 'Export PNG'],
-  exportHint: ['Экспорт SVG/PNG', 'Export SVG/PNG'],
-  format: ['Формат', 'Format'],
-  vector: ['SVG (векторный)', 'SVG (vector)'],
-  raster: ['PNG (растровый)', 'PNG (raster)'],
-  scale: ['Масштаб', 'Scale'],
-  background: ['Фон', 'Background'],
-  themeColor: ['Цвет темы', 'Theme color'],
-  white: ['Белый', 'White'],
-  transparent: ['Прозрачный', 'Transparent'],
+  exportHint: ['Экспорт SVG', 'Export SVG'],
   exportAction: ['Экспортировать', 'Export'],
   defaultName: ['Имя файла по умолчанию: {name}', 'Default filename: {name}'],
-  pngLimit: ['(ограничено {side} px)', '(limited to {side} px)'],
   aboutIntro: [
     'Автономный редактор Mermaid-диаграмм. Работает без сети, аккаунта и установленного Node.js.',
     'Offline Mermaid diagram editor. No network, account or installed Node.js required.'
@@ -342,16 +330,11 @@ export const messages = {
     'Экспорт недоступен: в диаграмме ошибка.',
     'Export unavailable: diagram contains an error.'
   ],
-  EXPORT_TOO_LARGE: [
-    'Изображение слишком большое для экспорта. Уменьшите масштаб.',
-    'Image is too large to export. Reduce the scale.'
-  ],
   EXPORT_EXTERNAL: [
     'Диаграмма содержит внешний ресурс; экспорт без сети невозможен.',
     'Diagram contains an external resource; offline export is not possible.'
   ],
   EXPORT_BAD_SVG: ['Не удалось подготовить SVG к экспорту.', 'Could not prepare SVG for export.'],
-  EXPORT_BAD_PNG: ['Не удалось подготовить PNG к сохранению.', 'Could not prepare PNG for saving.'],
   EXPORT_WRITE_FAILED: ['Не удалось записать файл экспорта.', 'Could not write export file.'],
   RECOVERY_FAILED: ['Не удалось сохранить резервную копию.', 'Could not save recovery copy.'],
   INVALID_REQUEST: ['Некорректный запрос.', 'Invalid request.'],

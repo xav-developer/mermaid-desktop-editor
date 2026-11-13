@@ -17,6 +17,8 @@ export interface AppContext {
   dialogs: DialogService
   isDev: boolean
   getWindow: () => BrowserWindow | null
+  canMutate: (owner: Electron.WebContents | undefined) => boolean
+  beginMutation: (owner: Electron.WebContents | undefined) => () => void
   send: (channel: string, payload?: unknown) => void
   setDirtyCount: (count: number) => void
   allowClose: () => void

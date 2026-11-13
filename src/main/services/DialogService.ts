@@ -110,18 +110,13 @@ export class DialogService {
     return result.filePath
   }
 
-  async saveExport(
-    win: BrowserWindow | null,
-    defaultName: string,
-    kind: 'svg' | 'png'
-  ): Promise<string | null> {
+  async saveExport(win: BrowserWindow | null, defaultName: string, kind: 'svg'): Promise<string | null> {
     if (e2e('MDE_E2E_CANCEL_SAVE') === '1') return null
     const override = e2ePathFor(defaultName, `.${kind}`)
     if (override) return override
-    const filter =
-      kind === 'svg' ? { name: 'SVG', extensions: ['svg'] } : { name: 'PNG', extensions: ['png'] }
+    const filter = { name: 'SVG', extensions: ['svg'] }
     const options: SaveDialogOptions = {
-      title: kind === 'svg' ? t('exportSvg') : t('exportPng'),
+      title: t('exportSvg'),
       defaultPath: defaultName,
       filters: [filter],
       properties: ['createDirectory', 'showOverwriteConfirmation']

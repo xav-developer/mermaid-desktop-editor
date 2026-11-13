@@ -1,21 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MERMAID_VERSION, SESSION_DEBOUNCE_MS } from '@shared/constants'
-import type {
-  AppInfo,
-  DiskSnapshot,
-  MenuCommand,
-  PngBackground,
-  PngScale,
-  RecoveryEntryMeta,
-  ResolvedTheme
-} from '@shared/ipc'
+import type { AppInfo, DiskSnapshot, MenuCommand, RecoveryEntryMeta, ResolvedTheme } from '@shared/ipc'
 import { getApi } from './api'
 import { createDocumentStore, type DocumentTab } from './stores/documentStore'
 import { createSettingsStore } from './stores/settingsStore'
 import { createUiStore } from './stores/uiStore'
 import { mermaidRenderer, type RenderOutcome } from './mermaid/MermaidRenderer'
-import { backgroundFor, exportFileName, prepareSvgForExport } from './export/ExportService'
+import { exportFileName, prepareSvgForExport } from './export/ExportService'
 import TabBar from './components/TabBar.vue'
 import EditorPane from './components/EditorPane.vue'
 import PreviewPane from './components/PreviewPane.vue'
@@ -53,7 +45,6 @@ const batch = ref<{
   sources: Array<{ index: number; source: string; selected: boolean }>
   name: string
   theme: ResolvedTheme
-  format: 'png' | 'svg'
   overwrite: boolean
   running: boolean
   canceled: boolean
@@ -61,25 +52,23 @@ const batch = ref<{
   results: string[]
 } | null>(null)
 
-async function copyDiagram(format: 'png' | 'svg'): Promise<void> {
+async function copyDiagram(): Promise<void> {
   const tab = activeTab.value
   if (!tab?.render.svg || tab.render.kind !== 'ok') return
-  const prepared = prepareSvgForExport(tab.render.svg, tab.render.width, tab.render.height, null)
+  const prepared = prepareSvgForExport(tab.render.svg, tab.render.width, tab.render.height)
   if (!prepared.ok) {
     ui.toast(prepared.reason, 'error')
     return
   }
-  const result = await api.export.clipboard({
-    ...prepared.value,
-    suggestedName: tab.displayName,
-    format,
-    scale: settings.state.settings.export.pngScale,
-    background: backgroundFor(settings.state.settings.export.pngBackground, theme.value)
-  })
-  ui.toast(
-    result.ok ? t('copiedDiagram') : (result.message ?? t('clipboardFailed')),
-    result.ok ? 'success' : 'error'
-  )
+  try {
+    const result = await api.export.clipboard({ svg: prepared.value.svg })
+    ui.toast(
+      result.ok ? t('copiedDiagram') : (result.message ?? t('clipboardFailed')),
+      result.ok ? 'success' : 'error'
+    )
+  } catch {
+    ui.toast(t('clipboardFailed'), 'error')
+  }
 }
 function openBatch(): void {
   const tab = activeTab.value
@@ -92,7 +81,6 @@ function openBatch(): void {
     })),
     name: tab.displayName,
     theme: theme.value,
-    format: 'svg',
     overwrite: false,
     running: false,
     canceled: false,
@@ -112,11 +100,9 @@ async function runBatch(): Promise<void> {
   const job = batch.value
   if (!job || job.running) return
   job.running = true
-  const scale = settings.state.settings.export.pngScale
-  const background = backgroundFor(settings.state.settings.export.pngBackground, job.theme)
   const renderLanguage = language.value
   try {
-    job.token = await api.export.batchStart({ name: job.name, format: job.format, overwrite: job.overwrite })
+    job.token = await api.export.batchStart({ name: job.name, overwrite: job.overwrite })
     if (!job.token) return
     for (const item of job.sources.filter((item) => item.selected)) {
       if (job.canceled) break
@@ -131,17 +117,13 @@ async function runBatch(): Promise<void> {
         job.results.push(`${item.index}: ${rendered.kind === 'error' ? rendered.message : rendered.kind}`)
         continue
       }
-      const prepared = prepareSvgForExport(rendered.svg, rendered.width, rendered.height, null)
+      const prepared = prepareSvgForExport(rendered.svg, rendered.width, rendered.height)
       if (!prepared.ok) {
         job.results.push(`${item.index}: ${prepared.reason}`)
         continue
       }
       const result = await api.export.batchWrite(job.token, item.index, {
-        ...prepared.value,
-        suggestedName: job.name,
-        format: job.format,
-        scale,
-        background
+        svg: prepared.value.svg
       })
       job.results.push(
         `${item.index}: ${result.ok ? `${t(result.skipped ? 'batchSkipped' : 'batchWritten')} ${result.path}` : result.canceled ? t('cancel') : result.message}`
@@ -532,51 +514,27 @@ function openExport(): void {
   ui.openDialog('export')
 }
 
-async function runExport(options: {
-  format: 'svg' | 'png'
-  scale: PngScale
-  background: PngBackground
-}): Promise<void> {
+async function runExport(): Promise<void> {
   const tab = activeTab.value
   if (!tab?.render.svg || tab.render.kind !== 'ok') {
     ui.toast(t('exportDisabled'), 'error')
     return
   }
-  const background = options.format === 'png' ? backgroundFor(options.background, theme.value) : null
-  const prepared = prepareSvgForExport(tab.render.svg, tab.render.width, tab.render.height, null)
+  const prepared = prepareSvgForExport(tab.render.svg, tab.render.width, tab.render.height)
   if (!prepared.ok) {
     ui.toast(prepared.reason, 'error')
     return
   }
   ui.closeDialog()
-  if (options.format === 'svg') {
+  try {
     const result = await api.export.svg({
       suggestedName: exportFileName(tab.displayName, 'svg'),
       svg: prepared.value.svg
     })
     if (result.ok) ui.toast(t('exported', { format: 'SVG', path: result.path }), 'success')
-    else if (!('canceled' in result) || !result.canceled) ui.toast(result.message, 'error')
-    return
-  }
-  const result = await api.export.png({
-    suggestedName: exportFileName(tab.displayName, 'png'),
-    svg: prepared.value.svg,
-    width: prepared.value.width,
-    height: prepared.value.height,
-    scale: options.scale,
-    background
-  })
-  if (result.ok) {
-    settings.update({ export: { pngScale: options.scale, pngBackground: options.background } })
-    ui.toast(
-      t('exported', {
-        format: `PNG ${result.width} × ${result.height} px${result.limited ? ' ↓' : ''}`,
-        path: result.path
-      }),
-      'success'
-    )
-  } else if (!('canceled' in result) || !result.canceled) {
-    ui.toast(result.message, 'error')
+    else if (!result.canceled) ui.toast(result.message, 'error')
+  } catch {
+    ui.toast(t('EXPORT_WRITE_FAILED'), 'error')
   }
 }
 
@@ -653,6 +611,7 @@ function goToLine(line: number): void {
   editorRef.value?.goToLine(line)
 }
 
+let closePending = false
 onMounted(async () => {
   appInfo.value = await api.app.getInfo().catch(() => null)
   await settings.init()
@@ -666,6 +625,8 @@ onMounted(async () => {
   )
   unsubscribers.push(
     api.app.onCloseRequest(async () => {
+      if (closePending) return
+      closePending = true
       sessionPaused = true
       sessionGeneration++
       if (sessionTimer) clearTimeout(sessionTimer)
@@ -683,6 +644,8 @@ onMounted(async () => {
       } catch {
         sessionPaused = false
         await api.app.respondClose('cancel')
+      } finally {
+        closePending = false
       }
     })
   )
@@ -826,17 +789,9 @@ onBeforeUnmount(() => {
         class="tool-btn"
         type="button"
         :disabled="activeTab?.render.kind !== 'ok'"
-        @click="copyDiagram('svg')"
+        @click="copyDiagram()"
       >
         {{ t('copySvg') }}
-      </button>
-      <button
-        class="tool-btn"
-        type="button"
-        :disabled="activeTab?.render.kind !== 'ok'"
-        @click="copyDiagram('png')"
-      >
-        {{ t('copyPng') }}
       </button>
       <button v-if="activeTab?.format === 'markdown'" class="tool-btn" type="button" @click="openBatch">
         {{ t('batchExport') }}
@@ -931,10 +886,6 @@ onBeforeUnmount(() => {
 
     <AboutDialog v-if="ui.state.dialog === 'about'" :info="appInfo" @close="ui.closeDialog()" />
     <BaseDialog v-if="batch" :title="t('batchExport')" @close="cancelBatch">
-      <select v-model="batch.format" :disabled="batch.running" :aria-label="t('format')">
-        <option value="svg">SVG</option>
-        <option value="png">PNG</option>
-      </select>
       <label
         ><input v-model="batch.overwrite" type="checkbox" :disabled="batch.running" />{{
           t('batchOverwrite')
@@ -988,12 +939,8 @@ onBeforeUnmount(() => {
     <ExportDialog
       v-if="ui.state.dialog === 'export' && activeTab"
       :document-name="exportFileName(activeTab.displayName, 'svg')"
-      :width="activeTab.render.width"
-      :height="activeTab.render.height"
-      :default-scale="settings.state.settings.export.pngScale"
-      :default-background="settings.state.settings.export.pngBackground"
       @close="ui.closeDialog()"
-      @export="(options) => void runExport(options)"
+      @export="runExport"
     />
     <ConflictDialog
       v-if="conflictTab"

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { exportPath, pngPlan } from '@shared/export'
+import { exportPath } from '@shared/export'
 import { changeBlocks, mermaidBlocks } from '@shared/markdown'
 import { multiLineDiff } from '@shared/multiLineDiff'
 import { normalizeSettings } from '@shared/settings'
@@ -18,33 +18,14 @@ describe('docs09: pure contracts', () => {
   it.each([
     ['diagram.svg', 'svg', 'diagram.svg'],
     ['diagram.SVG', 'svg', 'diagram.SVG'],
-    ['a.MD', 'png', 'a.png'],
+    ['a.MD', 'svg', 'a.svg'],
     ['a.mermaid', 'svg', 'a.svg'],
     ['a.png', 'svg', 'a.svg'],
-    ['a.weird', 'png', 'a.weird.png'],
+    ['a.weird', 'svg', 'a.weird.svg'],
     ['a', 'svg', 'a.svg']
   ] as const)('нормализует %s → %s', (input, kind, expected) =>
     expect(exportPath(input, kind)).toBe(expected)
   )
-  it.each([0.75, 1, 1.25, 1.5, 2, 3])('PNG scale %s: physical и DIP пределы без нижнего floor', (display) => {
-    for (const scale of [1, 2, 3]) {
-      for (const [width, height] of [
-        [100, 50],
-        [16384, 16384],
-        [1e8, 2],
-        [0.1, 0.1]
-      ]) {
-        const plan = pngPlan(width!, height!, scale, display)
-        expect(plan.width).toBeLessThanOrEqual(16384)
-        expect(plan.height).toBeLessThanOrEqual(16384)
-        expect(plan.dipWidth).toBeLessThanOrEqual(12000)
-        expect(plan.dipHeight).toBeLessThanOrEqual(12000)
-        expect(plan.width).toBeGreaterThanOrEqual(1)
-        expect(plan.limited).toBe(plan.scale < scale)
-      }
-      expect(pngPlan(100, 50, scale, display)).toMatchObject({ width: 100 * scale, height: 50 * scale })
-    }
-  })
   it('структурные операции не меняют surrounding raw bytes и mixed EOL дубликата', () => {
     const raw = '\uFEFF# text\r\n\n```mermaid\r\nflowchart TD\n A-->B\r\n```\nTAIL\r'
     const duplicate = changeBlocks(raw, 'duplicate', 0)!
@@ -130,6 +111,8 @@ async function context(): Promise<{ ctx: AppContext; dir: string }> {
     files: new FileService(),
     registry: new DocumentRegistry(),
     getWindow: () => null,
+    canMutate: () => true,
+    beginMutation: () => () => {},
     dialogs: { confirmExport: vi.fn(async () => true) }
   } as unknown as AppContext
   return { ctx, dir }
@@ -166,18 +149,18 @@ describe('экспорт: реальные filesystem aliases и versions', () =
     expect(await fs.readFile(target, 'utf8')).toBe('new')
     expect(await fs.readFile(alias, 'utf8')).toBe('old')
   })
-  it('отмена не вызывает capture/write и освобождает target', async () => {
+  it('отмена не вызывает подготовку/write и освобождает target', async () => {
     const { ctx, dir } = await context()
-    const target = path.join(dir, 'a.png')
+    const target = path.join(dir, 'a.svg')
     vi.mocked(ctx.dialogs.confirmExport).mockResolvedValue(false)
-    const produce = vi.fn(async () => Buffer.from('png'))
+    const produce = vi.fn(async () => Buffer.from('<svg/>'))
     expect(await writeExport(ctx, target, produce)).toBeNull()
     expect(produce).not.toHaveBeenCalled()
     expect(ctx.registry.isReserved(target)).toBe(false)
   })
-  it('binary target changed во время capture не перезаписывается', async () => {
+  it('binary target changed во время подготовки не перезаписывается', async () => {
     const { ctx, dir } = await context()
-    const target = path.join(dir, 'a.png')
+    const target = path.join(dir, 'a.svg')
     await fs.writeFile(target, Buffer.from([0, 255, 1]))
     await expect(
       writeExport(ctx, target, async () => {

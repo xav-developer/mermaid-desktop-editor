@@ -44,6 +44,8 @@ beforeEach(async () => {
     return completion
   })
   ctx = {
+    canMutate: () => true,
+    beginMutation: () => () => {},
     files: new FileService(),
     registry: new DocumentRegistry(),
     dialogs: {
@@ -80,6 +82,102 @@ afterEach(async () => {
   vi.restoreAllMocks()
   await fs.rm(dir, { recursive: true, force: true })
   expect(publicationErrors).toEqual([])
+})
+
+it('SaveAs dialog старого окна не пишет после close/reopen', async () => {
+  const record = ctx.registry.createRecord()
+  let resolve!: (path: string) => void
+  vi.mocked(ctx.dialogs.saveDocument).mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        resolve = done
+      })
+  )
+  const pending = handlers.get(IPC.docSaveAs)!(event, {
+    docId: record.docId,
+    content: 'new',
+    eol: 'lf',
+    bom: false
+  })
+  await vi.waitFor(() => expect(resolve).toBeTypeOf('function'))
+  ctx.canMutate = () => false
+  resolve(path.join(dir, 'late.mmd'))
+  expect(await pending).toEqual({ ok: false, canceled: true })
+  expect(await fs.readdir(dir)).not.toContain('late.mmd')
+})
+
+it('Save mutation удерживает drain до finishWrite; shutdown до write не меняет цель', async () => {
+  const target = path.join(dir, 'drain.mmd')
+  await fs.writeFile(target, 'old')
+  const opened = await openDocument(ctx, target, false)
+  const record = ctx.registry.getOrThrow(opened!.docId)
+  let admitted = true
+  let active = 0
+  ctx.canMutate = () => admitted
+  ctx.beginMutation = () => {
+    active++
+    return () => {
+      active--
+    }
+  }
+  const original = ctx.watcher.beginWrite.bind(ctx.watcher)
+  vi.spyOn(ctx.watcher, 'beginWrite').mockImplementationOnce(async (...args) => {
+    const result = await original(...args)
+    expect(active).toBe(1)
+    admitted = false
+    return result
+  })
+  expect(
+    await handlers.get(IPC.docSave)!(event, {
+      docId: record.docId,
+      content: 'new',
+      eol: 'lf',
+      bom: false,
+      expectedHash: record.hash,
+      expectedMtimeMs: record.mtimeMs
+    })
+  ).toEqual({ ok: false, canceled: true })
+  expect(active).toBe(0)
+  expect(await fs.readFile(target, 'utf8')).toBe('old')
+})
+
+it('shutdown не прерывает уже начатый Save и ждёт watcher completion', async () => {
+  const target = path.join(dir, 'inflight.mmd')
+  await fs.writeFile(target, 'old')
+  const opened = await openDocument(ctx, target, false)
+  const record = ctx.registry.getOrThrow(opened!.docId)
+  let admitted = true
+  let active = 0
+  let finish!: () => void
+  ctx.canMutate = () => admitted
+  ctx.beginMutation = () => {
+    active++
+    return () => {
+      active--
+    }
+  }
+  const original = ctx.files.writeAtomic.bind(ctx.files)
+  vi.spyOn(ctx.files, 'writeAtomic').mockImplementationOnce(async (...args) => {
+    await new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    return original(...args)
+  })
+  const pending = handlers.get(IPC.docSave)!(event, {
+    docId: record.docId,
+    content: 'new',
+    eol: 'lf',
+    bom: false,
+    expectedHash: record.hash,
+    expectedMtimeMs: record.mtimeMs
+  })
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+  expect(active).toBe(1)
+  admitted = false
+  finish()
+  expect(await pending).toMatchObject({ ok: true })
+  expect(await fs.readFile(target, 'utf8')).toBe('new')
+  expect(active).toBe(0)
 })
 
 it('повторное изменение диска после keep(D1) возвращает D2 без перезаписи', async () => {

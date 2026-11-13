@@ -237,7 +237,7 @@ test('repair3: native CtrlY не выполняет macOS yank и потребл
   }
 })
 
-test('repair3: native clipboard empty → SVG/PNG → restore → empty, nonempty snapshot сохраняется', async () => {
+test('repair3: native clipboard empty → SVG → restore → empty, nonempty snapshot сохраняется', async () => {
   const run = await launchApp()
   await preserveClipboard(run.app)
   await run.app.evaluate(() => {
@@ -251,7 +251,7 @@ test('repair3: native clipboard empty → SVG/PNG → restore → empty, nonempt
   try {
     await run.page.locator('.cm-content').fill('flowchart TD\n A-->B')
     expect(await waitForRender(run.page)).toBe('ok')
-    for (const format of ['SVG', 'PNG']) {
+    {
       if (process.platform === 'darwin')
         await run.app.evaluate(async ({ clipboard, ClipboardItem }) => {
           // Find pasteboard независим от system clipboard; исходный snapshot хранится в Main.
@@ -264,9 +264,8 @@ test('repair3: native clipboard empty → SVG/PNG → restore → empty, nonempt
         )
       ).toEqual([])
       await preserveClipboard(run.app)
-      await run.page.getByRole('button', { name: `Копировать ${format}`, exact: true }).click()
-      if (format === 'SVG') await expect.poll(() => readNativeSvg(run.app)).toContain('<svg')
-      else await expect.poll(() => run.app.evaluate(({ clipboard }) => clipboard.has('image/png'))).toBe(true)
+      await run.page.getByRole('button', { name: 'Копировать SVG', exact: true }).click()
+      await expect.poll(() => readNativeSvg(run.app)).toContain('<svg')
       await restoreClipboard(run.app)
       await expect
         .poll(() =>

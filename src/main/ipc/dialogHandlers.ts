@@ -57,11 +57,15 @@ export function registerDialogHandlers(ctx: AppContext): void {
     }
     const parsed = validateRecoveryWrite(raw)
     if (!parsed.ok) return { ok: false, code: 'INVALID_REQUEST' }
+    if (!ctx.canMutate(_event.sender)) return { ok: false, code: 'WRITE_FAILED' }
+    const finish = ctx.beginMutation(_event.sender)
     try {
       await ctx.recovery.write(parsed.value)
       return { ok: true }
     } catch {
       return { ok: false, code: 'WRITE_FAILED' }
+    } finally {
+      finish()
     }
   })
 
@@ -69,13 +73,23 @@ export function registerDialogHandlers(ctx: AppContext): void {
     const request = raw as { docId?: unknown } | undefined
     const parsed = validateDocId(request?.docId)
     if (!parsed.ok) return
-    await ctx.recovery.drop(parsed.value)
+    const finish = ctx.beginMutation(_event.sender)
+    try {
+      await ctx.recovery.drop(parsed.value)
+    } finally {
+      finish()
+    }
   })
 
   ipcMain.handle(IPC.recoveryDrop, async (_event, raw: unknown) => {
     const request = raw as { docId?: unknown } | undefined
     const parsed = validateDocId(request?.docId)
     if (!parsed.ok) return
-    await ctx.recovery.drop(parsed.value)
+    const finish = ctx.beginMutation(_event.sender)
+    try {
+      await ctx.recovery.drop(parsed.value)
+    } finally {
+      finish()
+    }
   })
 }

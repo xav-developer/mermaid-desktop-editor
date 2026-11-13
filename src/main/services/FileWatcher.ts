@@ -67,6 +67,7 @@ export class FileWatcher {
   private readonly entries = new Map<string, WatchEntry>()
   private sequence = 0
   private binding = 0
+  private readonly closing = new Set<Promise<void>>()
 
   constructor(
     private readonly fs: FileService,
@@ -192,7 +193,7 @@ export class FileWatcher {
       entry.watcher = this.nativeWatcher(entry.realPath)
       this.connect(entry)
       await entry.ready
-      void previous.close()
+      this.closeWatcher(previous)
     }
     return this.queue.run(entry.docId, async () => {
       await this.handleChange(entry)
@@ -293,11 +294,20 @@ export class FileWatcher {
   private closeEntry(entry: WatchEntry): void {
     entry.closed = true
     clearInterval(entry.poll)
-    void entry.watcher.close()
+    this.closeWatcher(entry.watcher)
   }
 
-  dispose(): void {
+  private closeWatcher(watcher: FSWatcher): void {
+    const pending = watcher.close().catch((error: unknown) => {
+      this.logger.error('watch.close_failed', { message: String(error).slice(0, 200) })
+    })
+    this.closing.add(pending)
+    void pending.finally(() => this.closing.delete(pending))
+  }
+
+  async dispose(): Promise<void> {
     for (const docId of [...this.entries.keys()]) this.unwatch(docId)
+    await Promise.all(this.closing)
   }
 
   private async handleChange(entry: WatchEntry): Promise<void> {

@@ -7,6 +7,29 @@
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-11-13
+
+Локальный релиз с тегом `v0.3.0`. AppImage собирается из исходников тега;
+публикация в GitHub выполняется отдельно.
+
+### Removed
+
+- PNG-экспорт, копирование PNG, PNG batch, масштаб/фон в настройках, preload/IPC и скрытые окна растеризации. PNG assets и security MIME сохранены. Это удаление функции по запросу пользователя, не исправление PNG на Wayland.
+
+### Changed
+
+- SVG-only диалог, clipboard и batch без выбора формата; полная диаграмма независимо от zoom/pan. Legacy PNG-поля профиля игнорируются без сброса остальных настроек и исчезают при следующем save.
+- Основная grid-колонка ограничена шириной viewport: сокращённая SVG-only панель сохраняет перенос кнопок при увеличенном UI zoom, без расширения окна по min-content.
+- Из `f7bea5d`: release preflight сверяет тег с версией и успешным CI точного commit, сборка использует разрешённый SHA, перед публикацией тег проверяется повторно. Upload ограничен релизными файлами; отсутствие артефактов считается ошибкой. Workflow здесь не публиковался.
+
+### Fixed
+
+- Подтверждённое закрытие главного окна Linux/Windows инициирует штатный Quit независимо от служебных окон. Один cleanup ждёт начатые файловые mutations, закрытия watcher'ов и settings/logger flush. Cancel не запускает cleanup, повторный Quit и fallback Wait не обходят подтверждение; macOS close/reopen отличается от Quit.
+- Ошибка rejected IPC копирования SVG отображается toast; устаревший PNG payload явно отклоняется.
+- Из `f7bea5d`: Shift+Mod+Z использует native CodeMirror Redo, если structural router не обработал команду; focus синхронизирует DOM selection перед native input. Повторный Quit ждёт settings/logger flush (shutdown protocol дополнен в этом этапе).
+
+Native приёмка новой сборки на Arch Linux/Wayland остаётся отдельным обязательным шагом пользователя. Исторические результаты ниже её не подтверждают.
+
 ## [0.2.0] — 2026-11-12
 
 ### Added
@@ -156,5 +179,7 @@
   (для максимальной совместимости используйте PNG).
 - Интерфейс на русском языке.
 
-[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/xav-developer/mermaid-desktop-editor/releases/tag/v0.1.0

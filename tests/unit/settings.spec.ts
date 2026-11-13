@@ -10,7 +10,7 @@ describe('settings model', () => {
   it('returns defaults for empty input', () => {
     const normalized = normalizeSettings(null)
     expect(normalized.ui.theme).toBe('system')
-    expect(normalized.export.pngScale).toBe(2)
+    expect(normalized).not.toHaveProperty('export')
     expect(normalized.session.openPaths).toEqual([])
   })
 
@@ -22,16 +22,14 @@ describe('settings model', () => {
     expect(normalized.ui.splitRatio).toBe(0.85)
     expect(normalized.ui.previewZoom).toBe(0.1)
     expect(normalized.ui.theme).toBe('system')
-    expect(normalized.export.pngScale).toBe(2)
-    expect(normalized.export.pngBackground).toBe('theme')
+    expect(normalized).not.toHaveProperty('export')
   })
 
   it('merges partial patches without dropping other keys', () => {
     const base = structuredClone(DEFAULT_SETTINGS)
-    const merged = mergeSettings(base, { ui: { theme: 'dark' }, export: { pngScale: 3 } })
+    const merged = mergeSettings(base, { ui: { theme: 'dark' } })
     expect(merged.ui.theme).toBe('dark')
     expect(merged.ui.splitRatio).toBe(base.ui.splitRatio)
-    expect(merged.export.pngScale).toBe(3)
     expect(merged.ui.showEditor).toBe(true)
   })
 })
@@ -60,6 +58,26 @@ describe('SettingsStore', () => {
     const reloaded = new SettingsStore(file, logger)
     const settings = await reloaded.load()
     expect(settings.ui.theme).toBe('dark')
+  })
+
+  it('читает legacy PNG профиль без потери остальных полей, save удаляет export', async () => {
+    const expected = structuredClone(DEFAULT_SETTINGS)
+    expected.editor = { fontSize: 19, indent: 4, wrap: false }
+    expected.ui = { ...expected.ui, theme: 'dark', language: 'en', previewZoom: 2, splitRatio: 0.65 }
+    expected.window = { x: 32, y: 48, width: 1440, height: 900, maximized: true }
+    expected.recentFiles = ['/work/a.md']
+    expected.session = { openPaths: ['/work/a.md'], activePath: '/work/a.md' }
+    await fs.writeFile(
+      file,
+      JSON.stringify({ ...expected, export: { pngScale: 3, pngBackground: 'transparent' } })
+    )
+    const logger = new Logger(path.join(dir, 'logs'))
+    const store = new SettingsStore(file, logger)
+    expect(await store.load()).toEqual(expected)
+    await store.update({ ui: { theme: 'dark' } })
+    await store.flush()
+    expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual(expected)
+    await logger.flush()
   })
 
   it('recovers from corrupted json', async () => {

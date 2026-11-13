@@ -357,56 +357,6 @@ test('N12: snippet fields принимают Tab, identifiers текущего b
   }
 })
 
-for (const display of [1, 1.25, 2])
-  test(`N02: PNG corners/alpha physical dimensions при display ${display}`, async () => {
-    const run = await launchApp({
-      args: [`--force-device-scale-factor=${display}`, '--force-color-profile=srgb']
-    })
-    try {
-      const svg =
-        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80"><rect width="50" height="40" fill="#ff0000"/><rect x="50" width="50" height="40" fill="#0000ff"/><rect x="50" y="40" width="50" height="40" fill="#00ff00"/></svg>'
-      for (const scale of [1, 2, 3] as const) {
-        const result = await run.page.evaluate(
-          ({ svg, scale }) =>
-            window.api.export.png({
-              suggestedName: `corners-${scale}.png`,
-              svg,
-              width: 100,
-              height: 80,
-              scale,
-              background: null
-            }),
-          { svg, scale }
-        )
-        expect(result.ok).toBe(true)
-        if (!result.ok) throw new Error('capture failed')
-        expect(result).toMatchObject({ width: 100 * scale, height: 80 * scale, limited: false })
-        const image = await run.app.evaluate(({ nativeImage }, file) => {
-          const image = nativeImage.createFromPath(file),
-            size = image.getSize(),
-            bytes = image.toBitmap()
-          const pixel = (x: number, y: number) => [
-            ...bytes.subarray((y * size.width + x) * 4, (y * size.width + x) * 4 + 4)
-          ]
-          return {
-            size,
-            topLeft: pixel(10, 10),
-            topRight: pixel(size.width - 10, 10),
-            bottomRight: pixel(size.width - 10, size.height - 10),
-            bottomLeft: pixel(10, size.height - 10)
-          }
-        }, result.path)
-        expect(image.size).toEqual({ width: 100 * scale, height: 80 * scale })
-        expect(image.topLeft).toEqual([0, 0, 255, 255])
-        expect(image.topRight).toEqual([255, 0, 0, 255])
-        expect(image.bottomRight).toEqual([0, 255, 0, 255])
-        expect(image.bottomLeft[3]).toBe(0)
-      }
-    } finally {
-      await run.close()
-    }
-  })
-
 test('N03: отдельный PID, heavy render не блокирует ввод/Save; cancel, crash и следующая задача', async () => {
   const run = await launchApp()
   try {
@@ -503,7 +453,7 @@ test('N08/N09: gallery создаёт dirty документ; reorder и обы�
   }
 })
 
-test('N14: clipboard SVG/PNG roundtrip и batch skip сохраняют готовые результаты', async () => {
+test('N14: clipboard SVG roundtrip и batch skip сохраняют готовые результаты', async () => {
   const run = await launchApp()
   try {
     await preserveClipboard(run.app)
@@ -518,17 +468,7 @@ test('N14: clipboard SVG/PNG roundtrip и batch skip сохраняют гото
     const svg = await readNativeSvg(run.app)
     expect(svg).toContain('<svg')
     expect(svg).toContain('viewBox')
-    await run.page.getByRole('button', { name: 'Копировать PNG', exact: true }).click()
-    await expect
-      .poll(() =>
-        run.app.evaluate(async ({ clipboard }) => (await clipboard.read()).flatMap((item) => item.types))
-      )
-      .toContain('image/png')
-    const signature = await run.app.evaluate(async ({ clipboard }) => {
-      const item = (await clipboard.read()).find((item) => item.types.includes('image/png'))!
-      return [...new Uint8Array(await ((await item.getType('image/png')) as Blob).arrayBuffer()).slice(0, 8)]
-    })
-    expect(signature).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+    await expect(run.page.getByText('Диаграмма скопирована', { exact: true })).toBeVisible()
     const file = path.join(run.workDir, 'batch.md')
     await fs.writeFile(
       file,

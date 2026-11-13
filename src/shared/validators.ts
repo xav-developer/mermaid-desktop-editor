@@ -6,8 +6,6 @@
 import {
   MAX_CONTENT_CHARS,
   MAX_FILE_BYTES,
-  MAX_PNG_BYTES,
-  MAX_PNG_SIDE,
   MAX_PREVIEW_ZOOM,
   MAX_RECOVERY_BYTES,
   MAX_SPLIT_RATIO,
@@ -26,8 +24,6 @@ import type {
   DeepPartial,
   DialogErrorRequest,
   Eol,
-  PngBackground,
-  PngScale,
   RecoveryWriteRequest,
   SaveAsRequest,
   SaveRequest,
@@ -257,24 +253,6 @@ export function validateSvg(value: unknown): ValidationResult<string> {
   return { ok: true, value }
 }
 
-export function validatePng(value: unknown): ValidationResult<Uint8Array> {
-  if (!(value instanceof Uint8Array)) return invalid()
-  if (value.byteLength < 8 || value.byteLength > MAX_PNG_BYTES) return invalid()
-  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
-  for (let i = 0; i < signature.length; i++) {
-    if (value[i] !== signature[i]) return invalid()
-  }
-  return { ok: true, value }
-}
-
-export function validatePngScale(value: unknown): ValidationResult<PngScale> {
-  return value === 1 || value === 2 || value === 3 ? { ok: true, value } : invalid()
-}
-
-export function validatePngBackground(value: unknown): ValidationResult<PngBackground> {
-  return value === 'theme' || value === 'white' || value === 'transparent' ? { ok: true, value } : invalid()
-}
-
 export function validateConfirmUnsaved(value: unknown): ValidationResult<ConfirmUnsavedRequest> {
   if (!isRecord(value)) return invalid()
   if (typeof value.fileName !== 'string' || value.fileName.length === 0) return invalid()
@@ -478,22 +456,6 @@ export function validateSettingsPatch(value: unknown): ValidationResult<DeepPart
     if (Object.keys(ui).length > 0) patch.ui = ui
   }
 
-  if (value.export !== undefined) {
-    if (!isRecord(value.export)) return invalid()
-    const exp: NonNullable<DeepPartial<Settings>['export']> = {}
-    if (value.export.pngScale !== undefined) {
-      const scale = validatePngScale(value.export.pngScale)
-      if (!scale.ok) return scale
-      exp.pngScale = scale.value
-    }
-    if (value.export.pngBackground !== undefined) {
-      const bg = validatePngBackground(value.export.pngBackground)
-      if (!bg.ok) return bg
-      exp.pngBackground = bg.value
-    }
-    if (Object.keys(exp).length > 0) patch.export = exp
-  }
-
   if (value.window !== undefined) {
     if (!isRecord(value.window)) return invalid()
     const win: NonNullable<DeepPartial<Settings>['window']> = {}
@@ -521,13 +483,6 @@ export function validateSettingsPatch(value: unknown): ValidationResult<DeepPart
   }
 
   return { ok: true, value: patch }
-}
-
-export function validateMaxPngSide(width: number, height: number, scale: PngScale): number {
-  const maxSide = Math.max(width, height) * scale
-  if (maxSide <= MAX_PNG_SIDE) return scale
-  const fit = MAX_PNG_SIDE / Math.max(width, height)
-  return Math.max(0.05, Math.min(scale, fit))
 }
 
 export function isTextLikeFileSize(size: number): boolean {

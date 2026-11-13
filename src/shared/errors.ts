@@ -59,17 +59,11 @@ export const ERROR_MESSAGES = {
   get EXPORT_NO_RENDER() {
     return t('EXPORT_NO_RENDER')
   },
-  get EXPORT_TOO_LARGE() {
-    return t('EXPORT_TOO_LARGE')
-  },
   get EXPORT_EXTERNAL() {
     return t('EXPORT_EXTERNAL')
   },
   get EXPORT_BAD_SVG() {
     return t('EXPORT_BAD_SVG')
-  },
-  get EXPORT_BAD_PNG() {
-    return t('EXPORT_BAD_PNG')
   },
   get EXPORT_WRITE_FAILED() {
     return t('EXPORT_WRITE_FAILED')

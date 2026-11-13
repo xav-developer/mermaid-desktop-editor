@@ -507,7 +507,7 @@ function createFakeApi(
       clear: vi.fn(async () => undefined),
       drop: vi.fn(async () => undefined)
     },
-    export: { svg: vi.fn(), png: vi.fn() }
+    export: { svg: vi.fn() }
   }
   return api
 }

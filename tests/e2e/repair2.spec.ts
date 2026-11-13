@@ -340,7 +340,7 @@ test('repair2: длинный basename экспортируется через U
     expect(
       await run.page.evaluate(async () => {
         try {
-          await window.api.export.batchStart({ name: '../invalid', format: 'svg', overwrite: false })
+          await window.api.export.batchStart({ name: '../invalid', overwrite: false })
           return false
         } catch {
           return true
@@ -350,9 +350,7 @@ test('repair2: длинный basename экспортируется через U
     const tokens = await run.page.evaluate(async () => {
       const tokens: string[] = []
       for (let i = 0; i < 4; i++)
-        tokens.push(
-          (await window.api.export.batchStart({ name: 'valid.md', format: 'svg', overwrite: false }))!
-        )
+        tokens.push((await window.api.export.batchStart({ name: 'valid.md', overwrite: false }))!)
       return tokens
     })
     await run.page.getByRole('button', { name: 'Экспортировать', exact: true }).click()

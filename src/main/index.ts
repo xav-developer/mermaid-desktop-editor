@@ -85,32 +85,49 @@ async function bootstrap(): Promise<void> {
   let cleanedUp = false
   let cleanupPromise: Promise<void> | undefined
   let rendererReady = false
+  let closingWindow = false
+  let windowDrain: Promise<void> = Promise.resolve()
+  const mutations = new Set<Promise<void>>()
+
+  const drainMutations = async (): Promise<void> => {
+    await Promise.all(mutations)
+  }
+  const attempt = async (name: string, operation: () => void | Promise<void>): Promise<void> => {
+    try {
+      await operation()
+    } catch (error) {
+      logger.error(`app.cleanup.${name}`, { message: String(error).slice(0, 200) })
+    }
+  }
 
   const cleanup = (): Promise<void> => {
-    cleanupPromise ??= (async () => {
+    // Promise присваивается до side effects, способных вызвать before-quit повторно.
+    cleanupPromise ??= Promise.resolve().then(async () => {
       logger.info('app.quit')
-      watcher.dispose()
-      renderHost.dispose()
-      await settings.flush().catch(() => undefined)
-      await logger.flush().catch(() => undefined)
+      cancelExports?.()
+      await attempt('render', () => renderHost.dispose())
+      await attempt('mutations', drainMutations)
+      await attempt('window', () => windowDrain)
+      await attempt('watcher', () => watcher.dispose())
+      await attempt('settings', () => settings.flush())
+      await attempt('logger', () => logger.flush())
       cleanedUp = true
-    })()
+      app.quit()
+    })
     return cleanupPromise
   }
 
   const finishClose = (): void => {
+    if (closingWindow || cleanupPromise) return
+    closingWindow = true
     const win = getWindow()
     windowHandle?.markAllowClose()
     if (win && !win.isDestroyed()) win.close()
-    if (quitPending) {
-      quitPending = false
-      void cleanup().finally(() => {
-        app.quit()
-      })
-    }
+    if (quitPending || process.platform !== 'darwin') void cleanup()
   }
 
   const cancelClose = (): void => {
+    if (closingWindow || cleanupPromise) return
     quitPending = false
     windowHandle?.cancelClose()
   }
@@ -143,6 +160,20 @@ async function bootstrap(): Promise<void> {
     dialogs,
     isDev,
     getWindow,
+    canMutate: (owner) =>
+      Boolean(owner && !closingWindow && !cleanupPromise && getWindow()?.webContents === owner),
+    beginMutation: (owner) => {
+      if (!ctx.canMutate(owner)) throw new Error('Window closed')
+      let finish!: () => void
+      const pending = new Promise<void>((resolve) => {
+        finish = resolve
+      })
+      mutations.add(pending)
+      return () => {
+        mutations.delete(pending)
+        finish()
+      }
+    },
     send,
     setDirtyCount: (count) => {
       windowHandle?.setDirtyCount(count)
@@ -172,7 +203,7 @@ async function bootstrap(): Promise<void> {
   registerAppProtocol(path.join(__dirname, '../renderer'), isDev)
   installSessionSecurity(session.defaultSession, { isDev, devServerUrl: devUrl, logger })
   installGlobalGuards({ isDev, devServerUrl: devUrl, logger })
-  registerIpcHandlers(ctx)
+  const cancelExports = registerIpcHandlers(ctx)
   const renderHost = new RenderHost(ctx)
   deliverOpen = () => {
     const win = getWindow()
@@ -186,14 +217,25 @@ async function bootstrap(): Promise<void> {
     deliverOpen?.()
   })
 
-  windowHandle = createMainWindow({ settings, logger, isDev, devServerUrl: devUrl })
-  windowHandle.win.on('closed', () => {
-    rendererReady = false
-    renderHost.dispose()
-  })
+  const openWindow = (): void => {
+    closingWindow = false
+    windowHandle = createMainWindow({ settings, logger, isDev, devServerUrl: devUrl })
+    windowHandle.win.on('closed', () => {
+      closingWindow = true
+      rendererReady = false
+      cancelExports?.()
+      windowDrain = Promise.all([attempt('render', () => renderHost.dispose()), drainMutations()]).then(
+        async () => {
+          await attempt('watcher', () => watcher.dispose())
+          // Fallback обходит doc.close: новые records получат новые watchers; recovery сохраняем.
+          for (const record of registry.all()) registry.remove(record.docId)
+        }
+      )
+      if (quitPending || process.platform !== 'darwin') void cleanup()
+    })
+  }
+  openWindow()
   rebuild()
-
-  await recovery.prune(7).catch(() => undefined)
 
   app.on('second-instance', () => {
     const win = getWindow()
@@ -202,14 +244,12 @@ async function bootstrap(): Promise<void> {
     win.focus()
   })
 
-  app.on('activate', () => {
-    if (getWindow()) return
+  app.on('activate', async () => {
+    if (getWindow() || quitPending || cleanupPromise) return
+    await windowDrain
+    if (getWindow() || quitPending || cleanupPromise) return
     rendererReady = false
-    windowHandle = createMainWindow({ settings, logger, isDev, devServerUrl: devUrl })
-    windowHandle.win.on('closed', () => {
-      rendererReady = false
-      renderHost.dispose()
-    })
+    openWindow()
     rebuild()
   })
 
@@ -224,12 +264,12 @@ async function bootstrap(): Promise<void> {
       const requested = windowHandle?.requestClose() ?? false
       if (!requested) {
         quitPending = false
-        void cleanup().finally(() => app.quit())
+        void cleanup()
         return
       }
       return
     }
-    void cleanup().finally(() => app.quit())
+    void cleanup()
   })
 
   process.on('uncaughtException', (error) => {
@@ -238,6 +278,7 @@ async function bootstrap(): Promise<void> {
   process.on('unhandledRejection', (reason) => {
     logger.error('main.unhandled_rejection', { message: String(reason).slice(0, 200) })
   })
+  await recovery.prune(7).catch(() => undefined)
 }
 
 app.on('window-all-closed', () => {

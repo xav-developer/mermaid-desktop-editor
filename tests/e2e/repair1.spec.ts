@@ -3,7 +3,6 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { launchApp, activeTab, waitForRender } from './helpers'
 import { preserveClipboard, readNativeSvg, restoreClipboard } from './nativeClipboard'
-import { pngPlan } from '../../src/shared/export'
 import { createHash } from 'node:crypto'
 
 const raw = '```mermaid\nflowchart TD\n A-->B\n```\n'
@@ -116,11 +115,11 @@ test('repair1 N11: delayed hashes не перезаписывают latest sessi
   }
 })
 
-test('repair1 N02/N14: wide SVG через native clipboard/batch и wide PNG через actual handler/capture', async () => {
+test('repair1 N02/N14: wide SVG через native clipboard/batch/file без растровых ограничений', async () => {
   const run = await launchApp()
   try {
     await preserveClipboard(run.app)
-    const target = path.join(run.workDir, 'wide.png')
+    const target = path.join(run.workDir, 'wide.svg')
     await run.app.evaluate(
       ({ dialog }, { target, folder }) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath: target })
@@ -129,20 +128,12 @@ test('repair1 N02/N14: wide SVG через native clipboard/batch и wide PNG ч
       { target, folder: run.workDir }
     )
     const image = {
-      suggestedName: 'wide.png',
-      svg: '<svg xmlns="http://www.w3.org/2000/svg" width="28776" height="59" viewBox="0 0 28776 59"><rect width="28776" height="59" fill="red"/></svg>',
-      width: 28776,
-      height: 59,
-      scale: 1 as const,
-      background: null
+      suggestedName: 'wide.svg',
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" width="28776" height="59" viewBox="0 0 28776 59"><rect width="28776" height="59" fill="red"/></svg>'
     }
-    const display = await run.page.evaluate(() => window.api.export.displayScale())
-    const plan = pngPlan(image.width, image.height, image.scale, display)
-    const result = await run.page.evaluate((image) => window.api.export.png(image), image)
-    expect(result).toMatchObject({ ok: true, width: plan.width, height: plan.height, limited: true })
-    const bytes = await fs.readFile(target)
-    expect(bytes.readUInt32BE(16)).toBe(plan.width)
-    expect(bytes.readUInt32BE(20)).toBe(plan.height)
+    const result = await run.page.evaluate((image) => window.api.export.svg(image), image)
+    expect(result).toMatchObject({ ok: true })
+    expect(await fs.readFile(target, 'utf8')).toBe(image.svg)
     const rendered = await run.page.evaluate(() =>
       window.api.render.run({
         code:
@@ -156,13 +147,13 @@ test('repair1 N02/N14: wide SVG через native clipboard/batch и wide PNG ч
     expect(rendered.kind).toBe('ok')
     if (rendered.kind !== 'ok') throw new Error('Wide diagram did not render')
     expect(rendered.width).toBeGreaterThan(16384)
-    const svgImage = { ...image, ...rendered, format: 'svg' as const }
+    const svgImage = { svg: rendered.svg }
     expect(await run.page.evaluate((image) => window.api.export.clipboard(image), svgImage)).toEqual({
       ok: true
     })
     expect(await readNativeSvg(run.app)).toBe(rendered.svg)
     const token = await run.page.evaluate(() =>
-      window.api.export.batchStart({ name: 'wide.md', format: 'svg', overwrite: false })
+      window.api.export.batchStart({ name: 'wide.md', overwrite: false })
     )
     expect(token).toBeTruthy()
     expect(

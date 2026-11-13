@@ -4,7 +4,6 @@ import {
   validateContent,
   validateDocId,
   validateOpenPath,
-  validatePng,
   validateSaveRequest,
   validateSettingsPatch,
   validateSuggestedName,
@@ -63,16 +62,11 @@ describe('validators', () => {
     expect(validateSaveRequest({ ...base, docId: 'bad' }).ok).toBe(false)
   })
 
-  it('validates SVG and PNG signatures', () => {
+  it('validates SVG', () => {
     expect(validateSvg('<svg xmlns="http://www.w3.org/2000/svg"></svg>').ok).toBe(true)
     expect(validateSvg('<?xml version="1.0"?><svg></svg>').ok).toBe(true)
     expect(validateSvg('<html></html>').ok).toBe(false)
     expect(validateSvg('<!DOCTYPE svg [<!ENTITY x "y">]><svg/>').ok).toBe(false)
-
-    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
-    expect(validatePng(png).ok).toBe(true)
-    expect(validatePng(new Uint8Array([1, 2, 3])).ok).toBe(false)
-    expect(validatePng('not bytes').ok).toBe(false)
   })
 
   it('validates settings patch and clamps ranges', () => {
@@ -85,10 +79,10 @@ describe('validators', () => {
     if (parsed.ok) {
       expect(parsed.value.ui?.splitRatio).toBe(0.85)
       expect(parsed.value.ui?.previewZoom).toBe(8)
-      expect(parsed.value.export?.pngScale).toBe(3)
+      expect(parsed.value).not.toHaveProperty('export')
     }
     expect(validateSettingsPatch({ ui: { theme: 'sepia' } }).ok).toBe(false)
-    expect(validateSettingsPatch({ export: { pngScale: 4 } }).ok).toBe(false)
+    expect(validateSettingsPatch({ export: { pngScale: 4 } })).toEqual({ ok: true, value: {} })
     expect(validateSettingsPatch({ ui: { splitRatio: 'x' } }).ok).toBe(false)
   })
 

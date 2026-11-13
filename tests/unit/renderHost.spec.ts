@@ -60,7 +60,12 @@ beforeEach(() => {
   ipc.handlers.clear()
   ipc.listeners.clear()
   ipc.windows.length = 0
-  const ctx = { getWindow: () => ({ webContents: ui }), isDev: false, logger: {} } as unknown as AppContext
+  const ctx = {
+    getWindow: () => ({ webContents: ui }),
+    canMutate: () => true,
+    isDev: false,
+    logger: {}
+  } as unknown as AppContext
   host = new RenderHost(ctx)
   privileged = vi.fn()
   trustedIpc(ctx).handle('privileged-write', privileged)
@@ -88,6 +93,20 @@ function result(
 }
 
 describe('RenderHost: IPC boundary и scheduling', () => {
+  it('dispose завершает всю очередь без pump и допускает повторное использование на macOS', async () => {
+    const jobs = [run('preview'), run('export'), run('export')]
+    const { win } = await active()
+    const count = ipc.windows.length
+    host.dispose()
+    expect(await Promise.all(jobs)).toEqual(jobs.map(() => ({ kind: 'empty' })))
+    expect(ipc.windows).toHaveLength(count)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(win.destroyed).toBe(true)
+    const next = run('preview')
+    const current = await active()
+    result(current.win, current.job.id, ok)
+    expect(await next).toEqual(ok)
+  })
   it('host и UI subframe не вызывают privileged handler; forged render requests отклонены', async () => {
     const pending = run('preview'),
       { win } = await active()

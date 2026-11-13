@@ -41,11 +41,11 @@
 | D-3 | При ошибке рендера сохраняется последний успешный SVG (приглушённый) | не терять контекст, не мигать пустотой |
 | D-4 | Crash-safe autosave грязных буферов в `userData/recovery` | восстановление после аварийного завершения |
 | D-5 | Конфликт внешних изменений: reload / keep / открыть дисковую копию | без потери данных, без автослияния |
-| D-6 | SVG/PNG экспортируются из полного `viewBox`, PNG по умолчанию 2×, фон выбирается | «полная диаграмма», предсказуемое качество |
+| D-6 | SVG экспортируется целиком независимо от zoom/pan | полная векторная диаграмма без растеризации |
 | D-7 | `htmlLabels: false` + санитизация `foreignObject` (не удаление) | уменьшает HTML-метки, но **не убирает** `foreignObject` у `journey`/`swimlane`/`eventmodeling` (проверено рендером 2026-10-31); поэтому поддерево санитизируется, а не вырезается — иначе теряются подписи |
 | D-8 | Никаких сетевых запросов в рантайме: CSP `connect-src 'none'` + фильтр запросов в Main | проверяемое требование ТЗ 6.1/7.9 |
 | D-9 | Пакетный менеджер — npm (lockfile v3), Node ≥ 22.12 | соответствует окружению сборки; pnpm/yarn не требуются |
-| D-10 | Рендеринг в Renderer; растеризация PNG — в Main через скрытое окно и `capturePage`; запись — только Main | canvas + `<img>` с `foreignObject` «загрязняет» canvas в Chromium (SecurityError), скрытое окно рендерит HTML-подписи нативно; по-прежнему без нативных зависимостей |
+| D-10 | Mermaid выполняется в отдельном sandbox RenderHost; экспорт SVG и запись — через Main | изоляция рендера; PNG и его служебные окна удалены по решению пользователя |
 
 ---
 
@@ -230,7 +230,7 @@ flowchart LR
 │           │   └── ShortcutsDialog.vue
 │           ├── stores/
 │           │   ├── documentStore.ts  # вкладки, dirty, save, конфликты
-│           │   ├── settingsStore.ts  # тема, раскладка, экспорт
+│           │   ├── settingsStore.ts  # тема, раскладка, редактор
 │           │   └── uiStore.ts        # диалоги, тосты, статус
 │           ├── editor/
 │           │   ├── createEditor.ts   # расширения CodeMirror
@@ -241,7 +241,7 @@ flowchart LR
 │           │   ├── sanitizeSvg.ts    # пост-санитизация SVG
 │           │   └── diagramConfig.ts  # useMaxWidth:false и пр.
 │           └── export/
-│               └── ExportService.ts  # SVG/PNG, масштаб, фон
+│               └── ExportService.ts  # полная SVG-геометрия и имя файла
 ├── tests/
 │   ├── unit/                         # Vitest
 │   ├── e2e/                          # Playwright + Electron
@@ -269,24 +269,26 @@ flowchart LR
 4. Renderer при `mount` запрашивает `app:getInfo`, `app:getSettings`, `recovery:list`, `session` (список вкладок) и восстанавливает состояние.
 5. Меню/акселераторы отправляют `menu:command` в Renderer; действия, требующие ФС, идут через IPC.
 6. Закрытие окна: протокол close (§4.4).
-7. `before-quit`: принудительный flush настроек/recovery (если успевает), остановка watcher'ов.
+7. После подтверждения закрытия прекращается admission операций окна; начатые mutations завершаются, затем ожидаются закрытия watcher'ов, settings/logger flush и штатный `app.quit()`. Native dialogs и целые IPC-очереди не входят в drain.
 
 ### 4.4. Протокол закрытия (без потери данных)
 
 ```
 User close / Cmd+Q
-  → Main: win.on('close') → if (!state.allowClose) { e.preventDefault(); send('app:request-close') }
+  → Main: win.on('close') → if (!state.allowClose) { e.preventDefault(); send('app:requestClose') }
   → Renderer: собирает грязные документы
-      • нет грязных → send('app:close-response', {action:'close'})
+      • нет грязных → send('app:closeResponse', {action:'close'})
       • есть грязные → для каждого последовательно: dialog:confirmUnsaved
             Save    → doc:save/saveAs; при ошибке/отмене → action:'cancel'
             Discard → пометить
             Cancel  → action:'cancel'
-      → если всё разрешено → send('app:close-response', {action:'close'})
+      → если всё разрешено → send('app:closeResponse', {action:'close'})
   → Main: state.allowClose = true; win.close(); (на macOS — только окно, приложение живёт)
 ```
 
-Защита от «зависшего» Renderer: если Renderer не ответил за 10 с и грязных документов по данным Main нет — окно закрывается; если есть — показывается нативный диалог «Приложение не отвечает» с выбором «Ждать / Завершить без сохранения». Recovery-снимки при этом уже на диске.
+После `closed` основного окна Linux/Windows явно запускается Quit, независимо от служебных окон. Повторный Quit ждёт один close request и один cleanup. На macOS закрытие окна освобождает RenderHost и watcher'ы; `activate` может открыть новое окно только вне Quit. Продолжение dialog старого окна не получает права записи в новом окне.
+
+Если Renderer не ответил за 10 с, показывается нативный диалог «Ждать / Закрыть без сохранения». «Ждать» продолжает тот же запрос, без второго `closeAll`. Принудительное закрытие окна не прерывает уже начатую atomic mutation. Cleanup не имеет придуманного timeout для зависшего filesystem; ошибки отдельных этапов диагностируются и не пропускают оставшиеся flush. Безусловного forced kill приложения нет. Recovery содержит только ранее успешно записанные снимки.
 
 ### 4.5. Меню и команды
 
@@ -474,7 +476,12 @@ export type SaveResult =
 | Канал | Payload | Response |
 | --- | --- | --- |
 | `export:svg` | `{ suggestedName, svg: string }` | `ExportResult` |
-| `export:png` | `{ suggestedName, png: Uint8Array }` | `ExportResult` |
+| `export:clipboard` | `{ svg: string }` | `{ ok, message? }` |
+| `export:batchStart` | `{ name, overwrite: boolean }` | token или `null` |
+| `export:batchWrite` | `{ token, index, image: { svg } }` | `ExportResult` (возможен `skipped`) |
+| `export:batchEnd` | token | `void` |
+
+`export:png` и `export:displayScale` удалены. Legacy payload с `format: 'png'` явно отклоняется, а не трактуется как SVG.
 
 ```ts
 export type ExportResult =
@@ -548,7 +555,6 @@ declare global {
 | `expectedMtimeMs` | целое ≥ 0 или null |
 | `force` | boolean; принимается только вместе с явным подтверждением пользователя (диалог конфликта), иначе `CONFLICT` |
 | `svg` | string, ≤ 20 МБ, начинается с `<?xml`/`<svg` после trim, содержит `<svg`, нет `<!DOCTYPE` с ENTITY |
-| `png` | Uint8Array ≤ 50 МБ, сигнатура `89 50 4E 47 0D 0A 1A 0A` |
 | `suggestedName` | безопасное имя файла: basename, без разделителей пути, без управления, ≤ 120 символов |
 | `settings` patch | только известные ключи, типы и диапазоны (zoom 0.05…8, splitRatio 0.15…0.85) |
 
@@ -653,7 +659,6 @@ chokidar.watch(path.dirname(realpath), {
     "showEditor": true,
     "showPreview": true
   },
-  "export": { "pngScale": 2, "pngBackground": "theme" },  // theme | white | transparent
   "window": { "x": 100, "y": 100, "width": 1280, "height": 800, "maximized": false },
   "session": { "openPaths": [], "activePath": null },
   "recentFiles": [],
@@ -781,7 +786,7 @@ async render(text: string, theme: 'light'|'dark'): Promise<RenderOutcome> {
 - Тема приложения: `system` (по умолчанию, через `nativeTheme`), `light`, `dark`.
 - При смене темы: переинициализация Mermaid с `theme: dark ? 'dark' : 'default'`, полный ре-рендер активного документа (generation++), обновление CodeMirror-темы и CSS-переменных.
 - Директивы/`frontmatter` внутри диаграммы могут задать свою `theme`/`look` — это разрешено (возможность Mermaid), но не влияет на тему интерфейса и на безопасность. В статус-баре показывается фактическая тема диаграммы, если она отличается.
-- Экспорт использует текущую тему; PNG-фон по умолчанию — цвет фона темы (`#ffffff` / `#0f172a`).
+- Экспорт использует текущую тему SVG; отдельные настройки растрового фона отсутствуют.
 
 ---
 
@@ -791,7 +796,7 @@ async render(text: string, theme: 'light'|'dark'): Promise<RenderOutcome> {
 
 - Экспортируется **последний успешный** рендер активного документа, целиком (не viewport).
 - Если текущий код невалиден (renderState = error) — кнопки экспорта disabled, тултип с причиной; попытка IPC отклоняется.
-- Имя файла по умолчанию: basename документа + `.svg`/`.png`; для Untitled — `diagram.svg`/`diagram.png`.
+- Имя файла по умолчанию: basename документа + `.svg`; расширения исходников и legacy `.png` нормализуются в `.svg`.
 - Диалог сохранения — системный, с фильтром по формату.
 
 ### 10.2. Подготовка SVG
@@ -804,33 +809,15 @@ async render(text: string, theme: 'light'|'dark'): Promise<RenderOutcome> {
 2. `width`/`height` берутся из `viewBox` (если есть) иначе из атрибутов.
 3. Добавляется `xmlns="http://www.w3.org/2000/svg"` и `xmlns:xlink`, если отсутствуют.
 4. Удаляются `id`-конфликты не нужны, но если SVG вставлялся в DOM — уникальные id уже сгенерированы.
-5. В SVG не добавляется фон (прозрачный) — это ожидаемое поведение; при необходимости фон включается опцией «фон темы» в ExportDialog (добавляется `<rect>` первым элементом).
-6. Ограничение: у `journey`, `swimlane`, `eventmodeling` Mermaid 12.2.0 использует `<foreignObject>` даже при `htmlLabels: false` — такой SVG корректен в браузерах и корректно растеризуется в PNG, но часть сторонних SVG-просмотрщиков (например, Inkscape) не отображает содержимое `foreignObject`. Ограничение документируется в README; для гарантированной переносимости используйте PNG.
+5. Дополнительный фон не добавляется; содержимое SVG сохраняется.
+6. Ограничение: у `journey`, `swimlane`, `eventmodeling` Mermaid 12.2.0 использует `<foreignObject>` даже при `htmlLabels: false`. Такой SVG корректен в браузерах, но часть сторонних SVG-просмотрщиков (например, Inkscape) не отображает содержимое `foreignObject`. Это ограничение просмотрщика; растеризации в приложении нет.
 
-### 10.3. PNG
+### 10.3. SVG clipboard и batch
 
-Растеризация выполняется в **Main** через скрытое окно Chromium и `webContents.capturePage()`. Причина: попытка нарисовать self-contained SVG с `<foreignObject>` (типы `journey`, `swimlane`, `eventmodeling`) в canvas через `<img>` приводит к «загрязнению» canvas, и `toBlob` бросает `SecurityError`. Скрытое окно рендерит HTML-подписи нативно и не имеет ограничений canvas.
-
-```
-Renderer:
-  1. prepareSvgForExport(svg, width, height, background=null)  // без фона: фон задаёт окно
-  2. IPC export:png { suggestedName, svg, width, height, scale, background }
-Main:
-  3. валидация: svg ≤ 20 МБ, width/height ≤ 16384, scale ∈ {1,2,3}, background = null | #rrggbb
-  4. отдельная сессия 'mde-capture': разрешены только file:, data:, blob:, about: (без сети)
-  5. HTML-обёртка с CSP `default-src 'none'`, инлайновым SVG, размерами targetW×targetH и фоном
-  6. временный файл в temp/mde-capture, загрузка в скрытое окно (sandbox, без preload)
-  7. ожидание document.fonts.ready + 2 rAF → capturePage()
-  8. при несовпадении размера — nativeImage.resize до точных targetW×targetH
-  9. атомарная запись PNG (максимум 50 МБ), удаление временного HTML
-```
-
-- Размеры: `targetW = width × scale`, `targetH = height × scale`.
-- Ограничение: если `max(width,height) × scale / deviceScaleFactor > 12000` DIP, масштаб автоматически снижается (окна ОС имеют практические пределы); фактический масштаб сообщается пользователю.
-- `background`: `null` — прозрачный (окно `transparent: true`), `#ffffff` — белый, `#0f172a` — фон тёмной темы.
-- `deviceScaleFactor` учитывается при расчёте размера окна; после захвата изображение при необходимости масштабируется до точных пиксельных размеров.
-- Tainted canvas больше не является проблемой; внешние ресурсы по-прежнему запрещены санитайзером и CSP страницы захвата.
-- DPI-метаданные в PNG не записываются; размеры — в пикселях (CSS-размер × масштаб).
+- Native SVG format + `text/plain`; Electron 45 обходится через raw OS clipboard format, без image decoder. Успех и ошибка, включая rejected IPC, отображаются toast.
+- Batch сохраняет выбранные Markdown-блоки последовательно, с прогрессом и политикой skip/overwrite. Отмена сохраняет завершённые файлы; до `beforeCommit` запись не начинается. Уже начатый `writeBinaryAtomic` может завершиться и входит в shutdown drain.
+- Одиночный и batch экспорт используют `ExportTarget`: защита source aliases, reservation цели, повторная проверка версии и atomic write. Это не filesystem CAS: внешняя запись между проверкой и rename не исключена.
+- Нормализатор старого профиля перечисляет известные поля, игнорирует `export.pngScale/pngBackground` и пустую секцию `export`; следующий save записывает актуальную модель без сброса editor/ui/window/recent/session.
 
 ### 10.4. Ошибки экспорта
 
@@ -839,7 +826,7 @@ Main:
 | Нет успешного рендера | кнопки disabled, сообщение «Экспорт недоступен: исправьте ошибку в диаграмме» |
 | Нет прав на запись | нативное сообщение + код ошибки, файл не создаётся частично (atomic write) |
 | Внешний ресурс в SVG | экспорт отменяется с объяснением |
-| Превышен размер | предложение снизить масштаб, без записи |
+| Превышен лимит SVG | ошибка валидации, без записи |
 | Отмена диалога | `{ ok:false, canceled:true }`, ничего не пишется |
 
 ---
@@ -903,7 +890,7 @@ Main:
 | Shortcuts | таблица горячих клавиш (платформенные подписи) |
 | Conflict | имя файла, объяснение, три действия с пояснением последствий |
 | Recovery | список снимков (файл, время), Восстановить/Удалить/Пропустить |
-| Export | формат (SVG/PNG), масштаб (1×/2×/3×), фон (тема/белый/прозрачный), превью размера, кнопки |
+| Export | SVG, имя документа, экспорт/отмена; batch — выбор блоков, overwrite, прогресс/отмена |
 | Error (нативный) | фатальные ошибки ФС |
 
 Все диалоги — фокус-трап, `Esc` = отмена, возврат фокуса на инициатора.
@@ -930,7 +917,6 @@ Main:
 | Подмена UI/навигация | `will-navigate`, `window.open` | блокировка, `setWindowOpenHandler(() => ({action:'deny'}))` |
 | Повреждение файлов | гонки сохранения, внешняя запись | atomic write, hash/mtime-проверки, recovery |
 | Огромный ввод (DoS) | 10 МБ текста, 100k рёбер | лимиты, таймаут, дебаунс, отмена |
-| PNG-растеризация | HTML/SVG в скрытом окне | отдельная сессия без сети, sandbox, CSP `default-src 'none'`, валидация размеров |
 
 ### 12.2. Настройки окна
 
@@ -1051,7 +1037,6 @@ Dev: дополнительно `'unsafe-eval'`, `ws://127.0.0.1:*`, `http://127
 | `maxEdges` | 5 000 | ошибка Mermaid |
 | Таймаут рендера | 15 с | бейдж «слишком долго», кнопка перезапуска предпросмотра |
 | Recovery-снимок | 5 МБ | autosave отключается, статус-предупреждение |
-| PNG | 16 384 px / 50 МБ | авто-снижение масштаба / ошибка |
 
 ### 13.3. Устойчивость
 
@@ -1248,7 +1233,8 @@ win:
 | `tests/e2e/conflict.spec.ts` | внешние изменения, все ветки конфликта |
 | `tests/e2e/session.spec.ts` | восстановление сессии и recovery |
 | `tests/e2e/security.spec.ts` | S-1…S-9, сетевые запросы |
-| `tests/e2e/export.spec.ts` | SVG/PNG открываются offline, размеры, фон, содержимое PNG, `foreignObject` |
+| `tests/e2e/export.spec.ts` | SVG целиком независимо от zoom/pan, `foreignObject`, отсутствие PNG, rejected clipboard IPC |
+| `tests/e2e/shutdown.spec.ts` | штатный exit main/descendants без forced harness cleanup; Save/Discard/Cancel, render/batch, macOS reopen |
 | `tests/e2e/lifecycle.spec.ts` | меню, темы, закрытие с сохранением/отменой, Save As |
 | `tests/e2e/recovery.spec.ts` | аварийное завершение и восстановление буфера |
 | `tests/e2e/packaged.spec.ts` | рендер в упакованной сборке (R-1) |
@@ -1265,7 +1251,7 @@ win:
 | 4. Быстрые правки, только актуальный результат | `acceptance` (generation) | да |
 | 5. Внешнее изменение: чистый/грязный | `conflict.spec.ts` | да |
 | 6. Вкладки, Save As, закрытие, сессия | `session.spec.ts` | да |
-| 7. Экспорт SVG/PNG целиком, offline | `export.spec.ts` | да |
+| 7. Экспорт SVG целиком, offline | `export.spec.ts` | да |
 | 8. Запуск релизов без Node.js | CI + ручной чек-лист | обязательно на 3 ОС |
 | 9. Нет сетевых запросов | `security.spec.ts` S-8 | да |
 | 10. Недоверенный ввод | `security.spec.ts` S-1…S-7, S-9 | да |
@@ -1275,7 +1261,7 @@ win:
 1. Установить/запустить артефакт на машине **без Node.js**.
 2. Открыть пример, отредактировать, сохранить, перезапустить — сессия восстановлена.
 3. Внешнее изменение файла при чистом и грязном буфере.
-4. Экспорт SVG (открыть в браузере offline) и PNG (прозрачный/белый).
+4. SVG-файл (открыть в браузере offline), clipboard и batch; закрытие крестиком/«Выход» во время обычной и фоновой работы, отсутствие оставшихся процессов экземпляра.
 5. Проверить меню и горячие клавиши (платформенные).
 6. Проверить отсутствие сетевых запросов (Activity Monitor / Resource Monitor / `ss -tp`).
 7. Проверить тёмную тему и масштабирование.
@@ -1306,7 +1292,7 @@ win:
 
 ## 18. Логирование и диагностика
 
-- `main/services/Logger.ts`: уровни, JSON-lines, ротация; `event`-имена стабильны (`doc.open`, `doc.save`, `watch.change`, `render.error`, `export.png`).
+- `main/services/Logger.ts`: уровни, JSON-lines, ротация; `event`-имена стабильны (`doc.open`, `doc.save`, `watch.change`, `render.error`, `export.svg`).
 - Dev: `console` Renderer + DevTools.
 - Диагностика из UI: Help → «Скопировать сведения о системе» (версии, ОС, размеры, коды последних ошибок — без содержимого).
 - E2E собирает лог Main как артефакт при падении.
@@ -1324,10 +1310,10 @@ win:
 5. Recovery запускается после 1,5 с простоя, но не позднее 10 с от первой правки серии при работоспособных event loop и диске. Лимит 5 MiB UTF-8; превышение и ошибки видны, предыдущая копия сохраняется. Время завершения медленного I/O не ограничено таймером.
 6. `.mmd`/`.mermaid` нормализуют EOL; `.md` сохраняет BOM и bytes вне редактируемого блока, включая mixed EOL. Неявное преобразование формата через Save As запрещено.
 7. ZenUML и отдельный keyword `abnf` не поддерживаются. ABNF доступен как `railroad-abnf-beta` (см. §14).
-8. PNG через Chromium `capturePage`: ≤16 384 физических px и ≤12 000 DIP на окно; это не ограничение canvas. Фактический масштаб может быть снижен.
+8. Экспорт SVG-only. PNG assets и security MIME сохраняются независимо от удалённой функции экспорта.
 9. Нет автообновлений, телеметрии, сетевых функций.
 10. Язык интерфейса — ru/en; native OS chrome следует настройкам ОС.
-11. SVG для `journey`, `swimlane`, `eventmodeling` содержит `<foreignObject>` (особенность Mermaid 12.2.0): корректен в браузерах и PNG, но часть сторонних SVG-просмотрщиков может не отобразить подписи.
+11. SVG для `journey`, `swimlane`, `eventmodeling` содержит `<foreignObject>` (особенность Mermaid 12.2.0): корректен в браузерах, но часть сторонних SVG-просмотрщиков может не отобразить подписи.
 
 ### 19.2. Требует согласования до реализации
 
@@ -1361,8 +1347,6 @@ win:
 | Таймаут закрытия | 10 000 мс |
 | Лимит файла | 10 МБ |
 | `maxTextSize` / `maxEdges` | 500 000 / 5 000 |
-| PNG scale | 2 (1, 2, 3) |
-| PNG max side | 16 384 px (и ≤ 12 000 DIP на окно захвата) |
 | Split ratio | 0.5 (0.15…0.85) |
 | Zoom | 1.0 (0.1…8) |
 | Recent files | 20 |

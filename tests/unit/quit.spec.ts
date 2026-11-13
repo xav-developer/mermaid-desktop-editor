@@ -9,7 +9,12 @@ const h = vi.hoisted(() => ({
   settingsFlush: vi.fn(),
   loggerFlush: vi.fn(),
   requestClose: vi.fn(),
-  load: vi.fn()
+  load: vi.fn(),
+  dispose: vi.fn(),
+  renderDispose: vi.fn(),
+  cancelExports: vi.fn(),
+  createWindow: vi.fn(),
+  prune: vi.fn()
 }))
 
 vi.mock('electron', () => ({
@@ -28,11 +33,12 @@ vi.mock('../../src/main/security', () => ({
   registerAppScheme: vi.fn()
 }))
 vi.mock('../../src/main/menu', () => ({ buildMenu: vi.fn() }))
-vi.mock('../../src/main/window', () => ({ createMainWindow: () => h.handle }))
+vi.mock('../../src/main/window', () => ({ createMainWindow: () => h.createWindow() }))
 vi.mock('../../src/main/ipc/trusted', () => ({ trustedIpc: () => ({ handle: vi.fn() }) }))
 vi.mock('../../src/main/ipc/register', () => ({
   registerIpcHandlers: (ctx: AppContext) => {
     h.context = ctx
+    return h.cancelExports
   }
 }))
 vi.mock('../../src/main/services/Logger', () => ({
@@ -52,21 +58,20 @@ vi.mock('../../src/main/services/SettingsStore', () => ({
   }
 }))
 vi.mock('../../src/main/services/FileService', () => ({ FileService: class {} }))
-vi.mock('../../src/main/services/DocumentRegistry', () => ({ DocumentRegistry: class {} }))
 vi.mock('../../src/main/services/FileWatcher', () => ({
   FileWatcher: class {
-    dispose = vi.fn()
+    dispose = h.dispose
   }
 }))
 vi.mock('../../src/main/services/RecoveryStore', () => ({
   RecoveryStore: class {
-    prune = async () => {}
+    prune = h.prune
   }
 }))
 vi.mock('../../src/main/services/DialogService', () => ({ DialogService: class {} }))
 vi.mock('../../src/main/services/RenderHost', () => ({
   RenderHost: class {
-    dispose = vi.fn()
+    dispose = h.renderDispose
   }
 }))
 
@@ -97,6 +102,8 @@ beforeEach(() => {
   h.settingsFlush.mockReturnValue(settings.promise)
   h.loggerFlush.mockReturnValue(logger.promise)
   h.load.mockResolvedValue(undefined)
+  h.dispose.mockResolvedValue(undefined)
+  h.prune.mockResolvedValue(undefined)
   h.app = Object.assign(new EventEmitter(), {
     setName: vi.fn(),
     setPath: vi.fn(),
@@ -126,33 +133,39 @@ afterEach(() => {
     if (!rejections.includes(listener)) process.removeListener('unhandledRejection', listener)
 })
 
-describe.each(['sync', 'microtask'] as const)('Quit: window-all-closed %s', (mode) => {
-  async function start() {
-    const win = Object.assign(new EventEmitter(), {
-      isDestroyed: () => destroyed,
-      close: () => {
-        destroyed = true
-        win.emit('closed')
-        const closed = () => h.app.emit('window-all-closed')
-        if (mode === 'sync') closed()
-        else queueMicrotask(closed)
+describe.each(['sync', 'microtask', 'service'] as const)('Quit: window-all-closed %s', (mode) => {
+  async function start(platformName = 'linux') {
+    Object.defineProperty(process, 'platform', { ...platform, value: platformName })
+    h.createWindow.mockImplementation(() => {
+      destroyed = false
+      const win = Object.assign(new EventEmitter(), {
+        webContents: {},
+        isDestroyed: () => destroyed,
+        close: () => {
+          destroyed = true
+          win.emit('closed')
+          const closed = () => h.app.emit('window-all-closed')
+          if (mode === 'sync') closed()
+          else if (mode === 'microtask') queueMicrotask(closed)
+        }
+      })
+      h.requestClose.mockImplementation(() => {
+        pending = true
+        return true
+      })
+      h.handle = {
+        win,
+        requestClose: h.requestClose,
+        isClosePending: () => pending,
+        markAllowClose: () => {
+          pending = false
+        },
+        cancelClose: () => {
+          pending = false
+        }
       }
+      return h.handle
     })
-    h.requestClose.mockImplementation(() => {
-      pending = true
-      return true
-    })
-    h.handle = {
-      win,
-      requestClose: h.requestClose,
-      isClosePending: () => pending,
-      markAllowClose: () => {
-        pending = false
-      },
-      cancelClose: () => {
-        pending = false
-      }
-    }
     await import('../../src/main/index')
     await vi.waitFor(() => expect(h.app.listenerCount('before-quit')).toBe(1))
   }
@@ -167,7 +180,7 @@ describe.each(['sync', 'microtask'] as const)('Quit: window-all-closed %s', (mod
     h.context.finishClose()
     await Promise.resolve()
     h.app.quit()
-    expect(h.settingsFlush).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(h.settingsFlush).toHaveBeenCalledTimes(1))
     expect(h.loggerFlush).not.toHaveBeenCalled()
     expect(exits).toBe(0)
     settings.resolve()
@@ -193,5 +206,99 @@ describe.each(['sync', 'microtask'] as const)('Quit: window-all-closed %s', (mod
     logger.resolve()
     await vi.waitFor(() => expect(exits).toBeGreaterThan(0))
     expect(h.settingsFlush).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['linux', 'win32'])(
+    'крестик %s завершает приложение даже со служебным окном',
+    async (platformName) => {
+      await start(platformName)
+      h.context.finishClose()
+      await vi.waitFor(() => expect(h.settingsFlush).toHaveBeenCalledTimes(1))
+      expect(exits).toBe(0)
+      settings.resolve()
+      logger.resolve()
+      await vi.waitFor(() => expect(exits).toBe(1))
+      expect(h.requestClose).not.toHaveBeenCalled()
+    }
+  )
+
+  it('fallback closed ждёт начатую mutation и watcher, новые writes запрещены', async () => {
+    await start()
+    const owner = h.context.getWindow()!.webContents
+    const finish = h.context.beginMutation(owner)
+    const watcher = deferred()
+    h.dispose.mockReturnValue(watcher.promise)
+    h.context.getWindow()!.close()
+    expect(h.context.canMutate(owner)).toBe(false)
+    expect(() => h.context.beginMutation(owner)).toThrow()
+    await Promise.resolve()
+    expect(h.settingsFlush).not.toHaveBeenCalled()
+    h.app.quit()
+    finish()
+    await vi.waitFor(() => expect(h.dispose).toHaveBeenCalled())
+    expect(h.settingsFlush).not.toHaveBeenCalled()
+    watcher.resolve()
+    await vi.waitFor(() => expect(h.settingsFlush).toHaveBeenCalledTimes(1))
+    settings.resolve()
+    logger.resolve()
+    await vi.waitFor(() => expect(exits).toBe(1))
+  })
+
+  it('macOS close/reopen сохраняет процесс; старый owner не получает admission; Quit закрывает', async () => {
+    await start('darwin')
+    const owner = h.context.getWindow()!.webContents
+    h.context.finishClose()
+    await vi.waitFor(() => expect(h.dispose).toHaveBeenCalled())
+    expect(exits).toBe(0)
+    expect(h.settingsFlush).not.toHaveBeenCalled()
+    h.app.emit('activate')
+    await vi.waitFor(() => expect(h.createWindow).toHaveBeenCalledTimes(2))
+    expect(h.context.canMutate(owner)).toBe(false)
+    expect(h.context.canMutate(h.context.getWindow()!.webContents)).toBe(true)
+    h.app.quit()
+    h.context.finishClose()
+    h.app.emit('activate')
+    settings.resolve()
+    logger.resolve()
+    await vi.waitFor(() => expect(exits).toBe(1))
+    expect(h.createWindow).toHaveBeenCalledTimes(2)
+  })
+
+  it('macOS fallback очищает registry только после mutation и watcher drain, до reopen', async () => {
+    await start('darwin')
+    const owner = h.context.getWindow()!.webContents
+    const record = h.context.registry.createRecord()
+    h.context.registry.setDirty(record.docId, true)
+    const finish = h.context.beginMutation(owner)
+    const watcher = deferred()
+    h.dispose.mockReturnValue(watcher.promise)
+    h.context.getWindow()!.close()
+    h.app.emit('activate')
+    await Promise.resolve()
+    expect(h.dispose).not.toHaveBeenCalled()
+    expect(h.context.registry.get(record.docId)).toBe(record)
+    finish()
+    await vi.waitFor(() => expect(h.dispose).toHaveBeenCalledTimes(1))
+    expect(h.context.registry.get(record.docId)).toBe(record)
+    expect(h.createWindow).toHaveBeenCalledTimes(1)
+    watcher.resolve()
+    await vi.waitFor(() => expect(h.createWindow).toHaveBeenCalledTimes(2))
+    expect(h.context.registry.all()).toEqual([])
+    expect(h.context.canMutate(owner)).toBe(false)
+    expect(() => h.context.beginMutation(owner)).toThrow('Window closed')
+    expect(h.context.canMutate(h.context.getWindow()!.webContents)).toBe(true)
+    expect(exits).toBe(0)
+  })
+
+  it('cleanup ошибки не пропускают остальные flush; handlers доступны до prune', async () => {
+    h.prune.mockReturnValue(new Promise(() => {}))
+    await start()
+    h.dispose.mockRejectedValue(new Error('watcher failed'))
+    h.settingsFlush.mockRejectedValue(new Error('settings failed'))
+    h.context.finishClose()
+    await vi.waitFor(() => expect(h.loggerFlush).toHaveBeenCalledTimes(1))
+    expect(exits).toBe(0)
+    logger.resolve()
+    await vi.waitFor(() => expect(exits).toBe(1))
   })
 })

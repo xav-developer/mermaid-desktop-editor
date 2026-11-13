@@ -28,6 +28,8 @@ async function geometry(page: Page) {
     const style = getComputedStyle(toolbar)
     return {
       viewport: window.innerHeight,
+      viewportWidth: window.innerWidth,
+      appWidth: document.querySelector('.app')!.getBoundingClientRect().width,
       tabs: rect(document.querySelector('.tab-strip')!),
       toolbar: rect(toolbar),
       contentHeight:
@@ -55,6 +57,7 @@ async function geometry(page: Page) {
 async function expectLayout(page: Page): Promise<void> {
   await expect(async () => {
     const layout = await geometry(page)
+    expect(layout.appWidth).toBeLessThanOrEqual(layout.viewportWidth + 1)
     expect(Math.abs(layout.toolbar.height - layout.contentHeight)).toBeLessThanOrEqual(1)
     expect(Math.abs(layout.toolbar.top - layout.tabs.bottom)).toBeLessThanOrEqual(1)
     expect(Math.abs(layout.workspace.top - layout.toolbar.bottom)).toBeLessThanOrEqual(1)
@@ -116,13 +119,13 @@ test('layout: высота по содержимому, повторный rende
         await expectLayout(page)
       }
     }
-    // При 720 px кнопки на macOS ещё помещаются в строку. Zoom сужает CSS viewport,
-    // не обходя native minWidth, и позволяет проверить настоящий flex-wrap.
-    await resize(run, 720, 600)
+    // После удаления PNG кнопок меньше. Zoom сужает CSS viewport ниже новой
+    // ширины строки, не обходя native minWidth: проверяем настоящий flex-wrap.
+    await resize(run, 720, 800)
     await run.app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()
         .find((win) => win.isVisible())!
-        .webContents.setZoomFactor(1.25)
+        .webContents.setZoomFactor(1.5)
     })
     await expect.poll(async () => (await geometry(page)).buttonRows).toBeGreaterThan(1)
     await expectLayout(page)

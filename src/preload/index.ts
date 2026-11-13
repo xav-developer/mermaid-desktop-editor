@@ -16,7 +16,6 @@ import {
   type DocCloseRequest,
   type DocumentSnapshot,
   type DocumentFormat,
-  type ExportPngRequest,
   type ExportResult,
   type ExportSvgRequest,
   type FileAppearedEvent,
@@ -121,23 +120,14 @@ const api = {
     drop: (docId: string): Promise<void> => ipcRenderer.invoke(IPC.recoveryDrop, { docId })
   },
   export: {
-    clipboard: (
-      image: ExportPngRequest & { format: 'png' | 'svg' }
-    ): Promise<{ ok: boolean; message?: string }> => ipcRenderer.invoke(IPC.exportClipboard, image),
-    batchStart: (options: {
-      name: string
-      format: 'png' | 'svg'
-      overwrite: boolean
-    }): Promise<string | null> => ipcRenderer.invoke(IPC.exportBatchStart, options),
-    batchWrite: (
-      token: string,
-      index: number,
-      image: ExportPngRequest & { format: 'png' | 'svg' }
-    ): Promise<ExportResult> => ipcRenderer.invoke(IPC.exportBatchWrite, { token, index, image }),
+    clipboard: (image: Pick<ExportSvgRequest, 'svg'>): Promise<{ ok: boolean; message?: string }> =>
+      ipcRenderer.invoke(IPC.exportClipboard, image),
+    batchStart: (options: { name: string; overwrite: boolean }): Promise<string | null> =>
+      ipcRenderer.invoke(IPC.exportBatchStart, options),
+    batchWrite: (token: string, index: number, image: Pick<ExportSvgRequest, 'svg'>): Promise<ExportResult> =>
+      ipcRenderer.invoke(IPC.exportBatchWrite, { token, index, image }),
     batchEnd: (token: string): Promise<void> => ipcRenderer.invoke(IPC.exportBatchEnd, token),
-    displayScale: (): Promise<number> => ipcRenderer.invoke(IPC.exportDisplayScale),
-    svg: (request: ExportSvgRequest): Promise<ExportResult> => ipcRenderer.invoke(IPC.exportSvg, request),
-    png: (request: ExportPngRequest): Promise<ExportResult> => ipcRenderer.invoke(IPC.exportPng, request)
+    svg: (request: ExportSvgRequest): Promise<ExportResult> => ipcRenderer.invoke(IPC.exportSvg, request)
   }
 }
 

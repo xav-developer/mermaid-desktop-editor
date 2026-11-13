@@ -76,6 +76,41 @@ async function fixture() {
   return { source, files, known, events, native, logger, disk }
 }
 
+it.each(['unwatch', 'replace', 'finishWrite'] as const)(
+  'shutdown ждёт pending native close после %s',
+  async (mode) => {
+    const { source, known, files, native } = await fixture()
+    const gate = barrier()
+    const nativeClose = native.close.bind(native)
+    vi.spyOn(native, 'close').mockImplementationOnce(async () => {
+      await nativeClose()
+      await gate.promise
+    })
+    if (mode === 'unwatch') watcher.unwatch('document')
+    else if (mode === 'replace') watcher.watch('document', source, known)
+    else {
+      await fs.unlink(source)
+      const token = await watcher.beginWrite(
+        'document',
+        source,
+        known,
+        sha256(encodeContent('new', 'lf', false))
+      )
+      await files.writeAtomic(source, 'new', 'lf', false)
+      await watcher.finishWrite(token, true)
+    }
+    let disposed = false
+    const pending = watcher.dispose().then(() => {
+      disposed = true
+    })
+    await Promise.resolve()
+    expect(disposed).toBe(false)
+    gate.release()
+    await pending
+    expect(disposed).toBe(true)
+  }
+)
+
 for (const timing of ['unpublished', 'pending'] as const) {
   it.each(['own', 'external', 'failure'] as const)(
     `repair1: watcher error ${timing}, physical rename, %s`,

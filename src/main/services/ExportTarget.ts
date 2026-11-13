@@ -50,6 +50,10 @@ export async function writeExport(
   policy?: 'skip' | 'overwrite',
   beforeCommit?: () => void
 ): Promise<{ size: number; skipped?: boolean } | null> {
+  const win = ctx.getWindow()
+  const owner = win?.webContents
+  if (!ctx.canMutate(owner)) return null
+  let finishMutation: (() => void) | undefined
   const target = await canonical(finalPath)
   await rejectSource(ctx, target)
   const identity = await fs.stat(target).catch((error: NodeJS.ErrnoException) => {
@@ -60,19 +64,20 @@ export async function writeExport(
   if (!release) throw new Error(t('targetBusy'))
   try {
     const shown = await version(target)
+    if (!ctx.canMutate(owner)) return null
     if (shown !== null && policy === 'skip') return { size: 0, skipped: true }
-    if (
-      (!policy || shown !== null) &&
-      !(await ctx.dialogs.confirmExport(ctx.getWindow(), finalPath, shown !== null))
-    )
+    if ((!policy || shown !== null) && !(await ctx.dialogs.confirmExport(win, finalPath, shown !== null)))
       return null
     const bytes = await produce()
     await rejectSource(ctx, target)
     if ((await canonical(finalPath)) !== target || (await version(target)) !== shown)
       throw new Error(t('targetBusy'))
     beforeCommit?.()
+    if (!ctx.canMutate(owner)) return null
+    finishMutation = ctx.beginMutation(owner)
     return await ctx.files.writeBinaryAtomic(target, bytes)
   } finally {
     release()
+    finishMutation?.()
   }
 }

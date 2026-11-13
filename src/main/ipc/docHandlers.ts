@@ -106,6 +106,8 @@ export async function publishWatcherEvent(
   docId: string,
   event: WatcherEvent
 ): Promise<FileObservation | null> {
+  const owner = ctx.getWindow()?.webContents
+  if (!ctx.canMutate(owner)) return null
   const record = ctx.registry.get(docId)
   if (!record || !ctx.watcher.acknowledge(docId, event.observation)) {
     if (event.type === 'renamed') ctx.watcher.finishRename(docId, event.observation)
@@ -121,6 +123,7 @@ export async function publishWatcherEvent(
   if (event.type === 'renamed') {
     try {
       if (record.path !== event.oldPath || (await ctx.files.stat(event.oldPath)).exists) return null
+      if (!ctx.canMutate(owner)) return null
       const target = path.join(path.dirname(displayPath), path.basename(event.file.realPath))
       const disk = await rebindDocument(ctx, docId, target, event.file.identity, event.file)
       published = disk
@@ -186,9 +189,11 @@ async function openDocument(
   requestedPath: string,
   silent: boolean
 ): Promise<DocumentSnapshot | null> {
+  const owner = ctx.getWindow()?.webContents
   const absolute = path.resolve(requestedPath)
   try {
     const file = await ctx.files.readTextFile(absolute)
+    if (!ctx.canMutate(owner)) return null
     if (ctx.registry.isReserved(file.realPath) || ctx.registry.isReservedIdentity(file.identity)) {
       if (!silent)
         await ctx.dialogs.showError(ctx.getWindow(), { title: t('openFailed'), message: t('targetBusy') })
@@ -218,6 +223,7 @@ async function openDocument(
     return snapshotOf(ctx, record.docId, file)
   } catch (error) {
     const appError = error instanceof AppError ? error : new AppError('OPEN_READ_FAILED')
+    if (!ctx.canMutate(owner)) return null
     ctx.logger.warn('doc.open_failed', { code: appError.code })
     if (!silent) {
       await ctx.dialogs.showError(ctx.getWindow(), {
@@ -237,13 +243,16 @@ async function saveAsFlow(
   bom: boolean,
   suggestedName?: string
 ): Promise<SaveResult> {
+  const win = ctx.getWindow()
+  const owner = win?.webContents
+  if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
   const record = ctx.registry.getOrThrow(docId)
   const defaultName =
     suggestedName ??
     (record.displayPath ? record.displayPath : path.join(app.getPath('documents'), 'diagram.mmd'))
 
-  const chosen = await ctx.dialogs.saveDocument(ctx.getWindow(), defaultName, record.format)
-  if (!chosen) return { ok: false, canceled: true }
+  const chosen = await ctx.dialogs.saveDocument(win, defaultName, record.format)
+  if (!chosen || !ctx.canMutate(owner)) return { ok: false, canceled: true }
 
   const finalPath = ensureExtension(chosen, record.format === 'markdown' ? '.md' : '.mmd')
   if ((path.extname(finalPath).toLowerCase() === '.md') !== (record.format === 'markdown')) {
@@ -266,13 +275,16 @@ async function saveAsFlow(
   }
 
   let write: LocalWrite | undefined
+  let finishMutation: (() => void) | undefined
   try {
     const shownDisk = await diskSnapshot(ctx, realTarget, record.format)
+    if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
     if (shownDisk.exists) {
       if (!shownDisk.hash) return { ok: false, code: 'EACCES', message: ERROR_MESSAGES.SAVE_EACCES }
-      if (!(await ctx.dialogs.confirmOverwrite(ctx.getWindow(), shownDisk)))
-        return { ok: false, canceled: true }
+      if (!(await ctx.dialogs.confirmOverwrite(win, shownDisk))) return { ok: false, canceled: true }
     }
+    if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
+    finishMutation = ctx.beginMutation(owner)
     write = await ctx.watcher.beginWrite(
       docId,
       realTarget,
@@ -287,6 +299,7 @@ async function saveAsFlow(
     ) {
       return { ok: false, code: 'CONFLICT', message: ERROR_MESSAGES.SAVE_CONFLICT }
     }
+    if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
     const written = await ctx.files.writeAtomic(realTarget, content, eol, bom, record.format)
     ctx.registry.updateAfterSave(docId, {
       path: realTarget,
@@ -324,6 +337,7 @@ async function saveAsFlow(
       if (write) await finishWrite(ctx, docId, write, false)
     } finally {
       release()
+      finishMutation?.()
     }
   }
 }
@@ -337,7 +351,10 @@ export function registerDocHandlers(ctx: AppContext): void {
     ipcMain.handle(channel, (event, raw: unknown) => {
       const id = validateDocId(raw && typeof raw === 'object' && 'docId' in raw ? raw.docId : undefined)
       if (!id.ok) return handler(event, raw)
-      return ctx.registry.operations.run(id.value, () => handler(event, raw))
+      return ctx.registry.operations.run(id.value, async () => {
+        if (!ctx.canMutate(event.sender)) return { ok: false, canceled: true }
+        return handler(event, raw)
+      })
     })
   }
   ipcMain.handle(IPC.docNew, (_event, raw: unknown) => {
@@ -369,15 +386,17 @@ export function registerDocHandlers(ctx: AppContext): void {
     if (!parsed.ok) return null
     const chosen = await ctx.dialogs.openDocuments(ctx.getWindow(), true)
     const target = chosen?.[0]
-    if (!target || !validateOpenPath(target, process.platform).ok) return null
+    if (!target || !validateOpenPath(target, process.platform).ok || !ctx.canMutate(_event.sender))
+      return null
     return rebindDocument(ctx, parsed.value, target)
   })
 
-  ipcMain.handle(IPC.docOpenDialog, async () => {
+  ipcMain.handle(IPC.docOpenDialog, async (event) => {
     const paths = await ctx.dialogs.openDocuments(ctx.getWindow())
-    if (!paths) return []
+    if (!paths || !ctx.canMutate(event.sender)) return []
     const snapshots: DocumentSnapshot[] = []
     for (const filePath of paths) {
+      if (!ctx.canMutate(event.sender)) break
       const snapshot = await openDocument(ctx, filePath, false)
       if (snapshot) snapshots.push(snapshot)
     }
@@ -399,6 +418,7 @@ export function registerDocHandlers(ctx: AppContext): void {
   })
 
   handleSerialized(IPC.docSave, async (_event, raw: unknown): Promise<SaveResult> => {
+    const owner = _event.sender
     const parsed = validateSaveRequest(raw)
     if (!parsed.ok) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.INVALID_REQUEST }
     const request = parsed.value
@@ -441,15 +461,19 @@ export function registerDocHandlers(ctx: AppContext): void {
     }
 
     let write: LocalWrite | undefined
+    let finishMutation: (() => void) | undefined
     const savedPath = record.path
     const displayPath = record.displayPath ?? savedPath
     try {
+      if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
+      finishMutation = ctx.beginMutation(owner)
       write = await ctx.watcher.beginWrite(
         request.docId,
         savedPath,
         { ...record, format: record.format },
         sha256(encodeContent(request.content, request.eol, request.bom, record.format))
       )
+      if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
       const written = await ctx.files.writeAtomic(
         savedPath,
         request.content,
@@ -483,7 +507,11 @@ export function registerDocHandlers(ctx: AppContext): void {
       ctx.logger.error('doc.save_failed', { code: appError.code })
       return { ok: false, code: saveErrorCode(appError), message: appError.message }
     } finally {
-      if (write) await finishWrite(ctx, request.docId, write, false)
+      try {
+        if (write) await finishWrite(ctx, request.docId, write, false)
+      } finally {
+        finishMutation?.()
+      }
     }
   })
 
@@ -510,10 +538,15 @@ export function registerDocHandlers(ctx: AppContext): void {
     const request = raw as { docId?: unknown; discard?: unknown } | undefined
     const parsed = validateDocId(request?.docId)
     if (!parsed.ok) return
-    if (request?.discard !== false) await ctx.recovery.drop(parsed.value)
-    ctx.watcher.unwatch(parsed.value)
-    ctx.registry.remove(parsed.value)
-    ctx.logger.info('doc.close', { docId: parsed.value.slice(0, 8) })
+    const finish = ctx.beginMutation(_event.sender)
+    try {
+      if (request?.discard !== false) await ctx.recovery.drop(parsed.value)
+      ctx.watcher.unwatch(parsed.value)
+      ctx.registry.remove(parsed.value)
+      ctx.logger.info('doc.close', { docId: parsed.value.slice(0, 8) })
+    } finally {
+      finish()
+    }
   })
 
   ipcMain.handle(IPC.docSetDirty, (_event, raw: unknown) => {
@@ -550,9 +583,11 @@ export async function rebindDocument(
   identity?: TextFileData['identity'],
   observed?: TextFileData
 ): Promise<DiskSnapshot | null> {
+  const owner = ctx.getWindow()?.webContents
   const record = ctx.registry.get(docId)
   if (!record) return null
   const current = await ctx.files.tryReadTextFile(target)
+  if (!ctx.canMutate(owner)) return null
   const file = observed ?? current
   if (!file || file.format !== record.format) return null
   if (!validateOpenPath(target, process.platform).ok) return null

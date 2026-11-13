@@ -29,6 +29,7 @@ export class RenderHost {
   constructor(private readonly ctx: AppContext) {
     const ipc = trustedIpc(ctx)
     ipc.handle(RENDER_IPC.run, (_event, raw: unknown) => {
+      if (!ctx.canMutate(_event.sender)) return { kind: 'empty' }
       if (!raw || typeof raw !== 'object') throw new Error('Invalid render request')
       const request = raw as Partial<RenderRequest>
       if (
@@ -103,9 +104,15 @@ export class RenderHost {
   }
 
   dispose(): void {
-    this.cancel('preview')
-    this.cancel('export')
+    // Не вызываем finish/cancel: их pump мог бы запустить следующую задачу.
+    const jobs = [this.current, this.preview, ...this.exports]
+    this.current = null
+    this.preview = null
+    this.exports = []
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
     this.destroy()
+    for (const job of jobs) job?.resolve({ kind: 'empty' })
   }
 
   private destroy(): void {

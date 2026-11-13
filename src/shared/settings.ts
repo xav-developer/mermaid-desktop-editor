@@ -19,10 +19,6 @@ export const DEFAULT_SETTINGS: Settings = {
     showEditor: true,
     showPreview: true
   },
-  export: {
-    pngScale: 2,
-    pngBackground: 'theme'
-  },
   window: {
     width: 1280,
     height: 800,
@@ -49,17 +45,11 @@ export function normalizeSettings(raw: unknown): Settings {
 
   const ui = (input.ui ?? {}) as Partial<Settings['ui']>
   const editor = input.editor ?? defaults.editor
-  const exp = (input.export ?? {}) as Partial<Settings['export']>
   const win = (input.window ?? {}) as Partial<Settings['window']>
   const session = (input.session ?? {}) as Partial<Settings['session']>
   const parsedSession = validateSessionState(session)
 
   const theme = ui.theme === 'light' || ui.theme === 'dark' || ui.theme === 'system' ? ui.theme : 'system'
-  const pngScale = exp.pngScale === 1 || exp.pngScale === 2 || exp.pngScale === 3 ? exp.pngScale : 2
-  const pngBackground =
-    exp.pngBackground === 'white' || exp.pngBackground === 'transparent' || exp.pngBackground === 'theme'
-      ? exp.pngBackground
-      : 'theme'
 
   return {
     version: typeof input.version === 'number' ? input.version : defaults.version,
@@ -84,7 +74,6 @@ export function normalizeSettings(raw: unknown): Settings {
       showEditor: ui.showEditor === false && ui.showPreview !== false ? false : true,
       showPreview: typeof ui.showPreview === 'boolean' ? ui.showPreview : true
     },
-    export: { pngScale, pngBackground },
     window: {
       ...(typeof win.x === 'number' ? { x: Math.round(win.x) } : {}),
       ...(typeof win.y === 'number' ? { y: Math.round(win.y) } : {}),
@@ -118,7 +107,6 @@ export function mergeSettings(current: Settings, patch: DeepPartial<Settings>): 
     ...current,
     editor: { ...current.editor, ...(patch.editor ?? {}) },
     ui: { ...current.ui, ...(patch.ui ?? {}) },
-    export: { ...current.export, ...(patch.export ?? {}) },
     window: { ...current.window, ...(patch.window ?? {}) },
     session: { ...current.session, ...(patch.session ?? {}) },
     recentFiles: patch.recentFiles ?? current.recentFiles,

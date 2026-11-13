@@ -1,7 +1,5 @@
-import { MAX_PNG_SIDE } from '@shared/constants'
 import { exportPath } from '@shared/export'
 import { t } from '../i18n'
-import type { PngBackground } from '@shared/ipc'
 
 export interface PreparedSvg {
   svg: string
@@ -11,27 +9,11 @@ export interface PreparedSvg {
 
 export type PrepareResult = { ok: true; value: PreparedSvg } | { ok: false; reason: string }
 
-const THEME_BACKGROUND: Record<'light' | 'dark', string> = {
-  light: '#ffffff',
-  dark: '#0f172a'
-}
-
-export function backgroundFor(mode: PngBackground, theme: 'light' | 'dark'): string | null {
-  if (mode === 'transparent') return null
-  if (mode === 'white') return '#ffffff'
-  return THEME_BACKGROUND[theme]
-}
-
 /**
  * Готовит SVG к экспорту: убирает max-width/width:100%, фиксирует размеры по viewBox,
- * при необходимости добавляет фон (спецификация §10.2).
+ * сохраняет полную геометрию независимо от viewport предпросмотра.
  */
-export function prepareSvgForExport(
-  rawSvg: string,
-  width: number,
-  height: number,
-  background: string | null
-): PrepareResult {
+export function prepareSvgForExport(rawSvg: string, width: number, height: number): PrepareResult {
   if (!rawSvg.trim()) return { ok: false, reason: t('emptySvg') }
   let doc: Document
   try {
@@ -64,21 +46,6 @@ export function prepareSvgForExport(
   }
   if (!root.getAttribute('xmlns')) root.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
 
-  if (background) {
-    const rect = doc.createElementNS('http://www.w3.org/2000/svg', 'rect')
-    if (hasViewBox) {
-      rect.setAttribute('x', String(viewBox[0]))
-      rect.setAttribute('y', String(viewBox[1]))
-    } else {
-      rect.setAttribute('x', '0')
-      rect.setAttribute('y', '0')
-    }
-    rect.setAttribute('width', String(finalWidth))
-    rect.setAttribute('height', String(finalHeight))
-    rect.setAttribute('fill', background)
-    root.insertBefore(rect, root.firstChild)
-  }
-
   return {
     ok: true,
     value: {
@@ -89,18 +56,6 @@ export function prepareSvgForExport(
   }
 }
 
-export function effectiveScale(
-  width: number,
-  height: number,
-  requested: number
-): { scale: number; limited: boolean } {
-  const maxSide = Math.max(width, height)
-  if (maxSide <= 0) return { scale: requested, limited: false }
-  const maxAllowed = MAX_PNG_SIDE / maxSide
-  if (requested <= maxAllowed) return { scale: requested, limited: false }
-  return { scale: maxAllowed, limited: true }
-}
-
-export function exportFileName(documentName: string, extension: 'svg' | 'png'): string {
+export function exportFileName(documentName: string, extension: 'svg' = 'svg'): string {
   return exportPath(documentName.trim() || 'diagram', extension)
 }

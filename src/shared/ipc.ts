@@ -46,9 +46,7 @@ export const IPC = {
   exportClipboard: 'export:clipboard',
   exportBatchStart: 'export:batchStart',
   exportBatchWrite: 'export:batchWrite',
-  exportBatchEnd: 'export:batchEnd',
-  exportDisplayScale: 'export:displayScale',
-  exportPng: 'export:png'
+  exportBatchEnd: 'export:batchEnd'
 } as const
 
 export const EVENTS = {
@@ -65,8 +63,6 @@ export const EVENTS = {
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
-export type PngScale = 1 | 2 | 3
-export type PngBackground = 'theme' | 'white' | 'transparent'
 export type Eol = 'lf' | 'crlf'
 export type DocumentFormat = 'mermaid' | 'markdown'
 
@@ -80,10 +76,6 @@ export interface Settings {
     previewZoom: number
     showEditor: boolean
     showPreview: boolean
-  }
-  export: {
-    pngScale: PngScale
-    pngBackground: PngBackground
   }
   window: {
     x?: number
@@ -296,9 +288,6 @@ export type ExportResult =
       ok: true
       path: string
       size: number
-      width?: number
-      height?: number
-      limited?: boolean
       skipped?: boolean
     }
   | { ok: false; canceled: true }
@@ -307,18 +296,6 @@ export type ExportResult =
 export interface ExportSvgRequest {
   suggestedName: string
   svg: string
-  background?: PngBackground
-}
-
-export interface ExportPngRequest {
-  suggestedName: string
-  /** Санитизированный self-contained SVG. */
-  svg: string
-  width: number
-  height: number
-  scale: PngScale
-  /** Цвет фона (#rrggbb) или null для прозрачного. */
-  background: string | null
 }
 
 export type MenuCommandId =
