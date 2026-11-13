@@ -1,0 +1,634 @@
+[
+  {
+    "name": "light-ru-tree",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 29,
+        "top": 75,
+        "right": 240,
+        "bottom": 104,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 155.8125,
+          "y": 79.5,
+          "width": 25.65625,
+          "height": 20,
+          "top": 79.5,
+          "right": 181.46875,
+          "bottom": 99.5,
+          "left": 155.8125
+        },
+        {
+          "x": 183.46875,
+          "y": 79,
+          "width": 25.40625,
+          "height": 21,
+          "top": 79,
+          "right": 208.875,
+          "bottom": 100,
+          "left": 183.46875
+        },
+        {
+          "x": 210.875,
+          "y": 79,
+          "width": 25.125,
+          "height": 21,
+          "top": 79,
+          "right": 236,
+          "bottom": 100,
+          "left": 210.875
+        }
+      ],
+      "row": {
+        "x": 4,
+        "y": 104,
+        "width": 236,
+        "height": 26,
+        "top": 104,
+        "right": 240,
+        "bottom": 130,
+        "left": 4
+      },
+      "overflow": false
+    }
+  },
+  {
+    "name": "light-ru-editor",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 29,
+        "top": 75,
+        "right": 240,
+        "bottom": 104,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 155.8125,
+          "y": 79.5,
+          "width": 25.65625,
+          "height": 20,
+          "top": 79.5,
+          "right": 181.46875,
+          "bottom": 99.5,
+          "left": 155.8125
+        },
+        {
+          "x": 183.46875,
+          "y": 79,
+          "width": 25.40625,
+          "height": 21,
+          "top": 79,
+          "right": 208.875,
+          "bottom": 100,
+          "left": 183.46875
+        },
+        {
+          "x": 210.875,
+          "y": 79,
+          "width": 25.125,
+          "height": 21,
+          "top": 79,
+          "right": 236,
+          "bottom": 100,
+          "left": 210.875
+        }
+      ],
+      "row": {
+        "x": 4,
+        "y": 104,
+        "width": 236,
+        "height": 26,
+        "top": 104,
+        "right": 240,
+        "bottom": 130,
+        "left": 4
+      },
+      "overflow": false
+    }
+  },
+  {
+    "name": "light-en-tree",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 29,
+        "top": 75,
+        "right": 240,
+        "bottom": 104,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 155.8125,
+          "y": 79.5,
+          "width": 25.65625,
+          "height": 20,
+          "top": 79.5,
+          "right": 181.46875,
+          "bottom": 99.5,
+          "left": 155.8125
+        },
+        {
+          "x": 183.46875,
+          "y": 79,
+          "width": 25.40625,
+          "height": 21,
+          "top": 79,
+          "right": 208.875,
+          "bottom": 100,
+          "left": 183.46875
+        },
+        {
+          "x": 210.875,
+          "y": 79,
+          "width": 25.125,
+          "height": 21,
+          "top": 79,
+          "right": 236,
+          "bottom": 100,
+          "left": 210.875
+        }
+      ],
+      "row": {
+        "x": 4,
+        "y": 104,
+        "width": 236,
+        "height": 26,
+        "top": 104,
+        "right": 240,
+        "bottom": 130,
+        "left": 4
+      },
+      "overflow": false
+    }
+  },
+  {
+    "name": "light-en-editor",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "en",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 29,
+        "top": 75,
+        "right": 240,
+        "bottom": 104,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 155.8125,
+          "y": 79.5,
+          "width": 25.65625,
+          "height": 20,
+          "top": 79.5,
+          "right": 181.46875,
+          "bottom": 99.5,
+          "left": 155.8125
+        },
+        {
+          "x": 183.46875,
+          "y": 79,
+          "width": 25.40625,
+          "height": 21,
+          "top": 79,
+          "right": 208.875,
+          "bottom": 100,
+          "left": 183.46875
+        },
+        {
+          "x": 210.875,
+          "y": 79,
+          "width": 25.125,
+          "height": 21,
+          "top": 79,
+          "right": 236,
+          "bottom": 100,
+          "left": 210.875
+        }
+      ],
+      "row": {
+        "x": 4,
+        "y": 104,
+        "width": 236,
+        "height": 26,
+        "top": 104,
+        "right": 240,
+        "bottom": 130,
+        "left": 4
+      },
+      "overflow": false
+    }
+  },
+  {
+    "name": "dark-ru-tree",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 29,
+        "top": 75,
+        "right": 240,
+        "bottom": 104,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 155.8125,
+          "y": 79.5,
+          "width": 25.65625,
+          "height": 20,
+          "top": 79.5,
+          "right": 181.46875,
+          "bottom": 99.5,
+          "left": 155.8125
+        },
+        {
+          "x": 183.46875,
+          "y": 79,
+          "width": 25.40625,
+          "height": 21,
+          "top": 79,
+          "right": 208.875,
+          "bottom": 100,
+          "left": 183.46875
+        },
+        {
+          "x": 210.875,
+          "y": 79,
+          "width": 25.125,
+          "height": 21,
+          "top": 79,
+          "right": 236,
+          "bottom": 100,
+          "left": 210.875
+        }
+      ],
+      "row": {
+        "x": 4,
+        "y": 104,
+        "width": 236,
+        "height": 26,
+        "top": 104,
+        "right": 240,
+        "bottom": 130,
+        "left": 4
+      },
+      "overflow": false
+    }
+  },
+  {
+    "name": "dark-ru-editor",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "ru",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 29,
+        "top": 75,
+        "right": 240,
+        "bottom": 104,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 155.8125,
+          "y": 79.5,
+          "width": 25.65625,
+          "height": 20,
+          "top": 79.5,
+          "right": 181.46875,
+          "bottom": 99.5,
+          "left": 155.8125
+        },
+        {
+          "x": 183.46875,
+          "y": 79,
+          "width": 25.40625,
+          "height": 21,
+          "top": 79,
+          "right": 208.875,
+          "bottom": 100,
+          "left": 183.46875
+        },
+        {
+          "x": 210.875,
+          "y": 79,
+          "width": 25.125,
+          "height": 21,
+          "top": 79,
+          "right": 236,
+          "bottom": 100,
+          "left": 210.875
+        }
+      ],
+      "row": {
+        "x": 4,
+        "y": 104,
+        "width": 236,
+        "height": 26,
+        "top": 104,
+        "right": 240,
+        "bottom": 130,
+        "left": 4
+      },
+      "overflow": false
+    }
+  },
+  {
+    "name": "dark-en-tree",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 29,
+        "top": 75,
+        "right": 240,
+        "bottom": 104,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 155.8125,
+          "y": 79.5,
+          "width": 25.65625,
+          "height": 20,
+          "top": 79.5,
+          "right": 181.46875,
+          "bottom": 99.5,
+          "left": 155.8125
+        },
+        {
+          "x": 183.46875,
+          "y": 79,
+          "width": 25.40625,
+          "height": 21,
+          "top": 79,
+          "right": 208.875,
+          "bottom": 100,
+          "left": 183.46875
+        },
+        {
+          "x": 210.875,
+          "y": 79,
+          "width": 25.125,
+          "height": 21,
+          "top": 79,
+          "right": 236,
+          "bottom": 100,
+          "left": 210.875
+        }
+      ],
+      "row": {
+        "x": 4,
+        "y": 104,
+        "width": 236,
+        "height": 26,
+        "top": 104,
+        "right": 240,
+        "bottom": 130,
+        "left": 4
+      },
+      "overflow": false
+    }
+  },
+  {
+    "name": "dark-en-editor",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 29,
+        "top": 75,
+        "right": 240,
+        "bottom": 104,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 155.8125,
+          "y": 79.5,
+          "width": 25.65625,
+          "height": 20,
+          "top": 79.5,
+          "right": 181.46875,
+          "bottom": 99.5,
+          "left": 155.8125
+        },
+        {
+          "x": 183.46875,
+          "y": 79,
+          "width": 25.40625,
+          "height": 21,
+          "top": 79,
+          "right": 208.875,
+          "bottom": 100,
+          "left": 183.46875
+        },
+        {
+          "x": 210.875,
+          "y": 79,
+          "width": 25.125,
+          "height": 21,
+          "top": 79,
+          "right": 236,
+          "bottom": 100,
+          "left": 210.875
+        }
+      ],
+      "row": {
+        "x": 4,
+        "y": 104,
+        "width": 236,
+        "height": 26,
+        "top": 104,
+        "right": 240,
+        "bottom": 130,
+        "left": 4
+      },
+      "overflow": false
+    }
+  }
+]

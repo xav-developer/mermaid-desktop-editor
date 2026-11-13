@@ -15,6 +15,7 @@ const maximum = computed(() =>
 const width = computed(() => Math.min(maximum.value, Math.max(EXPLORER_MIN_WIDTH, props.store.state.width)))
 let observer: ResizeObserver | undefined
 const drag = ref<{ x: number; width: number }>()
+const detailSpace = ref<{ node: ExplorerNode; height: number }>()
 const selectedIndex = computed(() =>
   props.store.rows.value.findIndex(({ node }) => node.relativePath === props.store.state.selected)
 )
@@ -31,16 +32,29 @@ const errorText = (error: ExplorerError): string =>
     }[error] as 'explorerUnavailable' | 'explorerWatch' | 'explorerLimit' | 'explorerBusy'
   )
 
-function select(node: ExplorerNode, open = false): void {
+function select(node: ExplorerNode): void {
   props.store.select(node.relativePath)
   tree.value?.focus()
-  if (open && node.kind === 'file') emit('open', node.path)
 }
-function toggleNode(node: ExplorerNode): void {
+async function activate(node: ExplorerNode): Promise<void> {
   select(node)
+  if (node.kind === 'file') emit('open', node.path)
+  else if (node.kind === 'directory') await props.store.toggle(node.relativePath)
+}
+function toggleNode(node: ExplorerNode, event: MouseEvent): void {
+  select(node)
+  // Второй click pointer gesture не отменяет первое переключение; detail=0 — native activation.
+  if (event.detail > 1) return
   void props.store.toggle(node.relativePath)
 }
+function holdDetail(node: ExplorerNode, event: PointerEvent): void {
+  if (!event.isPrimary || event.button !== 0) return
+  // Read может завершиться между clicks: сохраняем hit area до ухода указателя с detail.
+  const detail = event.currentTarget as HTMLElement
+  detailSpace.value = { node, height: detail.getBoundingClientRect().height }
+}
 function retryNode(node: ExplorerNode): void {
+  if (node.loading) return
   select(node)
   if (node.relativePath !== '' && !props.store.state.expanded.has(node.relativePath))
     void props.store.toggle(node.relativePath)
@@ -55,14 +69,13 @@ async function keydown(event: KeyboardEvent): Promise<void> {
   const node = row.node
   if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Enter', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()
+  detailSpace.value = undefined
   if (event.key === 'Home') select(rows[0]!.node)
   else if (event.key === 'End') select(rows[rows.length - 1]!.node)
   else if (event.key === 'ArrowDown') select(rows[Math.min(rows.length - 1, index + 1)]!.node)
   else if (event.key === 'ArrowUp') select(rows[Math.max(0, index - 1)]!.node)
-  else if (event.key === 'Enter') {
-    select(node, true)
-    if (node.kind === 'directory') await props.store.toggle(node.relativePath)
-  } else if (event.key === 'ArrowRight' && node.kind === 'directory') {
+  else if (event.key === 'Enter') await activate(node)
+  else if (event.key === 'ArrowRight' && node.kind === 'directory') {
     if (!props.store.state.expanded.has(node.relativePath)) await props.store.toggle(node.relativePath)
     else if (rows[index + 1]?.depth === row.depth + 1) select(rows[index + 1]!.node)
   } else if (event.key === 'ArrowLeft') {
@@ -105,6 +118,8 @@ onBeforeUnmount(() => observer?.disconnect())
 watch(
   () => props.store.rows.value.map(({ node }) => node.relativePath),
   () => {
+    if (detailSpace.value && !props.store.rows.value.some(({ node }) => node === detailSpace.value?.node))
+      detailSpace.value = undefined
     if (selectedIndex.value < 0 && props.store.state.selected !== null) {
       let key = props.store.state.selected
       while (key && !props.store.rows.value.some(({ node }) => node.relativePath === key))
@@ -120,7 +135,9 @@ watch(
     <div class="explorer__header">
       <strong>{{ t('explorer') }}</strong>
       <button type="button" :title="t('openFolder')" :aria-label="t('openFolder')" @click="emit('choose')">
-        …
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M9 4H6L4.5 2.5h-3v11h9l2-6H4l-2.5 6M12 1v5m-2-2 2 2 2-2" />
+        </svg>
       </button>
       <button
         type="button"
@@ -129,7 +146,9 @@ watch(
         :disabled="!store.selectedFolder.value || store.state.running"
         @click="store.expandSelected()"
       >
-        ⊞
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M2 2h9v2M5 5h9v9H5zM7 9.5h5M9.5 7v5" />
+        </svg>
       </button>
       <button
         type="button"
@@ -138,7 +157,9 @@ watch(
         :disabled="!store.selectedFolder.value"
         @click="store.selectedFolder.value && store.collapse(store.selectedFolder.value.relativePath)"
       >
-        ⊟
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M2 2h9v2M5 5h9v9H5zM7 9.5h5" />
+        </svg>
       </button>
     </div>
     <button v-if="!store.state.rootPath" class="explorer__choose" type="button" @click="emit('choose')">
@@ -173,48 +194,72 @@ watch(
         :data-path="node.relativePath"
         :data-active="node.kind === 'file' && node.canonicalPath === activePath"
         class="explorer__row"
-        :style="{ paddingLeft: `${Math.min((depth - 1) * 12, 144, Math.max(0, width - 100)) + 4}px` }"
+        :style="{
+          '--indent': `${Math.min(depth - 1, 12, Math.max(0, Math.floor((width - 100) / 12))) * 12}px`
+        }"
         :title="`${node.path}${node.kind === 'directory-link' ? ` — ${t('explorerLink')}` : ''}`"
-        @click="select(node, true)"
       >
-        <div class="explorer__label">
+        <div class="explorer__label" @click="select(node)" @dblclick="activate(node)">
           <button
             v-if="node.kind === 'directory'"
             type="button"
             tabindex="-1"
-            :title="t(store.state.expanded.has(node.relativePath) ? 'collapseBranch' : 'expandBranch')"
-            :aria-label="t(store.state.expanded.has(node.relativePath) ? 'collapseBranch' : 'expandBranch')"
-            @click.stop="toggleNode(node)"
+            :title="t(store.state.expanded.has(node.relativePath) ? 'collapseFolder' : 'expandFolder')"
+            :aria-label="t(store.state.expanded.has(node.relativePath) ? 'collapseFolder' : 'expandFolder')"
+            @click.stop="toggleNode(node, $event)"
+            @dblclick.stop
           >
-            {{ store.state.expanded.has(node.relativePath) ? '▾' : '▸' }}
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path :d="store.state.expanded.has(node.relativePath) ? 'm4 6 4 4 4-4' : 'm6 4 4 4-4 4'" />
+            </svg>
           </button>
-          <span v-else class="explorer__icon" aria-hidden="true">{{
-            node.kind === 'directory-link' ? '↗' : '◇'
-          }}</span>
+          <span v-else class="explorer__chevron-space" aria-hidden="true" />
+          <svg class="explorer__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path v-if="node.kind === 'file'" d="M9.5 1.5h-7v13h11v-9zm0 0v4h4M5 8h6M5 11h2m0-3v3m0-1h4" />
+            <path
+              v-else-if="node.kind === 'directory' && store.state.expanded.has(node.relativePath)"
+              d="M14 6V4H7L5 2H1.5v12H13l1.5-8H4l-2.5 8"
+            />
+            <path v-else d="M1.5 3h4l1.5 2h7.5v9h-13z" />
+            <path v-if="node.kind === 'directory-link'" d="M8 11l4-4m-4 0h4v4" />
+          </svg>
           <span class="explorer__name">{{ node.name }}</span>
           <span
             v-if="node.kind === 'file' && node.canonicalPath === activePath"
             :title="t('explorerActive')"
             :aria-label="t('explorerActive')"
-            >●</span
-          >
+            class="explorer__active"
+            ><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" /></svg
+          ></span>
         </div>
-        <span v-if="node.loading" class="explorer__detail">{{
-          t('explorerLoading', { count: store.state.processed })
-        }}</span>
-        <span v-else-if="node.error" class="explorer__detail" role="alert">
-          {{ errorText(node.error) }}
-          <button type="button" @click.stop="retryNode(node)">{{ t('explorerRetry') }}</button>
-        </span>
         <span
-          v-else-if="
-            node.kind === 'directory' &&
-            store.state.expanded.has(node.relativePath) &&
-            node.children?.length === 0
+          v-if="
+            node.loading ||
+            node.error ||
+            detailSpace?.node === node ||
+            (node.kind === 'directory' &&
+              store.state.expanded.has(node.relativePath) &&
+              node.children?.length === 0)
           "
           class="explorer__detail"
-          >{{ t('explorerEmpty') }}</span
+          :style="{ minHeight: detailSpace?.node === node ? `${detailSpace.height}px` : undefined }"
+          :role="node.error ? 'alert' : undefined"
+          @pointerdown="holdDetail(node, $event)"
+          @pointerleave="detailSpace?.node === node && (detailSpace = undefined)"
+          @pointercancel="detailSpace?.node === node && (detailSpace = undefined)"
+          @keydown="detailSpace = undefined"
         >
+          <template v-if="node.loading">{{
+            t('explorerLoading', { count: store.state.processed })
+          }}</template>
+          <template v-else-if="node.error">
+            {{ errorText(node.error) }}
+            <button type="button" @click.stop="retryNode(node)" @dblclick.stop>
+              {{ t('explorerRetry') }}
+            </button>
+          </template>
+          <template v-else-if="node.children?.length === 0">{{ t('explorerEmpty') }}</template>
+        </span>
       </div>
     </div>
   </aside>

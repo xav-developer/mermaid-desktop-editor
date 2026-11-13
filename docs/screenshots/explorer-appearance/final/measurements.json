@@ -1,0 +1,6977 @@
+[
+  {
+    "name": "empty-root",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "tool-btn",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "light-ru-tree",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "light-ru-editor",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "light-en-tree",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "light-en-editor",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "en",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "light-hover",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "en",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [
+        {
+          "path": "diagrams/nested",
+          "background": "rgb(228, 231, 236)"
+        }
+      ],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "BrowserWindow.capturePage"
+  },
+  {
+    "name": "dark-ru-tree",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "dark-ru-editor",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "ru",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "dark-en-tree",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "dark-en-editor",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "dark-hover",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "cm-content cm-lineWrapping",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [
+        {
+          "path": "diagrams/nested",
+          "background": "rgb(43, 46, 54)"
+        }
+      ],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "BrowserWindow.capturePage"
+  },
+  {
+    "name": "light-min",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 669,
+        "top": 75,
+        "right": 140,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 34,
+        "top": 75,
+        "right": 140,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 60,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 84,
+          "bottom": 104,
+          "left": 60
+        },
+        {
+          "x": 86,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 110,
+          "bottom": 104,
+          "left": 86
+        },
+        {
+          "x": 112,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 136,
+          "bottom": 104,
+          "left": 112
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 140,
+        "height": 22,
+        "top": 109,
+        "right": 140,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "light-max",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 480,
+        "height": 669,
+        "top": 75,
+        "right": 480,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 480,
+        "height": 34,
+        "top": 75,
+        "right": 480,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 400,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 424,
+          "bottom": 104,
+          "left": 400
+        },
+        {
+          "x": 426,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 450,
+          "bottom": 104,
+          "left": 426
+        },
+        {
+          "x": 452,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 476,
+          "bottom": 104,
+          "left": 452
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 480,
+        "height": 22,
+        "top": 109,
+        "right": 480,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "light-normal-zoom1.5",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1.5
+    },
+    "geometry": {
+      "viewport": [853, 512],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 413,
+        "top": 75,
+        "right": 240,
+        "bottom": 488,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "BrowserWindow.capturePage"
+  },
+  {
+    "name": "light-720-zoom1-min",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [720, 480],
+      "content": [720, 448],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [720, 448],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 349,
+        "top": 75,
+        "right": 140,
+        "bottom": 424,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 34,
+        "top": 75,
+        "right": 140,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 60,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 84,
+          "bottom": 104,
+          "left": 60
+        },
+        {
+          "x": 86,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 110,
+          "bottom": 104,
+          "left": 86
+        },
+        {
+          "x": 112,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 136,
+          "bottom": 104,
+          "left": 112
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 140,
+        "height": 22,
+        "top": 109,
+        "right": 140,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "light-720-zoom1-max",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [720, 480],
+      "content": [720, 448],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [720, 448],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 480,
+        "height": 349,
+        "top": 75,
+        "right": 480,
+        "bottom": 424,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 480,
+        "height": 34,
+        "top": 75,
+        "right": 480,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 400,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 424,
+          "bottom": 104,
+          "left": 400
+        },
+        {
+          "x": 426,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 450,
+          "bottom": 104,
+          "left": 426
+        },
+        {
+          "x": 452,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 476,
+          "bottom": 104,
+          "left": 452
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 480,
+        "height": 22,
+        "top": 109,
+        "right": 480,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "light-720-zoom1.5-min",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [720, 480],
+      "content": [720, 448],
+      "zoom": 1.5
+    },
+    "geometry": {
+      "viewport": [480, 298],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 105,
+        "width": 140,
+        "height": 169.6666717529297,
+        "top": 105,
+        "right": 140,
+        "bottom": 274.6666717529297,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 105,
+        "width": 140,
+        "height": 34,
+        "top": 105,
+        "right": 140,
+        "bottom": 139,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 60,
+          "y": 110,
+          "width": 24,
+          "height": 24,
+          "top": 110,
+          "right": 84,
+          "bottom": 134,
+          "left": 60
+        },
+        {
+          "x": 86,
+          "y": 110,
+          "width": 24,
+          "height": 24,
+          "top": 110,
+          "right": 110,
+          "bottom": 134,
+          "left": 86
+        },
+        {
+          "x": 112,
+          "y": 110,
+          "width": 24,
+          "height": 24,
+          "top": 110,
+          "right": 136,
+          "bottom": 134,
+          "left": 112
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 139,
+        "width": 130,
+        "height": 22,
+        "top": 139,
+        "right": 130,
+        "bottom": 161,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "BrowserWindow.capturePage"
+  },
+  {
+    "name": "light-720-zoom1.5-max",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [720, 480],
+      "content": [720, 448],
+      "zoom": 1.5
+    },
+    "geometry": {
+      "viewport": [480, 298],
+      "theme": "theme-light",
+      "language": "ru",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 105,
+        "width": 240,
+        "height": 169.6666717529297,
+        "top": 105,
+        "right": 240,
+        "bottom": 274.6666717529297,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 105,
+        "width": 240,
+        "height": 34,
+        "top": 105,
+        "right": 240,
+        "bottom": 139,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 110,
+          "width": 24,
+          "height": 24,
+          "top": 110,
+          "right": 184,
+          "bottom": 134,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 110,
+          "width": 24,
+          "height": 24,
+          "top": 110,
+          "right": 210,
+          "bottom": 134,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 110,
+          "width": 24,
+          "height": 24,
+          "top": 110,
+          "right": 236,
+          "bottom": 134,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 139,
+        "width": 230,
+        "height": 22,
+        "top": 139,
+        "right": 230,
+        "bottom": 161,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#f3f4f6",
+        "hover": "#e4e7ec",
+        "selection": "#dce0e6",
+        "selection-focused": "#dbeafe",
+        "fg": "#202938",
+        "muted": "#4b5563",
+        "focus": "#245bb5",
+        "error": "#b42318"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 13.291104175204788
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 6.86712857158153
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 5.891886164771242
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 11.799431382955486
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 6.096424443762281
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 5.230634385297929
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 11.038571710189371
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 5.703310287937387
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 4.893348745202946
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 11.988820648050947
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 6.194276391677499
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.3145897870510685
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 5.973829073417014
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Проводник",
+          "color": "rgb(32, 41, 56)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(32, 41, 56)",
+          "size": "13px"
+        },
+        {
+          "text": "Папка недоступна. Повторите загрузку или выберите другую папку. Повторить загрузку",
+          "color": "rgb(180, 35, 24)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "BrowserWindow.capturePage"
+  },
+  {
+    "name": "dark-min",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 669,
+        "top": 75,
+        "right": 140,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 34,
+        "top": 75,
+        "right": 140,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 60,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 84,
+          "bottom": 104,
+          "left": 60
+        },
+        {
+          "x": 86,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 110,
+          "bottom": 104,
+          "left": 86
+        },
+        {
+          "x": 112,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 136,
+          "bottom": 104,
+          "left": 112
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 140,
+        "height": 22,
+        "top": 109,
+        "right": 140,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "dark-max",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 480,
+        "height": 669,
+        "top": 75,
+        "right": 480,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 480,
+        "height": 34,
+        "top": 75,
+        "right": 480,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 400,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 424,
+          "bottom": 104,
+          "left": 400
+        },
+        {
+          "x": 426,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 450,
+          "bottom": 104,
+          "left": 426
+        },
+        {
+          "x": 452,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 476,
+          "bottom": 104,
+          "left": 452
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 480,
+        "height": 22,
+        "top": 109,
+        "right": 480,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "dark-normal-zoom1.5",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1.5
+    },
+    "geometry": {
+      "viewport": [853, 512],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 413,
+        "top": 75,
+        "right": 240,
+        "bottom": 488,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "BrowserWindow.capturePage"
+  },
+  {
+    "name": "dark-720-zoom1-min",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [720, 480],
+      "content": [720, 448],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [720, 448],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 349,
+        "top": 75,
+        "right": 140,
+        "bottom": 424,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 34,
+        "top": 75,
+        "right": 140,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 60,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 84,
+          "bottom": 104,
+          "left": 60
+        },
+        {
+          "x": 86,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 110,
+          "bottom": 104,
+          "left": 86
+        },
+        {
+          "x": 112,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 136,
+          "bottom": 104,
+          "left": 112
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 140,
+        "height": 22,
+        "top": 109,
+        "right": 140,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "dark-720-zoom1-max",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [720, 480],
+      "content": [720, 448],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [720, 448],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 480,
+        "height": 349,
+        "top": 75,
+        "right": 480,
+        "bottom": 424,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 480,
+        "height": 34,
+        "top": 75,
+        "right": 480,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 400,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 424,
+          "bottom": 104,
+          "left": 400
+        },
+        {
+          "x": 426,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 450,
+          "bottom": 104,
+          "left": 426
+        },
+        {
+          "x": 452,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 476,
+          "bottom": 104,
+          "left": 452
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 480,
+        "height": 22,
+        "top": 109,
+        "right": 480,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "dark-720-zoom1.5-min",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [720, 480],
+      "content": [720, 448],
+      "zoom": 1.5
+    },
+    "geometry": {
+      "viewport": [480, 298],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 199.6666717529297,
+        "top": 75,
+        "right": 140,
+        "bottom": 274.6666717529297,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 34,
+        "top": 75,
+        "right": 140,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 60,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 84,
+          "bottom": 104,
+          "left": 60
+        },
+        {
+          "x": 86,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 110,
+          "bottom": 104,
+          "left": 86
+        },
+        {
+          "x": 112,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 136,
+          "bottom": 104,
+          "left": 112
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 130,
+        "height": 22,
+        "top": 109,
+        "right": 130,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "BrowserWindow.capturePage"
+  },
+  {
+    "name": "dark-720-zoom1.5-max",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [720, 480],
+      "content": [720, 448],
+      "zoom": 1.5
+    },
+    "geometry": {
+      "viewport": [480, 298],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 199.6666717529297,
+        "top": 75,
+        "right": 240,
+        "bottom": 274.6666717529297,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 230,
+        "height": 22,
+        "top": 109,
+        "right": 230,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "BrowserWindow.capturePage"
+  },
+  {
+    "name": "empty-folder",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Empty folder",
+          "color": "rgb(185, 191, 203)",
+          "size": "12px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "loading",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 131,
+        "width": 240,
+        "height": 22,
+        "top": 131,
+        "right": 240,
+        "bottom": 153,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Loading directories: 2",
+          "color": "rgb(185, 191, 203)",
+          "size": "12px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Empty folder",
+          "color": "rgb(185, 191, 203)",
+          "size": "12px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "partial-error",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 145,
+        "width": 240,
+        "height": 22,
+        "top": 145,
+        "right": 240,
+        "bottom": 167,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Empty folder",
+          "color": "rgb(185, 191, 203)",
+          "size": "12px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Empty folder",
+          "color": "rgb(185, 191, 203)",
+          "size": "12px"
+        },
+        {
+          "text": "linked-diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "unavailable",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "deep-unicode",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 225,
+        "height": 22,
+        "top": 109,
+        "right": 225,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "bulk",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Empty folder",
+          "color": "rgb(185, 191, 203)",
+          "size": "12px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Empty folder",
+          "color": "rgb(185, 191, 203)",
+          "size": "12px"
+        },
+        {
+          "text": "level-0",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "level-1",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "level-2",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "level-3",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "level-4",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "deep-unicode-min",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 669,
+        "top": 75,
+        "right": 140,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 140,
+        "height": 34,
+        "top": 75,
+        "right": 140,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 60,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 84,
+          "bottom": 104,
+          "left": 60
+        },
+        {
+          "x": 86,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 110,
+          "bottom": 104,
+          "left": 86
+        },
+        {
+          "x": 112,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 136,
+          "bottom": 104,
+          "left": 112
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 125,
+        "height": 22,
+        "top": 109,
+        "right": 125,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "bulk",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "diagrams",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "nested",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Empty folder",
+          "color": "rgb(185, 191, 203)",
+          "size": "12px"
+        },
+        {
+          "text": "architecture.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-Длинное-имя-流程.mermaid",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "empty",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Empty folder",
+          "color": "rgb(185, 191, 203)",
+          "size": "12px"
+        },
+        {
+          "text": "level-0",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "level-1",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "level-2",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "level-3",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "level-4",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "1000-files",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 669,
+        "top": 75,
+        "right": 240,
+        "bottom": 744,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": -21606.5,
+        "width": 225,
+        "height": 22,
+        "top": -21606.5,
+        "right": 225,
+        "bottom": -21584.5,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "bulk",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0000.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0001.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0002.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0003.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0004.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0005.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0006.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0007.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0008.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0009.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0010.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0011.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "unavailable-root",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 648,
+        "top": 75,
+        "right": 240,
+        "bottom": 723,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 225,
+        "height": 22,
+        "top": 109,
+        "right": 225,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        },
+        {
+          "text": "bulk",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "Folder unavailable. Retry or choose another folder. Retry loading",
+          "color": "rgb(255, 155, 148)",
+          "size": "12px"
+        },
+        {
+          "text": "0000.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0001.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0002.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0003.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0004.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0005.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0006.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0007.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0008.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "0009.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  },
+  {
+    "name": "retry-restored",
+    "platform": "darwin",
+    "arch": "arm64",
+    "native": {
+      "size": [1280, 800],
+      "content": [1280, 768],
+      "zoom": 1
+    },
+    "geometry": {
+      "viewport": [1280, 768],
+      "theme": "theme-dark",
+      "language": "en",
+      "focus": "explorer__tree",
+      "panel": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 648,
+        "top": 75,
+        "right": 240,
+        "bottom": 723,
+        "left": 0
+      },
+      "header": {
+        "x": 0,
+        "y": 75,
+        "width": 240,
+        "height": 34,
+        "top": 75,
+        "right": 240,
+        "bottom": 109,
+        "left": 0
+      },
+      "buttons": [
+        {
+          "x": 160,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 184,
+          "bottom": 104,
+          "left": 160
+        },
+        {
+          "x": 186,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 210,
+          "bottom": 104,
+          "left": 186
+        },
+        {
+          "x": 212,
+          "y": 80,
+          "width": 24,
+          "height": 24,
+          "top": 80,
+          "right": 236,
+          "bottom": 104,
+          "left": 212
+        }
+      ],
+      "row": {
+        "x": 0,
+        "y": 109,
+        "width": 240,
+        "height": 22,
+        "top": 109,
+        "right": 240,
+        "bottom": 131,
+        "left": 0
+      },
+      "overflow": false,
+      "colors": {
+        "bg": "#202127",
+        "hover": "#2b2e36",
+        "selection": "#353944",
+        "selection-focused": "#293e60",
+        "fg": "#e6e6ea",
+        "muted": "#b9bfcb",
+        "focus": "#8bb3ff",
+        "error": "#ff9b94"
+      },
+      "contrast": [
+        {
+          "fg": "fg",
+          "bg": "bg",
+          "ratio": 12.896135447422871
+        },
+        {
+          "fg": "muted",
+          "bg": "bg",
+          "ratio": 8.696731118567996
+        },
+        {
+          "fg": "focus",
+          "bg": "bg",
+          "ratio": 7.636001512775013
+        },
+        {
+          "fg": "fg",
+          "bg": "hover",
+          "ratio": 10.907418283067758
+        },
+        {
+          "fg": "muted",
+          "bg": "hover",
+          "ratio": 7.3556054363983305
+        },
+        {
+          "fg": "focus",
+          "bg": "hover",
+          "ratio": 6.4584512817457655
+        },
+        {
+          "fg": "fg",
+          "bg": "selection",
+          "ratio": 9.269511704772096
+        },
+        {
+          "fg": "muted",
+          "bg": "selection",
+          "ratio": 6.251054916838017
+        },
+        {
+          "fg": "focus",
+          "bg": "selection",
+          "ratio": 5.488621431505693
+        },
+        {
+          "fg": "fg",
+          "bg": "selection-focused",
+          "ratio": 8.642092051689632
+        },
+        {
+          "fg": "muted",
+          "bg": "selection-focused",
+          "ratio": 5.827943664353938
+        },
+        {
+          "fg": "focus",
+          "bg": "selection-focused",
+          "ratio": 5.117116538461173
+        },
+        {
+          "fg": "error",
+          "bg": "bg",
+          "ratio": 7.925187026584442
+        }
+      ],
+      "hover": [],
+      "text": [
+        {
+          "text": "Explorer",
+          "color": "rgb(230, 230, 234)",
+          "size": "11px"
+        },
+        {
+          "text": "workspace",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        },
+        {
+          "text": "restored.mmd",
+          "color": "rgb(230, 230, 234)",
+          "size": "13px"
+        }
+      ]
+    },
+    "captureMethod": "page.screenshot"
+  }
+]

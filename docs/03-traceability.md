@@ -290,3 +290,22 @@
 
 Таблица — карта требований, не независимый verdict. Результаты реализации и
 незапущенные платформенные проверки перечислены в `14-file-explorer-verification.md`.
+
+## 20. Оформление и действия проводника: план 15
+
+| Критерий | Реализация | Проверки |
+| --- | --- | --- |
+| A1: компактная сетка, SVG, guides, scoped темы и icon header | FileExplorer, app.css, i18n | Electron geometry, screenshots baseline/final |
+| A2: click только select, dblclick/Enter activate, изоляция chevron/retry | FileExplorer select/activate и отдельная основная строка | explorer E2E: 15 сценариев §8, Main read probe, настоящий pointer gesture |
+| A3: ARIA, keyboard, selection отдельно active document, resize | сохранённые tree handlers и separator | explorer keyboard/selection removal/retry, layout/resize E2E |
+| A4: dedup/dirty/root/watchers/cancel/shutdown | backend/store/IPC/lifecycle без изменений | существующие explorer/workspaceLayout/shutdown и полный набор |
+| A5: матрица visual review, geometry, contrast | scoped tokens и реальные Electron captures | docs/screenshots/explorer-appearance, измерения и просмотр в docs16 |
+| A6: регрессии и проверки | tests/e2e/explorer.spec.ts | команды, counts и ошибки в docs16 |
+| A7–A8: документация, история и scope | README, docs02/03/16, CHANGELOG | final diff; docs13/14/15 неизменны, без dependencies/version/release |
+
+Таблица связывает требования и evidence, не заменяет независимое принятие.
+
+Repair 1 добавляет regressions для двух найденных независимо пропусков:
+реальный chevron dblclick в обе стороны с последующим `page.keyboard` без
+принудительного focus; Main read, завершённый между clicks по loading detail,
+с проверкой неизменных selection/expand/document и освобождения временного места.

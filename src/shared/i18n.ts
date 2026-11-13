@@ -6,6 +6,8 @@ export const messages = {
   openFolder: ['Открыть папку…', 'Open folder…'],
   expandBranch: ['Развернуть ветку', 'Expand branch'],
   collapseBranch: ['Свернуть ветку', 'Collapse branch'],
+  expandFolder: ['Развернуть папку', 'Expand folder'],
+  collapseFolder: ['Свернуть папку', 'Collapse folder'],
   explorerEmpty: ['Папка пуста', 'Empty folder'],
   explorerLoading: ['Загрузка каталогов: {count}', 'Loading directories: {count}'],
   explorerPartial: [

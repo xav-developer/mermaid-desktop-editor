@@ -1398,6 +1398,33 @@ listing не читает.
 перед файлами, затем по имени стабильным сравнением; скрытые папки и node_modules
 не исключаются. Удалённый выбор переходит к ближайшему оставшемуся предку.
 
+План `15-explorer-appearance-plan.md` уточняет представление и ввод, не меняя
+backend/store/IPC/lifecycle. Основная строка при click немедленно только выбирает
+элемент и передаёт focus дереву: нет чтения файла, открытия или активации вкладки.
+Double click и Enter используют одно действие: файл открывает/активирует прежнюю
+вкладку с сохранением dirty content, обычная папка переключается один раз,
+directory symlink остаётся листом. Имя, SVG и свободное место равнозначны.
+Chevron изолирует click/dblclick, игнорирует второй pointer click (`detail > 1`),
+но сохраняет native activation (`detail = 0`). Retry и сообщения находятся вне
+activation area; повторный pending read не создаётся. Команды ветки работают
+от selection папки, независимо от canonical active document.
+При primary pointerdown на loading/error/empty detail, включая retry, его высота
+сохраняется до ухода указателя с самого detail: завершение read между clicks не
+подставляет дочернюю строку под второй click. Pointer cancel и keyboard navigation
+также освобождают место. Это локальная геометрия компонента, без таймера double
+click или нового состояния store. Второй click chevron возвращает focus дереву,
+подавляя только повторный toggle.
+
+Панель оформлена в стиле VS Code, не является native OS control. Локальные
+inline SVG имеют единый размер 16 px; строка — 22 px, шрифт — 13 px, header —
+34 px, его три icon buttons — 24 px с ru/en title и доступным именем.
+Отступ и guides используют шаг 12 px, визуальная глубина ограничена доступной
+шириной, `aria-level` остаётся фактическим. Scoped light/dark tokens различают
+hover, focused/inactive selection и active marker; спокойная боковая отметка
+selection сохраняется без постоянной яркой рамки при focus редактора.
+Длинный заголовок сокращается раньше кнопок, ошибки и progress переносятся.
+Фактическая визуальная проверка и screenshots — `16-explorer-appearance-verification.md`.
+
 Параметры `explorer { rootPath, visible, width }` сохраняются только узкими
 командами Main. Generic renderer settings patch не принимает эту ветку,
 session или recentFiles. Defaults: hidden/no root, 240 CSS px. Ширина 140–480 px,
