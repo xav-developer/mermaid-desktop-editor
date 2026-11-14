@@ -1,0 +1,639 @@
+[
+  {
+    "ms": 1.344,
+    "phase": "setup",
+    "kind": "environment",
+    "mode": "native",
+    "platform": "darwin",
+    "node": "v26.13.1",
+    "docId": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "target": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd",
+    "chokidarEnvironment": {}
+  },
+  {
+    "ms": 2.918,
+    "phase": "save",
+    "kind": "queue.enqueue",
+    "id": 1,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at /Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:362:38\n    at /Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/trusted.ts:11:16\n    at /Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:197:55\n    at file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:2886:64\n    at file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1632:35\n    at file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:2801:26\n    at file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3338:20\n    at new Promise (<anonymous>)"
+  },
+  {
+    "ms": 2.947,
+    "phase": "save",
+    "kind": "queue.begin",
+    "id": 1,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 3.657,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.stat (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:168:29)\n    at diskSnapshot (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:56:32)\n    at saveAsFlow (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:288:29)"
+  },
+  {
+    "ms": 3.679,
+    "phase": "save",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 5.301,
+    "phase": "save",
+    "kind": "native.open",
+    "id": 1,
+    "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz",
+    "options": {
+      "persistent": true
+    }
+  },
+  {
+    "ms": 6.099,
+    "phase": "save",
+    "kind": "chokidar.event",
+    "watcher": 1,
+    "event": "ready",
+    "args": [],
+    "nativeHandles": [
+      1
+    ]
+  },
+  {
+    "ms": 6.634,
+    "phase": "save",
+    "kind": "queue.enqueue",
+    "id": 2,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileWatcher.check (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:120:8)\n    at FSWatcher.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:147:12)\n    at FSWatcher.emit (node:events:514:20)\n    at FSWatcher.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:95:17)\n    at FSWatcher.emit (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/chokidar/index.js:284:18\n    at process.processTicksAndRejections (node:internal/process/task_queues:85:11)"
+  },
+  {
+    "ms": 6.674,
+    "phase": "save",
+    "kind": "queue.enqueue",
+    "id": 3,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileWatcher.beginWrite (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:179:22)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at saveAsFlow (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:296:13)"
+  },
+  {
+    "ms": 6.677,
+    "phase": "save",
+    "kind": "queue.begin",
+    "id": 2,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 6.734,
+    "phase": "save",
+    "kind": "file.read",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd"
+  },
+  {
+    "ms": 6.872,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.readTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:88:23)\n    at FileService.tryReadTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:137:14)"
+  },
+  {
+    "ms": 6.883,
+    "phase": "save",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 6.943,
+    "phase": "save",
+    "kind": "file.read.result",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd",
+    "exists": false
+  },
+  {
+    "ms": 6.999,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.stat (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:168:29)\n    at FileWatcher.handleChange (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:319:27)\n    at /Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:132:9"
+  },
+  {
+    "ms": 7.012,
+    "phase": "save",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 7.048,
+    "phase": "save",
+    "kind": "queue.end",
+    "id": 2,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 7.054,
+    "phase": "save",
+    "kind": "queue.begin",
+    "id": 3,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 7.06,
+    "phase": "save",
+    "kind": "file.read",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd"
+  },
+  {
+    "ms": 7.135,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.readTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:88:23)\n    at FileService.tryReadTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:137:14)"
+  },
+  {
+    "ms": 7.142,
+    "phase": "save",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 7.147,
+    "phase": "save",
+    "kind": "file.read.result",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd",
+    "exists": false
+  },
+  {
+    "ms": 7.179,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.stat (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:168:29)\n    at FileWatcher.handleChange (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:319:27)"
+  },
+  {
+    "ms": 7.187,
+    "phase": "save",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 7.19,
+    "phase": "save",
+    "kind": "queue.end",
+    "id": 3,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 7.226,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.stat (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:168:29)\n    at diskSnapshot (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:56:32)\n    at saveAsFlow (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:302:31)"
+  },
+  {
+    "ms": 7.233,
+    "phase": "save",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 7.39,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.writeAtomic (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:206:24)\n    at saveAsFlow (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:311:21)"
+  },
+  {
+    "ms": 7.397,
+    "phase": "save",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 12.264,
+    "phase": "save",
+    "kind": "native.callback",
+    "id": 1,
+    "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz",
+    "event": "change",
+    "name": "mde-save-native-47OlCz",
+    "delivered": true
+  },
+  {
+    "ms": 12.629,
+    "phase": "save",
+    "kind": "native.callback",
+    "id": 1,
+    "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz",
+    "event": "rename",
+    "name": ".target.mmd.81749.865ae29a607a.tmp",
+    "delivered": true
+  },
+  {
+    "ms": 20.242,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.writeAtomic (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:246:14)\n    at saveAsFlow (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:311:21)"
+  },
+  {
+    "ms": 20.258,
+    "phase": "save",
+    "kind": "target.stat.result",
+    "ino": "36938734",
+    "size": "4"
+  },
+  {
+    "ms": 20.604,
+    "phase": "save",
+    "kind": "chokidar.event",
+    "watcher": 2,
+    "event": "ready",
+    "args": [],
+    "nativeHandles": [
+      1
+    ]
+  },
+  {
+    "ms": 20.66,
+    "phase": "save",
+    "kind": "queue.enqueue",
+    "id": 4,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileWatcher.check (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:120:8)\n    at FSWatcher.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:147:12)\n    at FSWatcher.emit (node:events:514:20)\n    at FSWatcher.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:95:17)\n    at FSWatcher.emit (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/chokidar/index.js:284:18\n    at process.processTicksAndRejections (node:internal/process/task_queues:85:11)"
+  },
+  {
+    "ms": 20.877,
+    "phase": "save",
+    "kind": "queue.enqueue",
+    "id": 5,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileWatcher.finishWrite (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:198:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at finishWrite (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:178:20)\n    at saveAsFlow (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:325:15)"
+  },
+  {
+    "ms": 20.881,
+    "phase": "save",
+    "kind": "queue.begin",
+    "id": 4,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 20.882,
+    "phase": "save",
+    "kind": "file.read",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd"
+  },
+  {
+    "ms": 20.932,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.readTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:88:23)\n    at FileService.tryReadTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:137:14)"
+  },
+  {
+    "ms": 20.939,
+    "phase": "save",
+    "kind": "target.stat.result",
+    "ino": "36938734",
+    "size": "4"
+  },
+  {
+    "ms": 21.11,
+    "phase": "save",
+    "kind": "file.read.result",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd",
+    "exists": true,
+    "hash": "7afbb3347fb7252e533d58d99d72d9106fc6fdb3f30df23fa70b764c15ac42c5"
+  },
+  {
+    "ms": 21.557,
+    "phase": "save",
+    "kind": "queue.end",
+    "id": 4,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 21.56,
+    "phase": "save",
+    "kind": "queue.begin",
+    "id": 5,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 21.577,
+    "phase": "save",
+    "kind": "file.read",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd"
+  },
+  {
+    "ms": 21.648,
+    "phase": "save",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.readTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:88:23)\n    at FileService.tryReadTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:137:14)"
+  },
+  {
+    "ms": 21.703,
+    "phase": "save",
+    "kind": "target.stat.result",
+    "ino": "36938734",
+    "size": "4"
+  },
+  {
+    "ms": 21.778,
+    "phase": "save",
+    "kind": "file.read.result",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd",
+    "exists": true,
+    "hash": "7afbb3347fb7252e533d58d99d72d9106fc6fdb3f30df23fa70b764c15ac42c5"
+  },
+  {
+    "ms": 21.793,
+    "phase": "save",
+    "kind": "queue.end",
+    "id": 5,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 21.825,
+    "phase": "save",
+    "kind": "queue.end",
+    "id": 1,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 21.827,
+    "phase": "save",
+    "kind": "save.return",
+    "saved": {
+      "ok": true,
+      "watch": {
+        "binding": 1,
+        "version": 1,
+        "events": []
+      },
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd",
+      "mtimeMs": 1794677021021.3435,
+      "size": 4,
+      "hash": "7afbb3347fb7252e533d58d99d72d9106fc6fdb3f30df23fa70b764c15ac42c5",
+      "eol": "lf",
+      "bom": false
+    },
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd"
+  },
+  {
+    "ms": 22.177,
+    "phase": "delete",
+    "kind": "delete.begin"
+  },
+  {
+    "ms": 22.402,
+    "phase": "delete",
+    "kind": "delete.end"
+  },
+  {
+    "ms": 63.973,
+    "phase": "observe",
+    "kind": "native.callback",
+    "id": 1,
+    "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz",
+    "event": "rename",
+    "name": ".target.mmd.81749.865ae29a607a.tmp",
+    "delivered": true
+  },
+  {
+    "ms": 64.044,
+    "phase": "observe",
+    "kind": "native.callback",
+    "id": 1,
+    "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz",
+    "event": "rename",
+    "name": "logs",
+    "delivered": true
+  },
+  {
+    "ms": 64.066,
+    "phase": "observe",
+    "kind": "native.callback",
+    "id": 1,
+    "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz",
+    "event": "rename",
+    "name": "target.mmd",
+    "delivered": true
+  },
+  {
+    "ms": 165.799,
+    "phase": "observe",
+    "kind": "chokidar.event",
+    "watcher": 2,
+    "event": "unlink",
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd"
+    ],
+    "nativeHandles": [
+      1
+    ]
+  },
+  {
+    "ms": 166.015,
+    "phase": "observe",
+    "kind": "queue.enqueue",
+    "id": 6,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileWatcher.check (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:120:8)\n    at FSWatcher.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:144:43)\n    at FSWatcher.emit (node:events:514:20)\n    at FSWatcher.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:95:17)\n    at FSWatcher.emit (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FSWatcher.emitWithAll (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/chokidar/index.js:413:14)\n    at Object.publish (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/chokidar/index.js:204:44)\n    at Timeout._onTimeout (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/chokidar/policy.js:106:34)"
+  },
+  {
+    "ms": 166.046,
+    "phase": "observe",
+    "kind": "queue.begin",
+    "id": 6,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 166.052,
+    "phase": "observe",
+    "kind": "file.read",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd"
+  },
+  {
+    "ms": 166.3,
+    "phase": "observe",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.readTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:88:23)\n    at FileService.tryReadTextFile (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:137:14)"
+  },
+  {
+    "ms": 166.326,
+    "phase": "observe",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 166.342,
+    "phase": "observe",
+    "kind": "file.read.result",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd",
+    "exists": false
+  },
+  {
+    "ms": 166.441,
+    "phase": "observe",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.stat (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:168:29)\n    at FileWatcher.handleChange (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:319:27)\n    at /Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:132:9"
+  },
+  {
+    "ms": 166.46,
+    "phase": "observe",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 166.704,
+    "phase": "observe",
+    "kind": "watcher.classification",
+    "docId": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "observation": {
+      "type": "missing",
+      "reason": "deleted",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd",
+      "observation": {
+        "binding": 1,
+        "version": 2
+      }
+    }
+  },
+  {
+    "ms": 166.852,
+    "phase": "observe",
+    "kind": "queue.enqueue",
+    "id": 7,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileWatcher.emit (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:160:8)\n    at FileWatcher.publish (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:264:12)\n    at FileWatcher.handleMissing (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:377:10)\n    at FileWatcher.handleChange (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:354:12)\n    at /Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:132:9"
+  },
+  {
+    "ms": 166.875,
+    "phase": "observe",
+    "kind": "queue.begin",
+    "id": 7,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 167.103,
+    "phase": "observe",
+    "kind": "ipc.send",
+    "channel": "file:missing",
+    "payload": {
+      "docId": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd",
+      "reason": "deleted",
+      "observation": {
+        "binding": 1,
+        "version": 2
+      }
+    }
+  },
+  {
+    "ms": 167.108,
+    "phase": "observe",
+    "kind": "queue.end",
+    "id": 6,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 167.109,
+    "phase": "observe",
+    "kind": "queue.end",
+    "id": 7,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 181.128,
+    "phase": "observe",
+    "kind": "observation.end",
+    "missing": 1
+  },
+  {
+    "ms": 181.376,
+    "phase": "close",
+    "kind": "queue.enqueue",
+    "id": 8,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at /Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:362:38\n    at /Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/trusted.ts:11:16\n    at /Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:253:39\n    at async file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:2801:20"
+  },
+  {
+    "ms": 181.392,
+    "phase": "close",
+    "kind": "queue.begin",
+    "id": 8,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 182.01,
+    "phase": "close",
+    "kind": "queue.end",
+    "id": 8,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 182.209,
+    "phase": "close",
+    "kind": "queue.enqueue",
+    "id": 9,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileWatcher.readSnapshot (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:232:23)\n    at /Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:256:25\n    at async file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:2801:20"
+  },
+  {
+    "ms": 182.218,
+    "phase": "close",
+    "kind": "queue.begin",
+    "id": 9,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 182.446,
+    "phase": "close",
+    "kind": "target.stat",
+    "caller": "Error: \n    at Object.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:122:39)\n    at Object.stat (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at FileService.stat (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileService.ts:168:29)\n    at Module.diskSnapshot (/Users/krok/Job/PHPStorm/distribute/mmd/src/main/ipc/docHandlers.ts:56:32)\n    at /Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:256:60\n    at /Users/krok/Job/PHPStorm/distribute/mmd/src/main/services/FileWatcher.ts:233:26\n    at /Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:109:22"
+  },
+  {
+    "ms": 182.513,
+    "phase": "close",
+    "kind": "native.close",
+    "id": 1
+  },
+  {
+    "ms": 182.57,
+    "phase": "close",
+    "kind": "target.stat.error",
+    "error": "Error: ENOENT: no such file or directory, stat '/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-save-native-47OlCz/target.mmd'"
+  },
+  {
+    "ms": 182.583,
+    "phase": "close",
+    "kind": "queue.end",
+    "id": 9,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 182.648,
+    "phase": "close",
+    "kind": "queue.enqueue",
+    "id": 10,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083",
+    "caller": "Error: \n    at SerialQueue.<anonymous> (/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:106:48)\n    at SerialQueue.run (file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at /Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts:257:37\n    at async file:///Users/krok/Job/PHPStorm/distribute/mmd/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:2801:20"
+  },
+  {
+    "ms": 182.66,
+    "phase": "close",
+    "kind": "queue.begin",
+    "id": 10,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 182.674,
+    "phase": "close",
+    "kind": "queue.end",
+    "id": 10,
+    "key": "9a8efef1-6d7f-499f-9749-37c70c04d083"
+  },
+  {
+    "ms": 182.681,
+    "phase": "close",
+    "kind": "close.drained"
+  },
+  {
+    "ms": 1186.017,
+    "phase": "after-close",
+    "kind": "after-close.end",
+    "missing": 1,
+    "latePublications": 0,
+    "nativeHandles": []
+  }
+]

@@ -49,19 +49,17 @@ async function snapshot(page: Page) {
   })
 }
 
-test('hidden Markdown: plain DOM focus + native insert в одной задаче после Quit/restart', async () => {
+test('hidden Mermaid: plain DOM focus + native insert в одной задаче после Quit/restart', async () => {
   const testInfo = test.info()
   const first = await launchApp()
   let second: Awaited<ReturnType<typeof launchApp>> | undefined
   try {
     const body =
       'flowchart TD\n' + Array.from({ length: 160 }, (_, i) => `%% comment ${i} abcdefghijklmnop\n`).join('')
-    const prefix = '# title\r\n```mermaid\nflowchart LR\n```\r\n\n~~~mermaid\r\n'
-    const wrap = (source: string) => prefix + source.replaceAll('\n', '\r\n') + '~~~\nfooter\r\n'
-    const file = path.join(first.workDir, 'focus.md')
+    const wrap = (source: string) => source.replaceAll('\n', '\r\n')
+    const file = path.join(first.workDir, 'focus.mmd')
     await fs.writeFile(file, wrap(body))
     await open(first.page, file)
-    await first.page.getByRole('combobox', { name: 'Mermaid-блок' }).selectOption('1')
     const content = first.page.locator('.cm-content')
     await content.click()
     await first.page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home')
@@ -86,13 +84,12 @@ test('hidden Markdown: plain DOM focus + native insert в одной задач�
         triggeredByAccelerator: false
       })
     })
-    await expect.poll(async () => (await activeTab(first.page)).content).toBe(wrap(body))
+    await expect.poll(async () => (await activeTab(first.page)).content).toBe(body)
     await quitApp(first)
     const settings = JSON.parse(await fs.readFile(path.join(first.userData, 'settings.json'), 'utf8'))
     expect(settings.ui.showEditor).toBe(false)
     expect(settings.session.views.find((entry: { path: string }) => entry.path === file).view).toMatchObject({
-      cursor: { line: 3, column: 9 },
-      blockIndex: 1
+      cursor: { line: 3, column: 9 }
     })
     expect(await fs.readFile(file, 'utf8')).toBe(wrap(body))
 
@@ -137,7 +134,7 @@ test('hidden Markdown: plain DOM focus + native insert в одной задач�
     expect(evidence.inserted).toBe(true)
     expect(evidence.after.dom).toBe(offset + 'RESTORED'.length)
     const editedBody = body.slice(0, offset) + 'RESTORED' + body.slice(offset)
-    expect(model.content).toBe(wrap(editedBody))
+    expect(model.content).toBe(editedBody)
     expect(current).toMatchObject({
       doc: editedBody,
       head: offset + 8,
@@ -148,22 +145,21 @@ test('hidden Markdown: plain DOM focus + native insert в одной задач�
     await second.page.keyboard.insertText('AGAIN')
     await expect
       .poll(async () => (await activeTab(second!.page)).content)
-      .toBe(wrap(body.slice(0, offset) + 'RESTOREDAGAIN' + body.slice(offset)))
+      .toBe(body.slice(0, offset) + 'RESTOREDAGAIN' + body.slice(offset))
   } finally {
     if (second) await second.close()
     await first.close()
   }
 })
 
-test('editor focus: mouse/drag, Tab/ShiftTab, search и смена Markdown-блока сохраняют текущую selection', async () => {
+test('editor focus: mouse/drag, Tab/ShiftTab, search и смена документа сохраняют текущую selection', async () => {
   const run = await launchApp()
   try {
     const body = 'flowchart TD\n%% abcdefghijklmnopqrstuvwxyz\n A-->B\n'
-    const file = path.join(run.workDir, 'navigation.md')
-    await fs.writeFile(
-      file,
-      '# before\n```mermaid\n' + body + '```\ntext\n```mermaid\n' + body + '```\nafter\n'
-    )
+    const file = path.join(run.workDir, 'navigation.mmd')
+    const other = path.join(run.workDir, 'other.mmd')
+    await fs.writeFile(file, body)
+    await fs.writeFile(other, body)
     await open(run.page, file)
     const content = run.page.locator('.cm-content')
     // Реальная keyboard navigation через соседние focusable элементы без view.focus().
@@ -224,14 +220,13 @@ test('editor focus: mouse/drag, Tab/ShiftTab, search и смена Markdown-бл
     await run.page.keyboard.press('Escape')
     await expect(content).toBeFocused()
     expect(await snapshot(run.page)).toMatchObject({ head: from + 4, domHead: from + 4 })
-    const block = run.page.getByRole('combobox', { name: 'Mermaid-блок' })
-    await block.selectOption('1')
+    await open(run.page, other)
     await content.focus()
     await run.page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home')
     await run.page.keyboard.press('ArrowRight')
     await run.page.keyboard.press('ArrowRight')
     expect(await snapshot(run.page)).toMatchObject({ head: 2, domHead: 2 })
-    await block.selectOption('0')
+    await open(run.page, file)
     await content.focus()
     expect(await snapshot(run.page)).toMatchObject({ doc: edited, head: from + 4, domHead: from + 4 })
     await run.page.keyboard.insertText('RETURN')

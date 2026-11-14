@@ -1,0 +1,108 @@
+# Независимое причинное исследование Save As / missing — Repair 1/5
+
+**VERDICT: BLOCKED. Исторический failure остаётся UNKNOWN.**
+
+Это focused investigation, не повторный executable test gate. Ни C7/C8, ни весь goal не объявляются PASS. Естественный исторический failure повторно не получен; связь с изменением scheduling в FileService относительно HEAD не исключена. Два отрицательных controls ниже воспроизводят тот же observable symptom посредством явной задержки доставки, но **не доказывают PRE_EXISTING исторического failure**.
+
+## Identity / границы
+
+- Evidence root: `/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-causal-OmJ8a3`.
+- HEAD: `2ec17e2215be87a7ce7ebed55d88b71cb3975840`.
+- `current/` скопирован до исследования; `baseline/` получен `git archive HEAD`, без checkout/worktree mutation. В каждой копии отдельный `cp -cR node_modules`; install не выполнялся.
+- `identity.json`: исходные hashes всех скопированных tracked/untracked non-ignored файлов. `relevant-hashes.json`: hashes обеих версий исследуемых исходников и runtime Chokidar.
+- FileWatcher, DocumentRegistry, SerialQueue и пять исследованных файлов Chokidar побайтово одинаковы между baseline/current. FileWatcher SHA-256 `87737b18eea6bf5294584dc6cafb9894dbaf1c83d14ac57c90f99a7a9741273e`.
+- FileService: baseline `40a2a756039e6f25752b948d4f14ac2173b18057d2b7613b03c98dff9e3824ac`; current `e7707937c01894f1949cbaad7d0bae9426993b850b10b4cc0c2c35bc9d1230e4`.
+- docs17 SHA-256 `72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870`.
+- Runtime: macOS, Node v26.13.0, установленный Chokidar 6.0.0. Проверялся реально установленный JS, не предположение о Chokidar 3/4. Context7 также запрошен; локальный JS имеет приоритет.
+- Production/tests/docs в обеих копиях не редактировались. Diagnostic scripts, traces, fixtures и этот отчёт находятся только во внешнем evidence root. Не выполнялись build/package/dist/AppImage, Git mutations или изменения исходного workspace.
+- Финальная сверка `current/` с initial hashes: ни одного изменения. Исходный workspace параллельно изменён другим участником: ExportTarget.ts, exportExtras.spec.ts, export.spec.ts, nextImprovements.spec.ts и два verification-документа. Исследование этих изменений не касалось; глобальная неизменность чужой работы не заявляется.
+
+### Findings
+
+1. **Точный исходный symptom подтверждён историческим логом, но pipeline trace отсутствует.** `current/docs/screenshots/ui-consistency/repair1/independent-trace-current-6.txt:88-105`: `ctx.send` имеет 0 вызовов, failure в `docHandlers.spec.ts:577`, 344 passed / 1 failed. Это отдельный test `:563-582` (baseline `:475-494`), а не appeared после rename и не `fileWatcher.spec.ts:148`.
+
+2. **Проверка ждёт после полного Save return.** Test создаёт пустой registry record, ожидает `{ok:true}`, затем `await fs.rm(target)` и `vi.waitFor(file:missing)`. `beforeEach :35-69` использует настоящие FileService/FileWatcher/DocumentRegistry/Logger; owner стабилен, `canMutate` всегда true. После Save здесь нет второго запроса, закрытия документа, rebind или shutdown. Vitest runtime `dist/chunks/index.aTZaPVhf.js:7158-7160`: default waitFor timeout 1000 ms, interval 50 ms. Cleanup начинается после assertion (`docHandlers.spec.ts:157-172`), поэтому cleanup-read не доказывает своевременный callback.
+
+3. **`ready` действительно ожидается, но это не готовность OS к своевременной доставке.** `FileWatcher.ts:157-181,184-210`: beginWrite ждёт initial ready и read queue; для созданного файла finishWrite создаёт вторую native-подписку, ждёт её ready, закрывает первую, выполняет ещё один read, убирает write token и делает staged entry активной до return. Chokidar `index.js:271-285`: ready означает отсутствие tracked initial tasks, emit через nextTick. Это не OS delivery barrier и не гарантия latency <1000 ms.
+
+4. **Реальный backend здесь не recursive.** `FileWatcher.ts:108-115` задаёт `depth:0`; Chokidar `backend.js:75-88` при определённом depth выбирает `native-per-directory`, даже на macOS. Следовательно, диагноз через исключительно native-recursive initial scan не соответствует этому пути. В новых traces `backend` подтверждён runtime.
+
+5. **Replacement не обязательно создаёт новый OS handle.** Chokidar `backend.js:331-352` использует shared native container по fullPath; подписчик добавляется к существующему handle. Close старого подписчика закрывает OS watcher только при последнем subscriber (`:58-73`). В probe фиксируются и публичные watcher IDs, и отдельные `os.register/callback/close`: считать два Chokidar watcher двумя независимыми OS streams неверно.
+
+6. **`ignoreInitial` не удаляет файл из membership.** `reconcile.js:344-408`: `parent.add` выполняется до suppression initial add. Для normal replacement initial scan target уже существует. `awaitWriteFinish` способен подавить unlink именно при pending ADD (`index.js:605-610`), но не просто потому, что `ignoreInitial:true`. Pending CHANGE отменяется с сохранением unlink. Atomic держит unlink 100 ms (`policy.js:92-109`). В 32 новых естественных случаях target входит в `getWatched()` на Save return, `pendingWrites=[]`, ready=true, entry.closed=false/missing=false/write=false. Это runtime evidence этих расписаний, не универсальное доказательство отсутствия startup race.
+
+7. **Новая canonical guard не переводит удаление в другой reason.** Current `FileService.ts:76-101,135-154`: `.mmd` допускается; realpath ENOENT поглощается fallback, затем stat ENOENT даёт OPEN_NOT_FOUND; tryReadTextFile перехватывает любую ошибку и возвращает null. ReadFile ENOENT после успешного stat превращается в OPEN_READ_FAILED, но также становится null. `FileWatcher.ts:313-377` после null и отсутствия rename-кандидата вызывает handleMissing; тот публикует строго `{type:'missing',reason:'deleted'}`. Новая guard добавляет асинхронные операции и меняет порядок realpath/stat/read по сравнению с HEAD, поэтому её влияние на **время** не исключено.
+
+8. **Для данного test не найден branch, молча отбрасывающий уже классифицированный missing.** На Save return staged binding активна; write token снят. `publish` с отсутствующим token вызывает emit (`FileWatcher.ts:248-265`). Main publisher проверяет owner/record/ack (`docHandlers.ts:104-115`), но test owner стабилен и document не закрывается. `acknowledge :213-219` принимает новую version той же binding; нет конкурирующего запроса, меняющего binding. Ошибка в очереди publication накапливалась бы в publicationErrors и проверялась cleanup. Это ограничение по source, не свидетельство, что историческое выполнение дошло до missing classification.
+
+### Flow / dependencies
+
+`IPC.docSaveAs` → `handleSerialized` / registry.operations (`docHandlers.ts:353-365`) → saveAsFlow (`:239-350`) → diskSnapshot → beginWrite → writeAtomic → registry.updateAfterSave → recent-files → finishWrite/replacement-ready/final read → successful return → test fs.rm.
+
+После удаления:
+
+`node:fs.watch callback` → Chokidar subscriber / reconciliation lstat → removePath → atomic pending unlink → public `unlink` → FileWatcher.check → отдельная per-doc SerialQueue → tryReadTextFile → null → дополнительный stat + findRenamedFile → handleMissing → publish → registry.operations → acknowledge → `ctx.send('file:missing', ...)`.
+
+- Native callback на POSIX приходит как `rename`; это не готовый public `unlink`. Traces различают `os.callback`, `chokidar.emitEvent`, `chokidar.emit`, fs/read pipeline, publish.request/enter/exit и send.
+- Обе очереди различны. Watcher не ждёт registry publication, иначе Save внутри registry queue создал бы цикл ожидания; production wiring фиксирует это в `src/main/index.ts:149-153`.
+- `FileWatcher.ts:58,99,118-134`: fallback poll 30 секунд, поэтому он не обязан спасать секундный unit timeout. В контроле poll вызван вручную **после** фиксации failure; это не natural delivery и не прохождение исходного test.
+- В production `canMutate` защищает window owner/closing/cleanup (`index.ts:167-179`). Здесь harness намеренно подменяет эту boundary на true. Исследование не подтверждает и не ослабляет shutdown guarantees.
+
+### Existing tests / analogues
+
+- `docHandlers.spec.ts:523-561`: late external observation до завершения recent-files; `:563-582`: точный missing после Save return; `:197` и далее: Save mutation/drain/shutdown.
+- Ранее прочитаны полностью оба independent verification reports и `saveas-causal-probe.mjs`, `trace-watch.mjs`, `ts-loader.mjs`. Старые пять interleavings проверяли old-close, realpath/stat и registry publication, но не доказывали pipeline исторического failure.
+- Новые probes используют тот же public IPC handler, реальный Logger (в отличие от предыдущего noop logger), настоящие filesystem/services/queues/Chokidar; Electron registration/dialog/settings заменены на boundary как в unit harness. Это external diagnostics, **не запуск исходного Vitest test**.
+- Прежние baseline-positive fileWatcher:148/appeared traces остаются отдельным evidence и для текущего UNKNOWN не используются.
+
+### Новое executable evidence / команды
+
+Из evidence root:
+
+```sh
+python3 run-matrix.py
+```
+
+`run-matrix.py`: заранее ограниченная матрица cold/warm × baseline/current × 8 параллельных отдельных процессов. Cold — обычный startup; warm — дополнительная реальная Chokidar-подписка на тот же каталог, ready и 200 ms до Save, сохраняющая shared OS handle. Это проверка зависимости startup от shared backend и нагрузки, не repeat-until-pass. В каждом процессе `node ../startup-probe.mjs`, исходники неизменны. Все 32 дали missing через 106–158 ms после delete.start; failures отсутствуют. `matrix-results.json`, `startup-summary.json`, `*-cold-*.jsonl`, `*-warm-*.jsonl`. Успехи не классифицируют исторический failure.
+
+Отрицательные controls:
+
+```sh
+(cd baseline && SCENARIO=native-held TRACE=../baseline-native-held.jsonl \
+  node ../delivery-control.mjs > ../baseline-native-held.txt 2>&1)
+(cd current && SCENARIO=native-held TRACE=../current-native-held.jsonl \
+  node ../delivery-control.mjs > ../current-native-held.txt 2>&1)
+```
+
+Оба exit **1**, ожидаемый diagnostic failure. После Save return script удерживает **настоящие полученные OS callbacks** до окончания секундного observation window; файловые операции и результаты чтений не подделывает. Synthetic unlink не отправляется. Record append синхронно сохраняет каждую строку JSONL, включая failure до cleanup: worker-exit больше не является единственной точкой сохранения.
+
+| Boundary | HEAD, `baseline-native-held.jsonl` | Current, `current-native-held.jsonl` |
+|---|---|---|
+| Save return | строка 135, 108.17 ms | строка 141, 103.21 ms |
+| delete start | 136, 108.23 ms | 142, 103.26 ms |
+| реальный OS rename(target), удержан | 147, 151.58 ms | 151, 150.09 ms |
+| oracle: sends=[], errors=[], active binding, missing=false | 148, 1126.06 ms | 152, 1121.93 ms |
+| diagnostic poll после failure | 149, 1126.76 ms | 153, 1122.66 ms |
+| read error OPEN_NOT_FOUND → null | 159, 1129.34 ms | 167, 1125.09 ms |
+| send file:missing, reason deleted | 179, 1134.23 ms | 187, 1127.62 ms |
+| release удержанных OS callbacks | 182, 1134.85 ms | 190, 1128.21 ms |
+
+**Узкий причинный вывод control:** отсутствие своевременной доставки до Chokidar/FileService достаточно для точного observable symptom `send=0`; на обеих версиях немедленный real-FS read после failure проходит весь missing/publication pipeline. Это калибровка диагностических границ. Искусственная задержка — не найденный дефект OS/Chokidar и не воспроизведение естественной причины исторического run6.
+
+Обычные traces для сравнения: `baseline-cold-0.jsonl:125-204`, `current-cold-0.jsonl:136-220`; там после настоящей доставки read получает ENOENT и send возникает до oracle. Все файлы сохранились; отрицательные controls не заменены положительными повторами.
+
+### Constraints / risks
+
+- Неизменность FileWatcher недостаточна для PRE_EXISTING: вызываемый FileService изменил scheduling и canonical guard.
+- Ready — initial scan completion, не обещание delivery latency. Проверка source не даёт основания увеличивать timeout, добавлять retries, удалять test или объявлять native backend виновным без failed trace.
+- Cold/warm matrix и synchronous trace writes меняют нагрузку/расписание. 32 успеха не являются вероятностной гарантией и не заменяют исходный full suite. Новые full suites не запускались: задача не была test gate.
+- Negative controls демонстрируют причинную достаточность введённой задержки, не наличие такой задержки в историческом failure. Отнесение этого результата к PRE_EXISTING было бы неверным.
+- Смежная прежняя особенность: все read failures сводятся к missing/deleted, включая unreadable; тип unavailable существует, но здесь не производится. Это отдельная точность классификации, не объяснение send=0; изменений не предлагается.
+- Applicable instructions: read-only investigator, supplied AGENTS.md; docs17:200-215 запрещает скрывать failures retries и автоматически относить новые симптомы к прежним watcher timeouts. Новых архитектурных или shutdown требований не вводилось.
+
+### Unknowns
+
+1. Где остановился **исторический** run6: OS callback отсутствовал/запаздывал, Chokidar не выпустил unlink, либо post-delete read/очередь не завершились в 1000 ms? Исторический collector не сохранил worker trace, поэтому выбрать одну границу нельзя.
+2. Меняет ли новый порядок realpath/stat/read вероятность этого failure относительно HEAD при том же workload? Ни естественного failed baseline/current trace, ни детерминированного реального race для этого symptom не получено.
+
+**Итог для coordinator:** bounded diagnostic budget исчерпан; дальнейшие идентичные успешные runs не оправданы. Сохранить UNKNOWN и BLOCKED causal verification для C7/C8. Не переносить сюда PRE_EXISTING других watcher failures, не считать отрицательные delivery controls доказанным historical baseline reproduction. Исправлений вне согласованного плана не требуется и этим исследованием не обосновано.

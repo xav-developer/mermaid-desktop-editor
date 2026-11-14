@@ -1,0 +1,140 @@
+
+> mermaid-desktop-editor@0.3.0 build
+> npm run typecheck && electron-vite build
+
+
+> mermaid-desktop-editor@0.3.0 typecheck
+> npm run typecheck:node && npm run typecheck:web && npm run typecheck:e2e
+
+
+> mermaid-desktop-editor@0.3.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json
+
+
+> mermaid-desktop-editor@0.3.0 typecheck:web
+> vue-tsc --noEmit -p tsconfig.web.json
+
+
+> mermaid-desktop-editor@0.3.0 typecheck:e2e
+> tsc --noEmit -p tsconfig.e2e.json
+
+vite v8.3.5 building ssr environment for production...
+transforming...
+✓ 45 modules transformed.
+rendering chunks...
+out/main/index.js  287.10 kB
+
+✓ built in 20ms
+vite v8.3.5 building ssr environment for production...
+transforming...
+✓ 5 modules transformed.
+rendering chunks...
+out/preload/render.js  0.32 kB
+out/preload/index.js   6.52 kB
+
+✓ built in 4ms
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 2222 modules transformed.
+rendering chunks...
+out/renderer/index.html                                           0.84 kB
+out/renderer/render.html                                          1.93 kB
+out/renderer/assets/index-B3_gjwpe.css                           17.88 kB
+out/renderer/assets/pie-XZMESJXO-Ddtnl9sr.js                      0.11 kB
+out/renderer/assets/info-OHQRW6UA-cT8ly2Z5.js                     0.11 kB
+out/renderer/assets/radar-ABXABTNO-CeqA4Sr2.js                    0.11 kB
+out/renderer/assets/packet-JDAUHWVQ-BKeAmKXU.js                   0.11 kB
+out/renderer/assets/cynefin-EF2NZ3EQ-C8uHNc80.js                  0.11 kB
+out/renderer/assets/treemap-SAJKECNS-WsikCobd.js                  0.11 kB
+out/renderer/assets/wardley-7MLQ67FV-CyASI4My.js                  0.11 kB
+out/renderer/assets/gitGraph-VSP46ZUC-B7OA7qOf.js                 0.12 kB
+out/renderer/assets/railroad-I3PHUGI6-DZIjIrk5.js                 0.12 kB
+out/renderer/assets/treeView-D4JQ5SDB-DAuJJk1i.js                 0.12 kB
+out/renderer/assets/railroad-peg-JR7BVNR7-Dj7oT3KL.js             0.12 kB
+out/renderer/assets/architecture-WOLXFQ4H-BeybIpvq.js             0.12 kB
+out/renderer/assets/railroad-abnf-LNEFI6M7-zasF6iRK.js            0.12 kB
+out/renderer/assets/railroad-ebnf-DWYD2UWJ-Bz22jenl.js            0.12 kB
+out/renderer/assets/eventmodeling-K75KTNOO-D3Uu27SN.js            0.12 kB
+out/renderer/assets/array-emP45I_x.js                             0.15 kB
+out/renderer/assets/channel-BLFAIkIL.js                           0.23 kB
+out/renderer/assets/init-aRagnaL2.js                              0.25 kB
+out/renderer/assets/chunk-Y2CYZVJY-dqRXGxRx.js                    0.36 kB
+out/renderer/assets/chunk-JWPE2WC7-BBHHVJtn.js                    0.40 kB
+out/renderer/assets/chunk-2Q5K7J3B-ijzxHo4g.js                    0.42 kB
+out/renderer/assets/chunk-5VM5RSS4-upBso3Gy.js                    0.50 kB
+out/renderer/assets/flowDiagram-IUGLLWBU-BLWFbi_z.js              0.51 kB
+out/renderer/assets/chunk-XXDRQBXY-BetA8UyM.js                    0.56 kB
+out/renderer/assets/swimlanesDiagram-AYQRV4AK-Bs9HoGZe.js         0.98 kB
+out/renderer/assets/infoDiagram-MVDRKAX5-G1rmkfGc.js              1.06 kB
+out/renderer/assets/chunk-VQ5W62QI-6GjYab_P.js                    1.21 kB
+out/renderer/assets/chunk-J5ZVWO5B-DU8SC7J_.js                    1.63 kB
+out/renderer/assets/sizeCapture-INFHLROL-B4JUXiqr.js              1.66 kB
+out/renderer/assets/rolldown-runtime-CxzVj0u6.js                  1.68 kB
+out/renderer/assets/line-CpyWcM9O.js                              1.85 kB
+out/renderer/assets/ordinal-ye4E1JKV.js                           2.18 kB
+out/renderer/assets/chunk-ZAUX2LTX-1UK_RzCC.js                    2.59 kB
+out/renderer/assets/railroadDiagram-Y72NRBL7-BEEiqb7g.js          2.75 kB
+out/renderer/assets/abnfDiagram-WEYOIA3C-CxwsG2bu.js              3.34 kB
+out/renderer/assets/pegDiagram-ECIUJNBX-CNhEUHNc.js               3.57 kB
+out/renderer/assets/chunk-UHW7PFBP-BoWaTzhJ.js                    3.64 kB
+out/renderer/assets/ebnfDiagram-V4P3TTPT-NQ3wDeru.js              3.64 kB
+out/renderer/assets/chunk-55XCU76K-BoqCf6JZ.js                    3.68 kB
+out/renderer/assets/path-COpmRDok.js                              3.73 kB
+out/renderer/assets/dist-Bfs6HUg_.js                              3.91 kB
+out/renderer/assets/arc-CIBvjWnK.js                               6.73 kB
+out/renderer/assets/diagram-I5XIIV2D-BPnKsZl4.js                  7.31 kB
+out/renderer/assets/defaultLocale-D8IYpv70.js                     9.60 kB
+out/renderer/assets/diagram-RJA3I4VV-Bxi46EgW.js                 11.03 kB
+out/renderer/assets/chunk-4EMNKR2T-QVrSETHE.js                   11.70 kB
+out/renderer/assets/linear-CtZTHYxH.js                           11.71 kB
+out/renderer/assets/pieDiagram-GNMPY74T-C_xnradW.js              11.87 kB
+out/renderer/assets/chunk-YZO67HFG-9Bi99iFN.js                   14.50 kB
+out/renderer/assets/diagram-ODIL2UCW-BqVC4DOj.js                 14.96 kB
+out/renderer/assets/cynefinDiagram-WF24UDRP-B9V2Nbc8.js          17.59 kB
+out/renderer/assets/diagram-PFBEJUXE-CiB6wBbi.js                 20.42 kB
+out/renderer/assets/chunk-ZCHMQSOR-DWBMws_l.js                   20.77 kB
+out/renderer/assets/chunk-2E7WHVMD-KVqtahUr.js                   28.35 kB
+out/renderer/assets/ishikawaDiagram-HPEHV2GE-VR75msR9.js         30.75 kB
+out/renderer/assets/diagram-CBK3MWTC-19HoN1vL.js                 31.00 kB
+out/renderer/assets/kanban-definition-FNSA4HC5-Bd8dGLW8.js       33.84 kB
+out/renderer/assets/mermaid-parser.core-YFQDCEmf.js              34.29 kB
+out/renderer/assets/rough.esm-BTbnf7Oz.js                        38.31 kB
+out/renderer/assets/mindmap-definition-6OY57UG3-DZPrFhZ9.js      38.99 kB
+out/renderer/assets/journeyDiagram-BOSHW7O7-CR43bnVL.js          40.11 kB
+out/renderer/assets/sankeyDiagram-SY24JHO5-1v4Aujtc.js           41.53 kB
+out/renderer/assets/wardleyDiagram-IVAIDKWA-CHlmQIK3.js          42.38 kB
+out/renderer/assets/requirementDiagram-EQYSW5RA-B8a3lvNl.js      51.55 kB
+out/renderer/assets/erDiagram-KYQIGQAA-BMz_l17l.js               52.38 kB
+out/renderer/assets/gitGraphDiagram-PDYL7XHY-BH68c8zC.js         53.80 kB
+out/renderer/assets/timeline-definition-JXYKGLGB-Ci4iMquG.js     54.55 kB
+out/renderer/assets/quadrantDiagram-D57K4MC3-wL3-D1M6.js         58.19 kB
+out/renderer/assets/chunk-7S6XSTFO-Ca8cG8cz.js                   70.44 kB
+out/renderer/assets/i18n-CzvqMUG8.js                             72.03 kB
+out/renderer/assets/stateDiagram-v2-A6IESKWZ-CuY0_1fU.js         72.15 kB
+out/renderer/assets/blockDiagram-RJAE7QA3-CHIOr4kQ.js            72.54 kB
+out/renderer/assets/chunk-AQDTSKZB-XSugVi2K.js                   75.79 kB
+out/renderer/assets/xychartDiagram-4URNHDU4-Jaz-Q1IR.js          77.56 kB
+out/renderer/assets/src-neBXuawq.js                              81.36 kB
+out/renderer/assets/classDiagram-v2-4MYWR3UA-DuOUV1EX.js         85.17 kB
+out/renderer/assets/vennDiagram-Q3Y3IDCW-B1Q0vmoV.js             89.26 kB
+out/renderer/assets/chunk-NQOKRVIF-BPiN7Ka6.js                  106.80 kB
+out/renderer/assets/c4Diagram-XDPPPE54-RLflKW-5.js              108.71 kB
+out/renderer/assets/ganttDiagram-R7GPNTJY-DNOhylYi.js           124.29 kB
+out/renderer/assets/graphlib-DcQ_snVW.js                        124.40 kB
+out/renderer/assets/dagre-NK4GIZVX-DW2xFnum.js                  141.49 kB
+out/renderer/assets/diagram-TYUNFSNR-RDzA4F4_.js                146.41 kB
+out/renderer/assets/cose-bilkent-JH36ORCC-m5BLGlhk.js           165.57 kB
+out/renderer/assets/sequenceDiagram-BLEHNHQU-CMbz1vpL.js        194.22 kB
+out/renderer/assets/chunk-HAGFOTED-QkUMhtt7.js                  231.60 kB
+out/renderer/assets/swimlanes-B3ENRKFQ-Jl9aWvuE.js              255.90 kB
+out/renderer/assets/render-Bah-O4Rp.js                          266.04 kB
+out/renderer/assets/architectureDiagram-ZHVYKT53-DtboV3_j.js    318.17 kB
+out/renderer/assets/usecaseDiagram-WPOLBNNX-DCGI3IKB.js         341.26 kB
+out/renderer/assets/chunk-DSNLSHJZ-U1_PouFg.js                  365.94 kB
+out/renderer/assets/katex-CX97VPIc.js                           499.24 kB
+out/renderer/assets/cytoscape.esm-BZBcWJUi.js                   869.87 kB
+out/renderer/assets/chunk-NGNAAXSQ-BIYIXP9p.js                1,070.76 kB
+out/renderer/assets/index-qgMp99SG.js                         1,081.07 kB
+out/renderer/assets/elk-QONTBCTQ-BZeGAVq5.js                  2,619.64 kB
+
+✓ built in 383ms

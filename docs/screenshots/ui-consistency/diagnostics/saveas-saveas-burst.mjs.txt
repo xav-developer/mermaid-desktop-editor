@@ -1,0 +1,44 @@
+import './ts-loader.mjs'
+import {registerHooks,syncBuiltinESMExports} from 'node:module'
+import fsDefault,{promises as fs} from 'node:fs'
+import path from 'node:path'
+import {pathToFileURL,fileURLToPath} from 'node:url'
+import {setTimeout as delay} from 'node:timers/promises'
+import assert from 'node:assert/strict'
+const base=path.dirname(fileURLToPath(import.meta.url)),variant=path.basename(process.cwd()),rows=[],results=[];
+const start=performance.now(),log=(kind,data={})=>rows.push({t:performance.now()-start,kind,...data});
+let root,ctx,osSeq=0,nativeSeq=0;
+const owners=new Map();
+const owner=p=>owners.get(path.dirname(String(p)))??owners.get(String(p));
+const watch=fsDefault.watch;
+fsDefault.watch=function(...args){const c=owner(args[0]);const w=watch.apply(this,args);if(c){const id=++osSeq;log('os.register',{case:c.key,id,path:String(args[0])});w.on('change',(event,name)=>log('os.callback',{case:c.key,id,event,name:String(name)}));w.on('close',()=>log('os.close',{case:c.key,id}));}return w};syncBuiltinESMExports();
+const handlers=new Map();globalThis.__probeHandlers=handlers;
+registerHooks({resolve(s,c,next){if(s==='electron')return {url:'data:text/javascript,'+encodeURIComponent("export const app={getPath:()=>'/documents'};export const ipcMain={handle:(key,fn)=>globalThis.__probeHandlers.set(key,fn)}"),shortCircuit:true};return next(s,c)}});
+const load=p=>import(pathToFileURL(path.join(process.cwd(),p)));
+const {FileService}=await load('src/main/services/FileService.ts'),{DocumentRegistry}=await load('src/main/services/DocumentRegistry.ts'),{FileWatcher}=await load('src/main/services/FileWatcher.ts'),{Logger}=await load('src/main/services/Logger.ts'),{registerDocHandlers,publishWatcherEvent}=await load('src/main/ipc/docHandlers.ts'),{IPC,EVENTS}=await load('src/shared/ipc.ts');
+log('identity',{variant,cwd:process.cwd(),pid:process.pid,node:process.version,platform:process.platform,rounds:4,count:16});
+const originalNative=FileWatcher.prototype.nativeWatcher;
+FileWatcher.prototype.nativeWatcher=function(target){const c=owner(target),w=originalNative.call(this,target),id=++nativeSeq;log('native.create',{case:c.key,id});w.on('raw',(event,name)=>{log('native.raw',{case:c.key,id,event,name});if(name==='marker')c.markerResolve?.()});w.on('all',(event,name)=>log('native.all',{case:c.key,id,event,name}));w.on('ready',()=>log('native.ready',{case:c.key,id,watched:w.getWatched()}));w.on('error',e=>log('native.error',{case:c.key,id,error:String(e)}));return w;};
+for(const method of ['handleChange','check']){const original=FileWatcher.prototype[method];FileWatcher.prototype[method]=function(entry,...args){const c=owner(entry.realPath);log('app.'+method,{case:c.key,binding:entry.binding,missing:entry.missing,closed:entry.closed,write:!!entry.write,poll:args[0]});return original.call(this,entry,...args)}}
+const originalRead=FileService.prototype.tryReadTextFile;
+FileService.prototype.tryReadTextFile=function(...args){const c=owner(args[0]);if(!c)return originalRead.apply(this,args);log('read.start',{case:c.key,path:args[0]});return originalRead.apply(this,args).then(file=>{log('read.end',{case:c.key,exists:!!file,hash:file?.hash});return file;});};
+try {
+ for(let round=0;round<4;round++)for(const mode of ['immediate','marker']){
+  root=await fs.realpath(await fs.mkdtemp(path.join(base,'fixture-')));const cases=[],errors=[],contents={mainFrame:{}};
+  handlers.clear();
+  ctx={canMutate:()=>true,beginMutation:()=>()=>{},files:new FileService(),registry:new DocumentRegistry(),dialogs:{saveDocument:async(_w,name)=>cases.find(c=>name===c.docId+'.mmd').target,confirmOverwrite:async()=>true},settings:{addRecentFile:()=>{}},recovery:{drop:()=>{}},logger:new Logger(path.join(root,'logs')),getWindow:()=>({webContents:contents}),rebuildMenu(){},send(channel,payload){const c=cases.find(c=>c.docId===payload.docId);log('send',{case:c?.key,channel,payload});if(c)c.sends.push({channel,t:performance.now()-start})}};
+  ctx.watcher=new FileWatcher(ctx.files,ctx.logger,(docId,event)=>{const c=cases.find(c=>c.docId===docId);log('publish.request',{case:c?.key,event});void ctx.registry.operations.run(docId,async()=>{const result=await publishWatcherEvent(ctx,docId,event);log('publish.result',{case:c?.key,result})}).catch(e=>{errors.push(String(e));log('publish.error',{error:String(e)})})});
+  registerDocHandlers(ctx);
+  for(let i=0;i<16;i++){const dir=path.join(root,String(i));await fs.mkdir(dir);const c={key:`${variant}/${round}/${mode}/${i}`,round,mode,i,dir,target:path.join(dir,'target.mmd'),docId:ctx.registry.createRecord().docId,sends:[]};owners.set(dir,c);cases.push(c);}
+  await Promise.all(cases.map(async c=>{
+   log('save.start',{case:c.key});const save=await handlers.get(IPC.docSaveAs)({sender:contents,senderFrame:contents.mainFrame},{docId:c.docId,content:'sent',eol:'lf',bom:false,format:'mermaid',suggestedName:c.docId+'.mmd'});log('save.return',{case:c.key,save});assert.equal(save.ok,true);c.saveAt=performance.now()-start;
+   if(mode==='marker'){let timer;const seen=new Promise(resolve=>{c.markerResolve=resolve});await fs.writeFile(path.join(c.dir,'marker'),'ready');const ready=await Promise.race([seen.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),1000)})]);clearTimeout(timer);assert.equal(ready,true,'native marker must be observed');log('marker.observed',{case:c.key});}
+   c.deleteAt=performance.now()-start;log('delete.start',{case:c.key});await fs.rm(c.target);c.deletedAt=performance.now()-start;log('delete.end',{case:c.key});
+   await delay(1000);c.checkAt=performance.now()-start;c.missing=c.sends.some(e=>e.channel===EVENTS.fileMissing);const after=rows.filter(r=>r.case===c.key&&r.t>=c.deleteAt);c.osTarget=after.some(r=>r.kind==='os.callback'&&r.name==='target.mmd');c.rawTarget=after.some(r=>r.kind==='native.raw'&&r.name==='target.mmd');c.readsAfterDelete=after.filter(r=>r.kind==='read.start').length;c.nativeUnlink=after.some(r=>r.kind==='native.all'&&r.event==='unlink'&&r.name===c.target);log('oracle',{case:c.key,missing:c.missing,osTarget:c.osTarget,rawTarget:c.rawTarget,readsAfterDelete:c.readsAfterDelete,nativeUnlink:c.nativeUnlink});
+   c.healthAt=performance.now()-start;log('health.start',{case:c.key});await fs.writeFile(path.join(c.dir,'health'),'healthy');await delay(450);c.healthRaw=rows.some(r=>r.case===c.key&&r.t>=c.healthAt&&r.kind==='native.raw'&&r.name==='health');c.missingAfterHealth=c.sends.some(e=>e.channel===EVENTS.fileMissing);log('health.oracle',{case:c.key,healthRaw:c.healthRaw,missing:c.missingAfterHealth});
+  }));
+  assert.deepEqual(errors,[]);results.push(...cases.map(({markerResolve,...c})=>c));await ctx.watcher.dispose();await ctx.logger.flush();await fs.rm(root,{recursive:true,force:true});ctx=null;root=null;
+  console.log(JSON.stringify({variant,round,mode,total:cases.length,lost:cases.filter(c=>!c.missing).length,noOsNoRead:cases.filter(c=>!c.missing&&!c.osTarget&&c.readsAfterDelete===0).length,rescued:cases.filter(c=>!c.missing&&c.healthRaw&&c.missingAfterHealth).length}));
+ }
+}catch(e){log('error',{error:String(e),stack:e.stack});process.exitCode=2;console.error(e)}finally{if(ctx){await ctx.watcher.dispose();await ctx.logger.flush()}if(root)await fs.rm(root,{recursive:true,force:true});await fs.writeFile(path.join(base,variant+'-traces.json'),JSON.stringify(rows,null,2));await fs.writeFile(path.join(base,variant+'-results.json'),JSON.stringify(results,null,2));}
+console.log(JSON.stringify({variant,total:results.length,lost:results.filter(c=>!c.missing).length,rescued:results.filter(c=>!c.missing&&c.healthRaw&&c.missingAfterHealth).length}));

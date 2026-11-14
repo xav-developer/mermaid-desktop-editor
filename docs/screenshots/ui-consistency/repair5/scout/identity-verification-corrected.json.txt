@@ -1,0 +1,11 @@
+{
+  "note": "Первый identity-verification.json содержит ошибки harness: null означает ожидаемое отсутствие, status tester использует --untracked-files=all. Он сохранён без изменения.",
+  "head": "2ec17e2215be87a7ce7ebed55d88b71cb3975840",
+  "pathsChecked": 634,
+  "differences": [],
+  "docs17sha": "72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870",
+  "statusSameAsTester": true,
+  "diffSameAsTester": true,
+  "statusAdded": [],
+  "statusRemoved": []
+}

@@ -1,0 +1,16 @@
+{
+  "extends": "/Users/krok/Job/PHPStorm/distribute/mmd/tsconfig.node.json",
+  "compilerOptions": {
+    "typeRoots": ["/Users/krok/Job/PHPStorm/distribute/mmd/node_modules/@types"]
+  },
+  "include": [
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/directoryExplorerPolicy.spec.ts",
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/explorerStorePolicy.spec.ts",
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts",
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/fileMetadataPolicy.spec.ts",
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/directoryMetadataPolicy.spec.ts",
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/directorySymlink.spec.ts",
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/fileMetadataCoherence.spec.ts",
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/stagedFileMetadata.spec.ts"
+  ]
+}

@@ -1,0 +1,308 @@
+{
+  "versions": {
+    "node": "26.13.0",
+    "acorn": "8.19.0",
+    "ada": "4.0.0",
+    "amaro": "1.1.11",
+    "ares": "1.34.9",
+    "brotli": "1.2.1",
+    "cldr": "49.0",
+    "icu": "79.1",
+    "libffi": "3.8.0",
+    "llhttp": "9.4.3",
+    "merve": "1.2.2",
+    "modules": "147",
+    "napi": "10",
+    "nbytes": "0.1.4",
+    "ncrypto": "0.0.1",
+    "nghttp2": "1.70.0",
+    "nghttp3": "",
+    "ngtcp2": "",
+    "openssl": "4.1.0",
+    "simdjson": "5.1.0",
+    "simdutf": "9.3.3",
+    "sqlite": "3.54.1",
+    "tz": "2026e",
+    "undici": "8.12.2",
+    "unicode": "18.0",
+    "uv": "1.53.0",
+    "uvwasi": "0.0.23",
+    "v8": "14.6.202.34-node.40",
+    "zlib": "1.2.12",
+    "zstd": "1.5.7"
+  },
+  "results": [
+    {
+      "mode": "native-immediate",
+      "run": 0,
+      "observed": true
+    },
+    {
+      "mode": "native-immediate",
+      "run": 1,
+      "observed": true
+    },
+    {
+      "mode": "native-immediate",
+      "run": 2,
+      "observed": true
+    },
+    {
+      "mode": "native-immediate",
+      "run": 3,
+      "observed": true
+    },
+    {
+      "mode": "native-immediate",
+      "run": 4,
+      "observed": true
+    },
+    {
+      "mode": "native-immediate",
+      "run": 5,
+      "observed": true
+    },
+    {
+      "mode": "native-immediate",
+      "run": 6,
+      "observed": true
+    },
+    {
+      "mode": "native-immediate",
+      "run": 7,
+      "observed": true
+    },
+    {
+      "mode": "native-settled",
+      "run": 0,
+      "observed": true
+    },
+    {
+      "mode": "native-settled",
+      "run": 1,
+      "observed": true
+    },
+    {
+      "mode": "native-settled",
+      "run": 2,
+      "observed": true
+    },
+    {
+      "mode": "native-settled",
+      "run": 3,
+      "observed": true
+    },
+    {
+      "mode": "native-settled",
+      "run": 4,
+      "observed": true
+    },
+    {
+      "mode": "native-settled",
+      "run": 5,
+      "observed": true
+    },
+    {
+      "mode": "native-settled",
+      "run": 6,
+      "observed": true
+    },
+    {
+      "mode": "native-settled",
+      "run": 7,
+      "observed": true
+    },
+    {
+      "mode": "native-close-other",
+      "run": 0,
+      "observed": true
+    },
+    {
+      "mode": "native-close-other",
+      "run": 1,
+      "observed": true
+    },
+    {
+      "mode": "native-close-other",
+      "run": 2,
+      "observed": true
+    },
+    {
+      "mode": "native-close-other",
+      "run": 3,
+      "observed": true
+    },
+    {
+      "mode": "native-close-other",
+      "run": 4,
+      "observed": true
+    },
+    {
+      "mode": "native-close-other",
+      "run": 5,
+      "observed": true
+    },
+    {
+      "mode": "native-close-other",
+      "run": 6,
+      "observed": true
+    },
+    {
+      "mode": "native-close-other",
+      "run": 7,
+      "observed": true
+    },
+    {
+      "mode": "native-open-other",
+      "run": 0,
+      "observed": true
+    },
+    {
+      "mode": "native-open-other",
+      "run": 1,
+      "observed": true
+    },
+    {
+      "mode": "native-open-other",
+      "run": 2,
+      "observed": true
+    },
+    {
+      "mode": "native-open-other",
+      "run": 3,
+      "observed": true
+    },
+    {
+      "mode": "native-open-other",
+      "run": 4,
+      "observed": true
+    },
+    {
+      "mode": "native-open-other",
+      "run": 5,
+      "observed": true
+    },
+    {
+      "mode": "native-open-other",
+      "run": 6,
+      "observed": true
+    },
+    {
+      "mode": "native-open-other",
+      "run": 7,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-ready",
+      "run": 0,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-ready",
+      "run": 1,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-ready",
+      "run": 2,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-ready",
+      "run": 3,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-ready",
+      "run": 4,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-ready",
+      "run": 5,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-ready",
+      "run": 6,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-ready",
+      "run": 7,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-close-other",
+      "run": 0,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-close-other",
+      "run": 1,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-close-other",
+      "run": 2,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-close-other",
+      "run": 3,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-close-other",
+      "run": 4,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-close-other",
+      "run": 5,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-close-other",
+      "run": 6,
+      "observed": true
+    },
+    {
+      "mode": "chokidar-close-other",
+      "run": 7,
+      "observed": true
+    }
+  ],
+  "summary": [
+    {
+      "mode": "native-immediate",
+      "delivered": 8,
+      "total": 8
+    },
+    {
+      "mode": "native-settled",
+      "delivered": 8,
+      "total": 8
+    },
+    {
+      "mode": "native-close-other",
+      "delivered": 8,
+      "total": 8
+    },
+    {
+      "mode": "native-open-other",
+      "delivered": 8,
+      "total": 8
+    },
+    {
+      "mode": "chokidar-ready",
+      "delivered": 8,
+      "total": 8
+    },
+    {
+      "mode": "chokidar-close-other",
+      "delivered": 8,
+      "total": 8
+    }
+  ]
+}

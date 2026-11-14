@@ -1,0 +1,80 @@
+{
+  "verification": "PASS: raw trace consistency; negative control ожидаемо red",
+  "historicalSaveAs": "UNKNOWN; suppression не реконструирует прежний failure",
+  "summaries": [
+    {
+      "mode": "native",
+      "saveReturnMs": 21.827,
+      "deleteBeginMs": 22.177,
+      "deleteEndMs": 22.402,
+      "publicationMs": 167.103,
+      "deleteToPublicationMs": 144.701,
+      "observationEndMs": 181.128,
+      "configuredOracleTimeoutMs": 1000,
+      "nativeCallbacks": 5,
+      "delivered": 5,
+      "readyHandles": [
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ],
+      "observeKinds": {
+        "native.callback": 3,
+        "chokidar.event": 1,
+        "queue.enqueue": 2,
+        "queue.begin": 2,
+        "file.read": 1,
+        "target.stat": 2,
+        "target.stat.error": 2,
+        "file.read.result": 1,
+        "watcher.classification": 1,
+        "ipc.send": 1,
+        "queue.end": 2,
+        "observation.end": 1
+      },
+      "afterClose": {
+        "ms": 1186.017,
+        "phase": "after-close",
+        "kind": "after-close.end",
+        "missing": 1,
+        "latePublications": 0,
+        "nativeHandles": []
+      }
+    },
+    {
+      "mode": "suppressed",
+      "saveReturnMs": 23.067,
+      "deleteBeginMs": 23.211,
+      "deleteEndMs": 23.814,
+      "publicationMs": null,
+      "deleteToPublicationMs": null,
+      "observationEndMs": 1026.96,
+      "configuredOracleTimeoutMs": 1000,
+      "nativeCallbacks": 4,
+      "delivered": 0,
+      "readyHandles": [
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ],
+      "observeKinds": {
+        "native.callback": 3,
+        "observation.end": 1
+      },
+      "afterClose": {
+        "ms": 2033.096,
+        "phase": "after-close",
+        "kind": "after-close.end",
+        "missing": 0,
+        "latePublications": 0,
+        "nativeHandles": []
+      }
+    }
+  ]
+}

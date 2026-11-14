@@ -1,0 +1,33 @@
+Рабочая директория: /Users/krok/Job/PHPStorm/distribute/mmd
+D=/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp
+
+npx --no-install vitest run tests/unit/{directoryExplorerPolicy,explorerStorePolicy,saveAsNativeDelivery,fileMetadataPolicy,directoryMetadataPolicy,directorySymlink,directoryExplorer,explorerStore,fileWatcher,docHandlers}.spec.ts
+# focused.txt: 151 passed / 10 files, exit 0
+npm run lint
+# lint.txt: exit 0
+npm run format:check
+# format-check.txt: exit 0
+npm run typecheck
+# typecheck.txt: node/web/e2e exit 0
+npm run test:unit
+# unit.txt: 436 passed / 33 files, exit 0
+npx --no-install tsc --noEmit -p "$D/tsconfig.implementation.json"
+# typecheck-scoped.txt: exit 0; config — неизменная копия repair3/tsconfig.implementation.json.txt
+node "$D/verify-geometry.mjs"
+# geometry.txt: exit 0; script — неизменная копия repair3/verify-geometry.mjs.txt
+node "$D/verify-evidence.mjs"
+# evidence-before.txt и evidence-rebuilt.txt: exit 0; script — неизменная копия repair3/verify-evidence.mjs.txt
+cmp docs/screenshots/ui-consistency/repair3/capture-start-identity.txt docs/screenshots/ui-consistency/repair3/capture-end-identity.txt
+# exit 0; sourceFiles/buildFiles manifest также проверены deepEqual с start/end
+# inline node assertions: trace-summary.json — собственный full-unit trace; suppressed missing 493.576 ms, natural 138.82 ms, no late publications/native handles; четыре actual directory close <1000 ms
+# inline node assertions: 583 tracked/untracked paths и git status неизменны; baseline450 portable == original external snapshot; sourceidentity verified-identity.json
+
+test ! -e "$D/not-a-packaged-executable"
+env -u CI MDE_PACKAGED_EXECUTABLE="$D/not-a-packaged-executable" npm run test:e2e -- --output="$D/playwright-results"
+# e2e.txt: один запуск; timeout/retries/assertions не менялись; output во внешнем каталоге
+# E2E completed: exit 0, 172 passed / 1 optional packaged skip, 5.4m, без retries
+node "$D/staged-missing-probe.mjs"
+# staged-missing-probe.txt: exit 1; CHANGE_RELATED / MAJOR; control=1 missing, staged600ms=0 missing/0 reads/4 target stat over1052ms; actual close done/native handles=0
+node "$D/verify-evidence.mjs"
+# evidence-final.txt: exit 0 после всех проверок
+# identity-after.json == identity-before.json: 583 paths; status и binary diff unchanged

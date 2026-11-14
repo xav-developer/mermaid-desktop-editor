@@ -1,0 +1,43 @@
+{
+  "phase": "Repair 3/5: plan + policy red; production frozen",
+  "head": "2ec17e2215be87a7ce7ebed55d88b71cb3975840",
+  "plan17Sha256": "72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870",
+  "baseline": "before-identity.txt",
+  "baselineEntryCount": 450,
+  "changedBaselinePaths": ["docs/18-ui-consistency-verification.md"],
+  "productionChangedFromBaseline": [],
+  "buildDuringPhase": false,
+  "sourceFiles": {
+    "docs/19-watcher-stability-plan.md": "5c754fda6e83bccb1338a7ad199b90db7fdb6ee71c4adba9219d76471cb67e52",
+    "tests/unit/directoryExplorerPolicy.spec.ts": "423f73d5bf36a4bfbaebea8d758b1a7ef48b28f322855ea22e7ab6119e71e471",
+    "tests/unit/explorerStorePolicy.spec.ts": "8eaac5351152664bc310b8fa1e4dd5c8fdcfef9956ca3e04c1b85db0fcc9812c"
+  },
+  "evidenceFiles": {
+    "before-identity.txt": "3b28e16e8a5c729e2be9bc7878ccb01d7fcd3d2ce01fdc862746447bb2fa707a",
+    "policy-format.txt": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20",
+    "policy-lint.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "policy-typecheck.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "red-policy.txt": "b83385aac6a5a09a55085da2cce9400f1c61f6a2d199ae7a9edb19ddbdf091a2",
+    "tsconfig.policy.json.txt": "1ce29b9df2ebd1f9b0e72e403502debcc0de945128bc6f3b4fa117a25f0cae96"
+  },
+  "checks": [
+    {
+      "command": "npx vitest run tests/unit/{directoryExplorerPolicy,explorerStorePolicy}.spec.ts",
+      "exitCode": 1,
+      "passed": 10,
+      "failed": 19
+    },
+    {
+      "command": "npx eslint tests/unit/{directoryExplorerPolicy,explorerStorePolicy}.spec.ts",
+      "exitCode": 0
+    },
+    {
+      "command": "npx prettier --check tests/unit/{directoryExplorerPolicy,explorerStorePolicy}.spec.ts",
+      "exitCode": 0
+    },
+    {
+      "command": "npx tsc --noEmit -p /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-repair3-policy/tsconfig.policy.json",
+      "exitCode": 0
+    }
+  ]
+}

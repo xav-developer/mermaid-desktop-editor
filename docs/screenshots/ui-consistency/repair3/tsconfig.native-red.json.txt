@@ -1,0 +1,10 @@
+{
+  "extends": "/Users/krok/Job/PHPStorm/distribute/mmd/tsconfig.node.json",
+  "compilerOptions": {
+    "typeRoots": ["/Users/krok/Job/PHPStorm/distribute/mmd/node_modules/@types"]
+  },
+  "include": [
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/explorerStorePolicy.spec.ts",
+    "/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/saveAsNativeDelivery.spec.ts"
+  ]
+}

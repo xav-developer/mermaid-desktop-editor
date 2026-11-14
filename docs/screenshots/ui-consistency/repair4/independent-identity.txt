@@ -1,0 +1,82 @@
+{
+  "commands.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/commands.txt",
+    "sha256": "eae715fe3ec4691f62bab969f503d6230a9c660abe87245337fa86efb86fbc2f"
+  },
+  "e2e.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/e2e.txt",
+    "sha256": "b14f6e6a59aa8661c941e32d379e4e5f4695c936b05d85435a2e51d79b7c4fb5"
+  },
+  "evidence-before.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/evidence-before.txt",
+    "sha256": "81b6328081739e239c8ab6158e45f89689cb96bd24b8121881b75f1643a556ec"
+  },
+  "evidence-final.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/evidence-final.txt",
+    "sha256": "81b6328081739e239c8ab6158e45f89689cb96bd24b8121881b75f1643a556ec"
+  },
+  "evidence-rebuilt.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/evidence-rebuilt.txt",
+    "sha256": "81b6328081739e239c8ab6158e45f89689cb96bd24b8121881b75f1643a556ec"
+  },
+  "focused.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/focused.txt",
+    "sha256": "17cc189a3388e1659901f9f50bbd1c17d52b210ce6026634a8673a95e141ba2d"
+  },
+  "format-check.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/format-check.txt",
+    "sha256": "2a6bb785cd49a20792a63500a099068381312882d7d7e351b6402135130eaedb"
+  },
+  "geometry.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/geometry.txt",
+    "sha256": "69b103de506399d83219429217e5d828d89a29dd3d13cd145fe50d035e18dd02"
+  },
+  "identity-after.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/identity-after.json",
+    "sha256": "bcab9f8e054eb3faeb2ab8d4dcb04e30059fee6a541c4fa28bd47f904c04d0b1"
+  },
+  "identity-before.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/identity-before.json",
+    "sha256": "bcab9f8e054eb3faeb2ab8d4dcb04e30059fee6a541c4fa28bd47f904c04d0b1"
+  },
+  "lint.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/lint.txt",
+    "sha256": "bc3c7d8333cf4905a65ed1fcadb91f9c1ec3ce9792087da228423f48c711a96a"
+  },
+  "staged-missing-probe.mjs.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/staged-missing-probe.mjs",
+    "sha256": "d16cc78c71a7730985b7f66eda3e7a6e3d421a9796592998dbb2772862f1888c"
+  },
+  "staged-missing-probe.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/staged-missing-probe.txt",
+    "sha256": "375abc6f36e06fea34f927b6dcbfb83bb4aa3d8f029babb29f5a9c7ce413f694"
+  },
+  "status-before.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/status-before.txt",
+    "sha256": "e19925893f9102ae1fa7d3cd8419e6a82667b3e3d790a20b933defc6c9f5e843"
+  },
+  "trace-summary.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/trace-summary.json",
+    "sha256": "72c680bf06a8adda48fcbabb424bd0d933026a35063be96c465df5159545a821"
+  },
+  "tsconfig.implementation.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/tsconfig.implementation.json",
+    "sha256": "b285ee0f66a4fb240368b83caa40eacead71548c7e3967b973453b423bbae377"
+  },
+  "typecheck-scoped.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/typecheck-scoped.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "typecheck.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/typecheck.txt",
+    "sha256": "b84008fa6dd99575b97af06409518cb5a9c45599b2ddba1199c7aed38e899d36"
+  },
+  "unit.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/unit.txt",
+    "sha256": "78ed567784731047dcfb9ab26f6633e63c3860329caba43e7fd14c147db0784a"
+  },
+  "verified-identity.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/verified-identity.json",
+    "sha256": "bc1506e7ddb65369acd8fe5253704e5d02881eb5f23fb35596b9429f3449b623"
+  }
+}

@@ -1,0 +1,16 @@
+
+> mermaid-desktop-editor@0.3.0 typecheck
+> npm run typecheck:node && npm run typecheck:web && npm run typecheck:e2e
+
+
+> mermaid-desktop-editor@0.3.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json
+
+
+> mermaid-desktop-editor@0.3.0 typecheck:web
+> vue-tsc --noEmit -p tsconfig.web.json
+
+
+> mermaid-desktop-editor@0.3.0 typecheck:e2e
+> tsc --noEmit -p tsconfig.e2e.json
+

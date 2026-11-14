@@ -1,0 +1,3 @@
+src/main/services/FileWatcher.ts 49ms (unchanged)
+src/main/services/DirectoryExplorer.ts 28ms (unchanged)
+src/renderer/src/stores/explorerStore.ts 15ms (unchanged)

@@ -1,0 +1,7 @@
+src/main/services/FileWatcher.ts 48ms (unchanged)
+src/main/services/DirectoryExplorer.ts 27ms (unchanged)
+src/renderer/src/stores/explorerStore.ts 15ms (unchanged)
+tests/unit/fileMetadataPolicy.spec.ts 10ms (unchanged)
+tests/unit/directoryMetadataPolicy.spec.ts 7ms (unchanged)
+tests/unit/directorySymlink.spec.ts 7ms (unchanged)
+tests/unit/saveAsNativeDelivery.spec.ts 12ms (unchanged)

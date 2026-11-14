@@ -1,0 +1,6 @@
+{"ms":2.9521669999999993,"phase":"initial-read","details":{"generation":1,"relativePath":"","revision":1,"ok":true,"entries":[{"name":"a.mmd","relativePath":"a.mmd","kind":"file","path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/symlink-ku2ZK1/root/a.mmd","canonicalPath":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/symlink-ku2ZK1/root/a.mmd"}]}}
+{"ms":3.8610830000000007,"phase":"mutation"}
+{"ms":331.906542,"phase":"publish","details":{"generation":1,"relativePath":"","revision":2}}
+{"ms":334.139833,"phase":"read-after-publish","details":{"generation":1,"relativePath":"","revision":0,"ok":false,"error":"unavailable"}}
+{"ms":1005.019292,"phase":"dispose-start","details":{"subscriptions":0,"closing":1}}
+{"ms":5005.595125000001,"phase":"diagnostic-deadline","details":{"subscriptions":0,"closing":1}}

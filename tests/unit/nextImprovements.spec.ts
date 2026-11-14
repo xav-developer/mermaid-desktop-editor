@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { promises as fs } from 'node:fs'
+import { createReadStream, promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { exportPath } from '@shared/export'
@@ -13,6 +13,12 @@ import { FileService } from '../../src/main/services/FileService'
 import { DocumentRegistry } from '../../src/main/services/DocumentRegistry'
 import type { AppContext } from '../../src/main/ipc/context'
 import { openArguments } from '../../src/main/openArguments'
+import { AppError } from '@shared/errors'
+
+vi.mock(import('node:fs'), async (importOriginal) => {
+  const original = await importOriginal()
+  return { ...original, createReadStream: vi.fn(original.createReadStream) }
+})
 
 describe('docs09: pure contracts', () => {
   it.each([
@@ -102,6 +108,8 @@ describe('docs09: pure contracts', () => {
 
 const dirs: string[] = []
 afterEach(async () => {
+  vi.restoreAllMocks()
+  vi.clearAllMocks()
   for (const dir of dirs.splice(0)) await fs.rm(dir, { recursive: true, force: true })
 })
 async function context(): Promise<{ ctx: AppContext; dir: string }> {
@@ -118,6 +126,65 @@ async function context(): Promise<{ ctx: AppContext; dir: string }> {
   return { ctx, dir }
 }
 describe('экспорт: реальные filesystem aliases и versions', () => {
+  it.each(
+    ['md', 'MD', 'Md'].flatMap((extension) =>
+      ([undefined, 'overwrite', 'skip'] as const).map((policy) => ({ extension, policy }))
+    )
+  )(
+    'alias.svg → .$extension, policy=$policy: отказ до чтения и side effects',
+    async ({ extension, policy }) => {
+      const { ctx, dir } = await context()
+      const target = path.join(await fs.realpath(dir), `closed.${extension}`)
+      const alias = path.join(dir, 'alias.svg')
+      const bytes = Buffer.from('\uFEFF# User Markdown\r\n```mermaid\r\nA-->B\r\n```\r\n')
+      await fs.writeFile(target, bytes)
+      await fs.symlink(target, alias)
+      expect(ctx.registry.all()).toEqual([])
+      const reserve = vi.spyOn(ctx.registry, 'reserve')
+      const sources = vi.spyOn(ctx.registry, 'all')
+      const mutation = vi.spyOn(ctx, 'beginMutation')
+      const write = vi.spyOn(ctx.files, 'writeBinaryAtomic')
+      const produce = vi.fn(async () => Buffer.from('<svg/>'))
+      const commit = vi.fn()
+      const result = writeExport(ctx, alias, produce, policy, commit)
+      await expect(result).rejects.toBeInstanceOf(AppError)
+      await expect(result).rejects.toMatchObject({ code: 'EXPORT_WRITE_FAILED' })
+      expect(createReadStream).not.toHaveBeenCalled()
+      expect(sources).not.toHaveBeenCalled()
+      expect(reserve).not.toHaveBeenCalled()
+      expect(ctx.dialogs.confirmExport).not.toHaveBeenCalled()
+      expect(produce).not.toHaveBeenCalled()
+      expect(commit).not.toHaveBeenCalled()
+      expect(mutation).not.toHaveBeenCalled()
+      expect(write).not.toHaveBeenCalled()
+      expect(ctx.registry.isReserved(target)).toBe(false)
+      expect(await fs.readFile(target)).toEqual(bytes)
+      expect(await fs.readlink(alias)).toBe(target)
+      expect((await fs.readdir(dir)).sort()).toEqual(['alias.svg', `closed.${extension}`].sort())
+    }
+  )
+  it('non-md alias сохраняет overwrite/skip/cancel и освобождает reservation', async () => {
+    const { ctx, dir } = await context()
+    const target = path.join(await fs.realpath(dir), 'target.svg')
+    const alias = path.join(dir, 'alias.svg')
+    await fs.writeFile(target, 'old')
+    await fs.symlink(target, alias)
+    const produce = vi.fn(async () => Buffer.from('<svg/>'))
+    expect(await writeExport(ctx, alias, produce, 'skip')).toEqual({ size: 0, skipped: true })
+    expect(produce).not.toHaveBeenCalled()
+    expect(ctx.dialogs.confirmExport).not.toHaveBeenCalled()
+    vi.mocked(ctx.dialogs.confirmExport).mockResolvedValueOnce(false)
+    expect(await writeExport(ctx, alias, produce, 'overwrite')).toBeNull()
+    expect(await fs.readFile(target, 'utf8')).toBe('old')
+    expect(produce).not.toHaveBeenCalled()
+    expect(await writeExport(ctx, alias, produce, 'overwrite')).toEqual({ path: target, size: 6 })
+    expect(createReadStream).toHaveBeenCalledWith(target)
+    expect(ctx.dialogs.confirmExport).toHaveBeenCalledWith(null, alias, true)
+    expect(await fs.readFile(target, 'utf8')).toBe('<svg/>')
+    expect(await fs.readlink(alias)).toBe(target)
+    expect(ctx.registry.isReserved(target)).toBe(false)
+    expect((await fs.readdir(dir)).sort()).toEqual(['alias.svg', 'target.svg'])
+  })
   it('отмена перед commit сохраняет прежние bytes и освобождает резервацию', async () => {
     const { ctx, dir } = await context()
     const target = path.join(dir, 'cancel.svg')

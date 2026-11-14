@@ -30,10 +30,6 @@ mac:
       name: Mermaid
       role: Editor
       rank: Alternate
-    - ext: md
-      name: Markdown
-      role: Editor
-      rank: Alternate
   target:
     - target: dmg
       arch:
@@ -54,9 +50,6 @@ linux:
     - ext: [mmd, mermaid]
       name: Mermaid
       mimeType: text/x-mermaid
-    - ext: md
-      name: Markdown
-      mimeType: text/markdown
   target:
     - target: AppImage
       arch:

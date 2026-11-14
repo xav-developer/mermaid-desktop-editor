@@ -1,0 +1,84 @@
+import fs from "node:fs";
+import { promises as fsp } from "node:fs";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+const base = path.dirname(new URL(import.meta.url).pathname);
+const output = [];
+for (const mode of ["aged-immediate", "aged-active"]) {
+  for (let round = 0; round < 3; round++) {
+    const root = await fsp.mkdtemp(path.join(base, "aged-"));
+    const cases = Array.from({ length: 24 }, (_, i) => {
+      const folder = path.join(root, String(i));
+      fs.mkdirSync(folder);
+      fs.writeFileSync(path.join(folder, "target.mmd"), "old content");
+      return { i, folder, rows: [] };
+    });
+    await delay(300);
+    for (const r of cases) {
+      r.watcher = fs.watch(r.folder, (event, name) =>
+        r.rows.push({ t: performance.now(), event, name }),
+      );
+      if (mode === "aged-immediate") {
+        r.removedAt = performance.now();
+        fs.unlinkSync(path.join(r.folder, "target.mmd"));
+      }
+    }
+    if (mode === "aged-active") {
+      await Promise.all(
+        cases.map(async (r) => {
+          const live = new Promise((resolve) =>
+            r.watcher.on("change", (_, name) => {
+              if (name === "before") resolve();
+            }),
+          );
+          fs.writeFileSync(path.join(r.folder, "before"), "before");
+          await Promise.race([
+            live,
+            delay(1000).then(() => {
+              throw Error("not active");
+            }),
+          ]);
+        }),
+      );
+      for (const r of cases) {
+        r.removedAt = performance.now();
+        fs.unlinkSync(path.join(r.folder, "target.mmd"));
+      }
+    }
+    await delay(1100);
+    for (const r of cases) {
+      r.observed = r.rows.some(
+        (e) => e.t >= r.removedAt && e.name === "target.mmd",
+      );
+      r.healthAt = performance.now();
+      fs.writeFileSync(path.join(r.folder, "after"), "after");
+    }
+    await delay(200);
+    for (const r of cases) {
+      r.healthy = r.rows.some((e) => e.t >= r.healthAt && e.name === "after");
+      const { watcher, ...record } = r;
+      output.push({ mode, round, ...record });
+      watcher.close();
+    }
+    await fsp.rm(root, { recursive: true });
+  }
+}
+fs.writeFileSync(
+  path.join(base, "native-aged-traces.json"),
+  JSON.stringify(output, null, 2),
+);
+console.log(
+  JSON.stringify(
+    ["aged-immediate", "aged-active"].map((mode) => {
+      const cases = output.filter((r) => r.mode === mode);
+      return {
+        mode,
+        total: cases.length,
+        lost: cases.filter((r) => !r.observed).length,
+        lostButHealthy: cases.filter((r) => !r.observed && r.healthy).length,
+      };
+    }),
+    null,
+    2,
+  ),
+);

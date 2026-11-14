@@ -1,0 +1,30 @@
+{
+  "sourceLog": "final-unit.txt",
+  "checks": "PASS: automatic timer → queue → two target samples → read/classification → correct IPC; close/drain",
+  "historicalSaveAs": "UNKNOWN",
+  "summary": [
+    {
+      "mode": "native",
+      "saveReturnMs": 28.071,
+      "deleteEndMs": 29.141,
+      "missingMs": 168.733,
+      "deleteToMissingMs": 139.592,
+      "directTargetSamples": [],
+      "callbackCount": 4,
+      "latePublications": 0
+    },
+    {
+      "mode": "suppressed",
+      "saveReturnMs": 16.702,
+      "deleteEndMs": 16.927,
+      "missingMs": 505.155,
+      "deleteToMissingMs": 488.228,
+      "directTargetSamples": [
+        253.485,
+        504.557
+      ],
+      "callbackCount": 5,
+      "latePublications": 0
+    }
+  ]
+}

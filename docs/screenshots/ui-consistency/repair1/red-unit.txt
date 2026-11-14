@@ -1,0 +1,127 @@
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ❯ tests/unit/legacyRecovery.spec.ts (20 tests | 10 failed) 72ms
+   × write fail-closed: настоящий EACCES не разрешает overwrite legacy тем же id 11ms
+   × write fail-closed: ошибка read EIO сохраняет bytes/mode 5ms
+   × write fail-closed: ошибка read EACCES сохраняет bytes/mode 5ms
+   × write fail-closed: повреждённая/неклассифицируемая запись "{" 5ms
+   × write fail-closed: повреждённая/неклассифицируемая запись "null" 4ms
+   × write fail-closed: повреждённая/неклассифицируемая запись "[]" 5ms
+   × write fail-closed: повреждённая/неклассифицируемая запись "{\"content\":\"orphan\",\"eol\":\"lf\"}" 4ms
+   × write fail-closed: повреждённая/неклассифицируемая запись {"eol":"invalid"} 5ms
+   × write fail-closed: повреждённая/неклассифицируемая запись {"path":42,"format":"mermaid"} 10ms
+   ✓ write fail-closed: повреждённая/неклассифицируемая запись {"path":null,"format":{"unknown":true}} 1ms
+   × ENOENT и supported existing без format: запись/очередь работают после отказа 10ms
+   ✓ legacy markdown/null: list/read/prune/restart не переписывают bytes/metadata 1ms
+   ✓ legacy markdown//old.mmd: list/read/prune/restart не переписывают bytes/metadata 1ms
+   ✓ legacy undefined//old.Md: list/read/prune/restart не переписывают bytes/metadata 1ms
+   ✓ legacy mermaid//old.md: list/read/prune/restart не переписывают bytes/metadata 1ms
+   ✓ legacy future/null: list/read/prune/restart не переписывают bytes/metadata 1ms
+   ✓ prune повторно проверяет eligibility в per-document queue после устаревшего list 1ms
+   ✓ legacy read/list не требуют записи даже при недоступном хранилище для записи 1ms
+   ✓ 7-дневный retention Mermaid и отсутствующий format остаются совместимыми 0ms
+   ✓ settings фильтрует legacy paths/views по одному, не теряя допустимые документы 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/legacyRecovery.spec.ts > write fail-closed: настоящий EACCES не разрешает overwrite legacy тем же id
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/unit/legacyRecovery.spec.ts:66:41
+     64|       await expect(fs.readFile(file)).rejects.toMatchObject({ code: 'E…
+     65|       expect(await store.read(entry.docId)).toBeNull()
+     66|       await expect(store.write(request)).rejects.toMatchObject({ code:…
+       |                                         ^
+     67|       expect((await fs.stat(file)).mode & 0o777).toBe(0o200)
+     68|       expect(await fs.readdir(dir)).toEqual([`${entry.docId}.json`])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+
+ FAIL  tests/unit/legacyRecovery.spec.ts > write fail-closed: ошибка read EIO сохраняет bytes/mode
+ FAIL  tests/unit/legacyRecovery.spec.ts > write fail-closed: ошибка read EACCES сохраняет bytes/mode
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/unit/legacyRecovery.spec.ts:82:54
+     80|   const mode = (await fs.stat(file)).mode
+     81|   const read = vi.spyOn(fs, 'readFile').mockRejectedValueOnce(Object.a…
+     82|   await expect(store.write(replacement(entry.docId))).rejects.toMatchO…
+       |                                                      ^
+     83|   read.mockRestore()
+     84|   expect(await fs.readFile(file, 'utf8')).toBe(bytes)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+
+ FAIL  tests/unit/legacyRecovery.spec.ts > write fail-closed: повреждённая/неклассифицируемая запись "{"
+ FAIL  tests/unit/legacyRecovery.spec.ts > write fail-closed: повреждённая/неклассифицируемая запись "null"
+ FAIL  tests/unit/legacyRecovery.spec.ts > write fail-closed: повреждённая/неклассифицируемая запись "[]"
+ FAIL  tests/unit/legacyRecovery.spec.ts > write fail-closed: повреждённая/неклассифицируемая запись "{\"content\":\"orphan\",\"eol\":\"lf\"}"
+ FAIL  tests/unit/legacyRecovery.spec.ts > write fail-closed: повреждённая/неклассифицируемая запись {"eol":"invalid"}
+ FAIL  tests/unit/legacyRecovery.spec.ts > write fail-closed: повреждённая/неклассифицируемая запись {"path":42,"format":"mermaid"}
+AssertionError: promise resolved "undefined" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+undefined
+
+ ❯ tests/unit/legacyRecovery.spec.ts:102:54
+    100|   await fs.chmod(file, 0o640)
+    101|   const mode = (await fs.stat(file)).mode
+    102|   await expect(store.write(replacement(entry.docId))).rejects.toThrow()
+       |                                                      ^
+    103|   expect(await fs.readFile(file, 'utf8')).toBe(bytes)
+    104|   expect((await fs.stat(file)).mode).toBe(mode)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+
+ FAIL  tests/unit/legacyRecovery.spec.ts > ENOENT и supported existing без format: запись/очередь работают после отказа
+AssertionError: expected { status: 'fulfilled', …(1) } to match object { status: 'rejected', …(1) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "reason": {
+-     "code": "EIO",
+-   },
+-   "status": "rejected",
++   "status": "fulfilled",
+  }
+
+ ❯ tests/unit/legacyRecovery.spec.ts:119:22
+    117|   ])
+    118|   read.mockRestore()
+    119|   expect(results[0]).toMatchObject({ status: 'rejected', reason: { cod…
+       |                      ^
+    120|   expect(results[1]).toEqual({ status: 'fulfilled', value: undefined })
+    121|   expect(await store.read(entry.docId)).toMatchObject({ content: 'next…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  10 failed | 10 passed (20)
+   Start at  02:36:09
+   Duration  224ms (tests 71%, transform 17%, import 8%, setup 2%, worker 2%)
+

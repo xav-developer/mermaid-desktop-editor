@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import {syncBuiltinESMExports} from 'node:module';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const destination=path.join(path.dirname(fileURLToPath(import.meta.url)),`native-diagnostic-${process.pid}.jsonl`);
+const started=performance.now();const relevant=(target)=>String(target).includes('mde-dir-symlink-');
+const record=(kind,data)=>fs.appendFileSync(destination,JSON.stringify({ms:performance.now()-started,pid:process.pid,kind,...data})+'\n');
+const watch=fs.watch;let sequence=0;
+fs.watch=function(target,options,listener){
+ if(!relevant(target))return watch.apply(this,arguments);
+ const id=++sequence;const callback=typeof options==='function'?options:listener;
+ record('native.open',{id,target:String(target)});
+ const wrapped=(event,name)=>{record('native.callback',{id,target:String(target),event,name:name?.toString()});return callback?.(event,name);};
+ const handle=typeof options==='function'?watch(target,wrapped):watch(target,options??null,wrapped);
+ handle.once('close',()=>record('native.close',{id,target:String(target)}));return handle;
+};
+const lstat=fs.promises.lstat;
+fs.promises.lstat=function(...args){
+ const result=lstat.apply(this,args);
+ if(relevant(args[0]))void result.then(value=>record('lstat',{target:String(args[0]),ino:String(value.ino),directory:value.isDirectory(),symlink:value.isSymbolicLink()}),error=>record('lstat.error',{target:String(args[0]),code:error.code}));
+ return result;
+};
+syncBuiltinESMExports();

@@ -1,0 +1,150 @@
+=== baseline run 1 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2901ms
+   ✓ repair1: watcher error unpublished, physical rename, external 489ms
+   ✓ repair1: watcher error pending, physical rename, external 489ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 590ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:00:55
+   Duration  3.05s (tests 99%, transform 1%)
+
+exit=0
+=== baseline run 2 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2805ms
+   ✓ repair1: watcher error unpublished, physical rename, external 485ms
+   ✓ repair1: watcher error pending, physical rename, external 439ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 589ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:00:58
+   Duration  2.93s (tests 99%)
+
+exit=0
+=== baseline run 3 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2862ms
+   ✓ repair1: watcher error unpublished, physical rename, external 440ms
+   ✓ repair1: watcher error pending, physical rename, external 488ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 590ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:01:01
+   Duration  2.99s (tests 99%)
+
+exit=0
+=== baseline run 4 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2901ms
+   ✓ repair1: watcher error unpublished, physical rename, external 496ms
+   ✓ repair1: watcher error pending, physical rename, external 486ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 589ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:01:05
+   Duration  3.03s (tests 99%)
+
+exit=0
+=== baseline run 5 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2914ms
+   ✓ repair1: watcher error unpublished, physical rename, external 491ms
+   ✓ repair1: watcher error pending, physical rename, external 490ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 591ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:01:08
+   Duration  3.04s (tests 99%)
+
+exit=0
+=== baseline run 6 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2907ms
+   ✓ repair1: watcher error unpublished, physical rename, external 487ms
+   ✓ repair1: watcher error pending, physical rename, external 485ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 589ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:01:12
+   Duration  3.03s (tests 99%)
+
+exit=0
+=== baseline run 7 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2909ms
+   ✓ repair1: watcher error unpublished, physical rename, external 492ms
+   ✓ repair1: watcher error pending, physical rename, external 486ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 593ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:01:15
+   Duration  3.03s (tests 99%)
+
+exit=0
+=== baseline run 8 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2907ms
+   ✓ repair1: watcher error unpublished, physical rename, external 495ms
+   ✓ repair1: watcher error pending, physical rename, external 484ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 591ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:01:19
+   Duration  3.03s (tests 99%)
+
+exit=0
+=== baseline run 9 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2903ms
+   ✓ repair1: watcher error unpublished, physical rename, external 491ms
+   ✓ repair1: watcher error pending, physical rename, external 484ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 588ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:01:22
+   Duration  3.03s (tests 99%)
+
+exit=0
+=== baseline run 10 ===
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-watcher-baseline-iURspe
+
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2905ms
+   ✓ repair1: watcher error unpublished, physical rename, external 492ms
+   ✓ repair1: watcher error pending, physical rename, external 487ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 590ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  02:01:25
+   Duration  3.03s (tests 99%)
+
+exit=0

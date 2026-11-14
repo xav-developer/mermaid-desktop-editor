@@ -75,7 +75,7 @@ test('масштаб, панорамирование и вписывание', a
       .evaluate((element) => (element as HTMLElement).style.transform)
     expect(transform).toContain('translate')
 
-    await page.getByRole('button', { name: 'Вписать' }).click()
+    await page.getByRole('button', { name: 'Показать целиком' }).click()
     await expect(page.locator('.preview__canvas svg')).toHaveCount(1)
   } finally {
     await launched.close()

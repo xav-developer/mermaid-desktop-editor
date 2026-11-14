@@ -42,9 +42,9 @@ describe('N11: migration реальных JSON файлов', () => {
       file,
       JSON.stringify({
         session: {
-          openPaths: ['/work.md'],
-          activePath: '/work.md',
-          views: [{ path: '/work.md', view: legacy() }]
+          openPaths: ['/work.mmd'],
+          activePath: '/work.mmd',
+          views: [{ path: '/work.mmd', view: legacy() }]
         }
       }),
       { mode: 0o644 }
@@ -63,9 +63,9 @@ describe('N11: migration реальных JSON файлов', () => {
       file = path.join(dir, 'settings.json')
     const original = JSON.stringify({
       session: {
-        openPaths: ['/work.md'],
-        activePath: '/work.md',
-        views: [{ path: '/work.md', view: legacy() }]
+        openPaths: ['/work.mmd'],
+        activePath: '/work.mmd',
+        views: [{ path: '/work.mmd', view: legacy() }]
       }
     })
     await fs.writeFile(file, original)
@@ -87,8 +87,8 @@ describe('N11: migration реальных JSON файлов', () => {
       const entry = {
         docId,
         content: source,
-        path: '/work.md',
-        format: 'markdown',
+        path: '/work.mmd',
+        format: 'mermaid',
         eol: 'crlf',
         bom: true,
         baseHash: 'a'.repeat(64),
@@ -177,14 +177,15 @@ describe('N11: bounds и повреждённые mappings', () => {
       blockCount: 2
     }
     const session = {
-      openPaths: ['/work.md'],
-      activePath: '/work.md',
-      views: [{ path: '/work.md', view: { ...view, blocks } }]
+      openPaths: ['/work.mmd'],
+      activePath: '/work.mmd',
+      views: [{ path: '/work.mmd', view: { ...view, blocks } }]
     }
     expect(validateSessionState(session).ok).toBe(false)
     expect(normalizeSettings({ session }).session).toEqual({
-      openPaths: ['/work.md'],
-      activePath: '/work.md'
+      openPaths: ['/work.mmd'],
+      activePath: '/work.mmd',
+      views: []
     })
   })
 })

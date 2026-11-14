@@ -1,0 +1,5 @@
+После завершения единственного full source E2E выполнить ровно один targeted diagnostic запуск упавшего root/native case с pass-through fs.watch/lstat trace.
+Цель — наблюдать условия natural conversion path, не получить заменяющий full-unit PASS.
+Test source, assertions и deadlines не меняются. Нативные callbacks не подавляются и не синтезируются.
+Результат diagnostic независимо от PASS/FAIL не отменяет исходный full-unit failure; если failed timing не воспроизведён с trace, его причина остаётся UNKNOWN.
+Production/tests/docs остаются без изменений. Full suites не повторяются.

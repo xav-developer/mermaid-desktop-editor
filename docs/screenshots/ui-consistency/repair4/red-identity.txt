@@ -1,0 +1,6 @@
+{
+  "src/main/services/FileWatcher.ts": "a2ece41251231cf5f32571bbe357e2222413899f2c759d17da82cd28bcc7347e",
+  "tests/unit/fileMetadataCoherence.spec.ts": "1b2e8901846b671a7e59271adb4b410624b1ebc979276107c5e64f7359667f9a",
+  "tests/unit/stagedFileMetadata.spec.ts": "4723c99bb655d855426b626f0200b58a859326c2ae02d4c6f781694ad5209563",
+  "docs/19-watcher-stability-plan.md": "67a95a3b7c329cc14d8c7a71dbdafad9e44da09e7c0309faffe0fcc60f35a216"
+}

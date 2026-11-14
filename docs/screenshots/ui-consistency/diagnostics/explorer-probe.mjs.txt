@@ -1,0 +1,33 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+const cwd=process.cwd(), base=process.argv[2];
+const {DirectoryExplorer}=await import(pathToFileURL(path.join(cwd,'src/main/services/DirectoryExplorer.ts')));
+const {createExplorerStore}=await import(pathToFileURL(path.join(cwd,'src/renderer/src/stores/explorerStore.ts')));
+const {FSWatcher}=await import(pathToFileURL(path.join(cwd,'node_modules/chokidar/index.js')));
+const {TreeState}=await import(pathToFileURL(path.join(cwd,'node_modules/chokidar/tree.js')));
+const logs=[], summaries=[];let current;const time=()=>performance.now();
+const stat=s=>s?{size:s.size,ino:s.ino,mtimeMs:s.mtimeMs,ctimeMs:s.ctimeMs,atimeMs:s.atimeMs,mode:s.mode}:undefined;
+const record=(kind,data={})=>logs.push({run:current?.name,t:time()-(current?.start??0),kind,...data});
+const originalEmit=FSWatcher.prototype.emit;
+FSWatcher.prototype.emit=function(event,...args){if(['all','raw','ready','error'].includes(event))record('watch.'+event,{args:args.map(a=>a?.isFile?stat(a):a),ready:this.readyEmitted,backend:this.options.backendStrategy});return originalEmit.call(this,event,...args)};
+for(const method of ['recordObserved','isDuplicateObservation']){const original=TreeState.prototype[method];TreeState.prototype[method]=function(p,s,...args){const before=this.observed.get(p),result=original.call(this,p,s,...args);record('tree.'+method,{path:p,stat:stat(s),args,before,after:this.observed.get(p),result});return result}}
+const originalSubscribe=DirectoryExplorer.prototype.subscribe;
+DirectoryExplorer.prototype.subscribe=function(...args){const sub=originalSubscribe.apply(this,args);record('main.subscribe',{key:args[0],revision:sub.revision});return sub};
+const originalList=DirectoryExplorer.prototype.list;
+DirectoryExplorer.prototype.list=function(key,...args){const sub=this.subscriptions.get(key),revision=sub.revision;const attempt=++current.attempts;record('main.list.start',{attempt,revision});const p=originalList.call(this,key,...args);p.then(entries=>record('main.list.end',{attempt,revision,currentRevision:sub.revision,entries:entries.map(x=>x.name)}));return p};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function snapshot(root){const out={};async function visit(p){const s=await fs.lstat(p);out[path.relative(root,p)]=stat(s);if(s.isDirectory())for(const n of await fs.readdir(p))await visit(path.join(p,n));}await visit(root);return out}
+async function fixture(name){const root=path.join(base,name);await fs.mkdir(path.join(root,'a','deep'),{recursive:true});for(const n of ['b','.hidden','node_modules'])await fs.mkdir(path.join(root,n));for(const n of ['a/inside.MMD','a/deep/nested.mermaid','top.mmd','ignored.md','other.txt'])await fs.writeFile(path.join(root,n),'flowchart TD\n A-->B');await fs.symlink(root,path.join(root,'cycle'),'dir');await fs.symlink(path.join(root,'top.mmd'),path.join(root,'alias.mmd'));return root}
+const stable=await fixture('stable');await sleep(2100);
+for(const [name,age,reuse] of [['fresh',0,false],['fresh-2',0,false],['aged-200',200,false],['stable',0,true],['fresh-3',0,false],['stable-restart',0,true]]){
+ const root=reuse?stable:await fixture(name);if(age)await sleep(age);const before=await snapshot(root);
+ current={name,start:time(),attempts:0};record('begin',{root,age});
+ let notify;const explorer=new DirectoryExplorer({rootPath:null,visible:false,width:240},e=>{record('main.publish',e);notify?.(e)},async()=>{});
+ const api={state:async()=>explorer.snapshot(),choose:async()=>explorer.choose(root),subscribe:async r=>{record('api.subscribe',r);explorer.setDisplayed(r.generation,r.paths)},read:async r=>{record('api.read.start',r);const result=await explorer.read(r);record('api.read.end',{result});return result},preferences:r=>explorer.preferences(r),onChanged:cb=>{notify=cb;return()=>{notify=undefined}}};
+ const store=createExplorerStore(api);await store.choose();record('renderer.settled',{node:{...store.state.nodes.get('')}});await sleep(350);record('renderer.after350',{node:{...store.state.nodes.get('')}});
+ const after=await snapshot(root),changes=[];for(const [p,s] of Object.entries(before))for(const field of ['size','ino','mtimeMs','ctimeMs','mode'])if(s[field]!==after[p]?.[field])changes.push({p,field,before:s[field],after:after[p]?.[field]});
+ summaries.push({name,root,attempts:current.attempts,metadataChanges:changes,node:{...store.state.nodes.get('')},events:logs.filter(x=>x.run===name&&x.kind==='watch.all'),reads:logs.filter(x=>x.run===name&&x.kind==='api.read.end')});
+ store.dispose();await explorer.dispose();record('closed');
+}
+await fs.writeFile(path.join(base,'events.json'),JSON.stringify(logs,null,2));await fs.writeFile(path.join(base,'summary.json'),JSON.stringify(summaries,null,2));console.log(JSON.stringify(summaries.map(({name,attempts,metadataChanges,node,events,reads})=>({name,attempts,metadataChanges,error:node.error,revision:node.revision,children:node.children?.length,events:events.map(e=>({t:e.t,args:e.args})),reads:reads.map(r=>r.result)})),null,2));

@@ -580,8 +580,8 @@ test('папка, формат, dedup, alias active marker, внешний фа�
     await expect(
       run.page.locator('.explorer__header').getByRole('button', { name: 'Развернуть ветку', exact: true })
     ).toBeEnabled()
-    const outside = path.join(run.workDir, 'outside.md')
-    await fs.writeFile(outside, '# Markdown\n```mermaid\nflowchart LR\nX-->Y\n```')
+    const outside = path.join(run.workDir, 'outside.mmd')
+    await fs.writeFile(outside, 'flowchart LR\nX-->Y')
     await run.page.evaluate(
       (file) =>
         (
@@ -811,8 +811,8 @@ test('root/width/visibility и document session переживают restart; ca
 test('argv mixed batch выбирает первую папку; файлы продолжают открываться', async () => {
   const seed = await launchApp()
   const root = await fixture(seed)
-  const outside = path.join(seed.workDir, 'outside.md')
-  await fs.writeFile(outside, '# document')
+  const outside = path.join(seed.workDir, 'outside.mermaid')
+  await fs.writeFile(outside, 'flowchart LR')
   await seed.close({ keepFiles: true })
   const run = await launchApp({ args: [root, outside, path.join(root, 'a')] })
   try {
@@ -891,8 +891,8 @@ test('настоящий second-instance с папками и ordered batches, �
       .poll(() => run.page.evaluate(() => window.api.explorer.state().then((s) => s.generation)))
       .toBe(3)
     await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
-    const outside = path.join(run.workDir, 'drop.md')
-    await fs.writeFile(outside, '# Markdown')
+    const outside = path.join(run.workDir, 'drop.mermaid')
+    await fs.writeFile(outside, 'flowchart LR')
     await run.page.evaluate(() => {
       const input = document.createElement('input')
       input.type = 'file'

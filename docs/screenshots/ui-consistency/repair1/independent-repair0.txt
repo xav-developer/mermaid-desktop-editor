@@ -1,0 +1,240 @@
+# Независимая executable verification: план 17, Repair 0/5
+
+VERDICT: NEEDS_CHANGES
+
+## Source identity и ограничения работы
+
+- HEAD: `2ec17e2215be87a7ce7ebed55d88b71cb3975840`.
+- Проверено рабочее дерево, а не только commit и не старый package. Прочитан весь
+  tracked diff, новые тесты, все 228 строк docs17, docs18 и manifest visual evidence.
+- Рабочий каталог evidence:
+  `/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-independent-1iZ5cg`.
+- `current/`: независимая копия текущих файлов; `baseline/`: `git archive` указанного HEAD.
+  Каждая копия имеет отдельную APFS clone `node_modules`; общий изменяемый cache не используется.
+- Совпали все 195 entries source manifest автора. SHA-256 source bundle:
+  `36a553d8f72516c228534f2e3740b30df74e595559bffb84dd0f692200e3aaa0`.
+- docs17 сохранён дословно, SHA-256:
+  `72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870`.
+- `identity-before.json`: hashes 354 tracked/untracked non-ignored paths.
+  Повторное сравнение подтвердило неизменность файлов и `git status`.
+- macOS 27.2.1 (26B131), arm64; Node 26.13.0, npm 11.20.0,
+  Electron 45.2.1, Playwright 1.64.1, Vitest 5.0.5.
+- Не изменены production, tests, documentation или Git. Не выполнялись install,
+  package/dist/release build, AppImage launch, commit/tag/push.
+
+### Сборки
+
+`npm run build` выполнен независимо в обеих копиях.
+Baseline bundle: `efd909411084e54774b6bdee261de45bdd13b62d81817820faa4f4b02a29a323`.
+Current bundle: `bc97a93b3a55dd1eaf00fa661cb3404dfc6435f2083c7e20c28938fb2c14a51c`.
+В каждой чистой сборке 102 файла. Все current build bytes совпали с исходным `out`
+автора; единственный дополнительный файл в его 103-file manifest — `.DS_Store`.
+Это объясняет разницу aggregate hash, не является изменением source/build logic.
+Подробности: `build-identity.json`.
+
+## Executed
+
+Команды ниже выполнялись в `current/`, если не указан `baseline/`.
+Все исходные tests/configs неизменны. GUI/probes выполнялись последовательно,
+не параллельно E2E или unit suites. Повторения unit — диагностическая матрица,
+а не повтор до PASS; все failures сохранены.
+
+| Команда | Результат | Evidence |
+| --- | --- | --- |
+| `npx vitest run tests/unit/{validators,docHandlers,legacyRecovery,documentStore,documentViewMigration,settings,fileWatcher}.spec.ts` | 7 файлов, 144 passed | `logs/focused-unit.log` |
+| `npm run lint` | exit 0 | `logs/lint.log` |
+| `npm run format:check` | exit 0 | `logs/format.log` |
+| `npm run typecheck` | node/web/e2e, exit 0 | `logs/typecheck.log` |
+| `npm run test:unit` | 27 файлов, 345 passed | `logs/full-unit.log` |
+| `npm run build` | exit 0 | `logs/build.log` |
+| `MDE_PACKAGED_EXECUTABLE=/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-independent-no-package npx playwright test tests/e2e/{uiConsistency,formatAdmission,explorer,saveWatcher}.spec.ts --retries=0` | 50 passed, 1.3 min | `logs/focused-e2e.log` |
+| `MDE_PACKAGED_EXECUTABLE=/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-independent-no-package npm run test:e2e -- --retries=0` | 168 passed, 1 skipped, 5.4 min; source rebuild exit 0 | `logs/full-e2e.log` |
+| `npm run build` в `baseline/` | exit 0 | `logs/build-baseline.log` |
+| `git diff --check` в исходном repo | exit 0 | выполнен read-only |
+| `git check-ignore -v docs/screenshots/ui-consistency/checks/*.log` | все 14 логов исключены `*.log` | отдельное замечание ниже |
+| `node ../extra-ui-probe.mjs` | обычный Save → отказ после подмены canonical target на `.MD`; bytes и symlink неизменны, текст сохранён | `logs/save-canonical-probe-v3.log`, `save-canonical-report.json` |
+| `node ../watcher-barrier-probe.mjs` в обеих копиях | 9/9 сценариев в каждой | `logs/barriers-current-v2.log`, `logs/barriers-baseline.log`, `watcher-barriers-*.json` |
+| `node ../geometry-probe.mjs` в обеих копиях | 16/16 комбинаций в каждой | `geometry-{current,baseline}/measurements.json` |
+| `node ../geometry-native-probe.mjs` в обеих копиях | те же geometry assertions + native captures | `logs/geometry-native-*-final.log`, `geometry-native-*/` |
+| `node ../narrow-pointer-probe.mjs` | light/dark × ru/en; 20 Tab/Enter activations и 20 pointer clicks, все пять actions | `logs/narrow-pointer-probe-v3.log`, `narrow-pointer-report.json` |
+| `node ../narrow-native-probe.mjs` | те же действия + native captures | `logs/narrow-native-final.log`, `narrow-native-*.png` |
+| `node ../recovery-read-denial-probe.mjs` | FAIL: существующий legacy JSON перезаписан после EACCES чтения | `logs/recovery-read-denial.log`, `recovery-read-denial-report.json` |
+| `node ../recovery-ipc-probe.mjs` | FAIL: тот же дефект через публичный IPC настоящего Electron | `logs/recovery-ipc.log`, `recovery-ipc-report.json` |
+
+Единственный full E2E skip — существующий optional packaged smoke. Отсутствующий
+`MDE_PACKAGED_EXECUTABLE` задан явно. Новая package сборка не выполнялась;
+старый release не запускался и не объявляется проверенным.
+
+### Диагностическая матрица unit
+
+Для n=1..6, последовательно current → baseline:
+
+```sh
+WATCH_TRACE_DIR="$(pwd)/../trace-${variant}-${n}" \
+NODE_OPTIONS="--import=$(pwd)/../trace-watch.mjs" npm run test:unit
+```
+
+- Current: 345/345, 345/345, 345/345, 345/345, **344/345**, **344/345**.
+- Baseline: 323/323, 323/323, 323/323, **322/323**, **322/323**, 323/323.
+- `logs/trace-{current,baseline}-{1..6}.log` сохранены. Начальный trace collector
+  сохранял rows на process exit; worker termination не сохранил JSON. Эти runs
+  доказывают результаты suites, но не объявляются полноценными pipeline traces.
+
+Для n=1..4 повторена заранее ограниченная сравнительная матрица, collector сохраняет
+trace при native watcher close:
+
+```sh
+WATCH_TRACE_DIR="$(pwd)/../trace-v2-${variant}-${n}" \
+NODE_OPTIONS="--import=$(pwd)/../trace-watch-v2.mjs" npm run test:unit
+```
+
+- Current: четыре раза 345/345.
+- Baseline: **322/323**, 323/323, 323/323, 323/323.
+- Сохранены `logs/trace-v2-*.log` и `trace-v2-*/<pid>.json`.
+- Изменены только внешние diagnostic hooks, не source/tests, не assertions/timeouts/retries.
+
+Отдельно baseline → current, по 10 запусков каждого:
+
+```sh
+WATCH_TRACE_DIR="$(pwd)/../trace-saveas-${variant}" \
+NODE_OPTIONS="--import=$(pwd)/../trace-watch-v2.mjs" \
+npx vitest run tests/unit/docHandlers.spec.ts \
+  -t 'удаление сразу после создания файла через Save As'
+```
+
+Каждый запуск: 1 passed; остальные cases отфильтрованы только для диагностики.
+Это не замена full suite и не отмена уже полученного failure.
+
+## Failures
+
+### 1. CHANGE_RELATED, MAJOR: fail-open overwrite legacy recovery
+
+`src/main/services/RecoveryStore.ts:41-42,81-90,132-134`.
+
+Новая защита от overwrite проверяет результат `readSnapshot()`. Но этот метод
+возвращает `null` и для отсутствующего файла, и для EACCES/EIO/ошибки JSON.
+Следовательно, нельзя подтвердить eligibility — но запись всё равно разрешена.
+
+Воспроизведение на настоящем filesystem, без mock и без гонки:
+
+1. Создать валидный legacy JSON с `format: markdown`, `.MD` path, исходным текстом,
+   sequence и неизвестным полем. Каталог доступен для записи.
+2. Отправить валидный Mermaid recovery write с тем же docId: пока JSON readable,
+   запрос отклоняется, bytes сохраняются.
+3. `chmod(file, 0200)`; реальное чтение возвращает EACCES.
+4. Повторить **тот же** write: запись успешно завершается через temp+rename,
+   legacy JSON заменён; исходный content/metadata потеряны.
+
+В настоящем Electron публичный `window.api.recovery.read(id)` вернул `null`,
+а `window.api.recovery.write(request)` — `{ ok: true }`. Итоговый JSON содержит
+`content: replacement`, `format: mermaid`, неизвестные поля исчезли.
+
+Это невыполненная новая гарантия C2, а не требование hostile-filesystem sandbox:
+обычный отказ чтения должен отличаться от ENOENT на write-side. Не утверждается,
+что обычное нажатие disabled Restore вызывает этот write; проверена явно заявленная
+защита хранилища/IPC от overwrite тем же id. Повторяется детерминированно на уровне
+service и публичной Main boundary. Требуется fail-closed решение без потери исходной
+копии и отдельный real-FS/IPC regression test.
+
+### 2. PRE_EXISTING для исходного watcher symptom, с реальным baseline evidence
+
+Исходный `fileWatcher.spec.ts:148`, `unpublished/own`, 0 logger calls теперь
+воспроизведён на чистом HEAD: `logs/trace-baseline-4.log` (322 passed / 1 failed).
+Это уже не предположение на основании неизменного имени файла.
+
+Дополнительно baseline v2 run 1 дал тот же assertion в `pending/own`.
+`trace-v2-baseline-1/47067.json`, выделенная часть `baseline-failure-trace.json`:
+
+- ready около 2.07 ms, все начальные reads завершаются;
+- physical rename завершается около 7.39 ms;
+- до истечения секундного ожидания нет ни `native.raw`, ни `change/add/unlink`,
+  ни нового FileService read;
+- stat/read новых bytes появляется лишь около 1014/1020 ms в cleanup/drain;
+  размер 12 и content `own snapshot` корректны.
+
+Локализация этого воспроизведения — native delivery до FileService read pipeline.
+Новый asynchronous canonical guard отсутствует на baseline, следовательно,
+для данного failure он не является необходимой причиной. Не установлено, почему
+backend не доставил native callback; не заявляется универсальный диагноз всех
+watcher timeouts или отсутствие любого влияния нового scheduling на вероятность.
+
+Controlled barrier probe на обеих версиях проверил own/external/post-rename-failure
+при обычной доставке, задержке перед read и между stat/read — 9/9 на каждой.
+Последняя interleaving даёт size=4 при новых 12 bytes на **обеих** версиях:
+это отдельная прежняя non-atomic metadata/read особенность, не объяснение исходных
+0 calls (там нового read вообще нет).
+
+### 3. PRE_EXISTING: appeared после own rename
+
+Одинаковый failure `docHandlers` наблюдался current run 5 и baseline run 5:
+`watch.changed` не поступил, 0 logger calls.
+Current `tests/unit/docHandlers.spec.ts:706`, baseline `:618`.
+Evidence: `logs/trace-current-5.log`, `logs/trace-baseline-5.log`.
+Оба runs не превращены в PASS последующими успешными запусками.
+
+### 4. UNKNOWN: missing сразу после Save As
+
+Current run 6: `tests/unit/docHandlers.spec.ts:577`, ожидание `file:missing`,
+0 вызовов send. `logs/trace-current-6.log`.
+Этот конкретный symptom в baseline full runs не воспроизведён; 10 focused runs
+на каждой версии проходят. Полной trace именно неуспешного run нет.
+Недостаточно evidence, чтобы назвать его PRE_EXISTING или CHANGE_RELATED;
+связь с FileService guard пока не исключена. Не списывается на пункт 2.
+
+### 5. CHANGE_RELATED, MINOR: непереносимые ссылки отчёта
+
+Все 14 файлов `docs/screenshots/ui-consistency/checks/*.log` исключены существующим
+`.gitignore:8`. Они есть локально и были прочитаны, но отсутствуют в tracked/untracked
+non-ignored deliverable. Ссылки docs18 на эти логи не будут переносимыми при обычном
+добавлении новых evidence. Предпочтительно сохранить выбранные raw logs с разрешённым
+расширением и обновить ссылки; не менять исторические документы.
+
+### Ошибки самой независимой diagnostic harness, не скрытые повторами
+
+- ENVIRONMENT: первые четыре external probes не выполнились из-за неподдерживаемого
+  Node 26 `stripTypeScriptTypes({mode:'transform'})`. Внешний loader заменён на
+  установленный проектом TypeScript `transpileModule`; source/test files не менялись.
+  Сохранены исходные `logs/{save-canonical-probe,narrow-pointer-probe,geometry-current,barriers-current}.log`.
+- PRE_EXISTING для error-state contract (ошибка oracle, не product failure): первичный Save probe ошибочно ожидал `saveState: dirty` после отказа Save. В приложении
+  предусмотрено `error` с сохранением несохранённого текста; эта ветвь существовала
+  на HEAD. Исправлен только oracle внешнего probe на точный `error`, сохранены строгие
+  assertions content/bytes/symlink. `logs/save-canonical-probe-v2.log` сохранён.
+- UNKNOWN: первый keyboard traversal probe получил focus assertion без фиксации
+  номера шага. В новом probe сначала явно ожидается render-ready/enabled export,
+  затем проверяются все 20 настоящих Tab/Enter переходов и 20 pointer hit/click.
+  Это отделяет loading eligibility от geometry; старый failure сохранён в
+  `logs/narrow-pointer-probe-v2.log`, не объявляется product regression без evidence.
+- Первые `page.screenshot` давали crop при native resize/zoom; первые native captures
+  могли ещё показывать предыдущий paint. Их не использовать как эталон geometry.
+  Финальные native captures сняты после двух animation frames **после** assertions;
+  measurement assertions/таймауты приложения не менялись, timer masking отсутствует.
+
+## Coverage assessment
+
+| Критерий | Независимое evidence и оставшаяся граница |
+| --- | --- |
+| C1 | 144 focused unit + formatAdmission E2E + full suite; explicit/silent/mixed routes, canonical aliases, New/SaveAs/recovery formats; отдельный ordinary Save symlink swap probe. Native OS dialogs/installed associations не проверены. |
+| C2 | Read/list/prune/restart, unsupported formats/path-null/missing format, byte identity, UI disabled Restore/JSON path, Mermaid ownership и ACK-before-drop проверены. **НЕ выполнен fail-closed overwrite при read failure**, defect выше. |
+| C3 | Empty/unsupported-only без detail, aria/chevron/collapse, watcher add, error/retry, loading-between-clicks прошли. |
+| C4 | Независимый source build HEAD воспроизвёл 35→40→35; current 40→40→40 в 16 одинаковых configurations. Toolbar/workspace boundaries совпадают при 0→1→0; wrap изменяется только с width/language/zoom. |
+| C5 | Header/choose/retry/chevron computed states light/dark; ru/en визуальные пары просмотрены, общего локального duplicate дизайна нет. |
+| C6 | Fit label/title согласованы; wrap/локальный scroll. Native 29px preview: все пять actions keyboard/pointer доступны в обеих темах и языках. Fit math в diff не изменена. |
+| C7 | Full explorer/saveWatcher/editor/history/ownership/recovery/shutdown suites выполнены. Два baseline-подтверждённых intermittent symptoms и отдельный UNKNOWN SaveAs missing описаны, не замаскированы. |
+| C8 | Static/focused/full unit/full E2E актуального source выполнены; source/build identity проверена; 66 авторских PNG найдены, 8 конкретных before/after PNG просмотрены. Дополнительно 32 native geometry captures + 4 narrow captures. Итоговый unit gate не объявляется безусловно стабильным. Есть непереносимые log links. |
+| C9 | Ровно согласованный feature scope, без dependency/version/package/Git изменений. docs17 hash сохранён. Независимый отчёт только во внешнем temp, не в repo. Это test gate, не замена независимым code/goal gates. |
+
+Просмотрены исходные пары: light/ru min zoom1.5, dark/en tree, dark/ru focus-visible,
+light/ru extreme narrow. Совпадение source manifest и всех executable build bytes
+проверено независимо. Собственная geometry matrix воспроизведена на двух свежих
+source builds, а не на старом release. `geometry-native-*/measurements.json` содержит
+native sizes и CSS metrics, PNG не используются вместо DOM assertions.
+
+Не проверены Windows/Linux, GUI Finder/Open With, установленный package/installer,
+hardlink/symlink TOCTOU sandbox. Все synthetic fixtures и diagnostic tools находятся
+внешне; исходный worktree сохранён.
+
+## Финальная проверка integrity
+
+Все external jobs завершены. Final native probes: exit 0 на обоих source builds;
+32 PNG geometry и 4 narrow PNG доступны. После завершения всех запусков повторены
+сравнение 354 hashes и `git status`: исходное рабочее дерево неизменно.

@@ -72,7 +72,7 @@ export const EVENTS = {
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
 export type Eol = 'lf' | 'crlf'
-export type DocumentFormat = 'mermaid' | 'markdown'
+export type DocumentFormat = 'mermaid'
 
 export interface Settings {
   explorer: { rootPath: string | null; visible: boolean; width: number }
@@ -259,6 +259,8 @@ export interface FileWatchErrorEvent {
 }
 
 export interface RecoveryEntryMeta {
+  restorable?: boolean
+  recoveryPath?: string
   docId: string
   path: string | null
   displayName: string
@@ -268,7 +270,8 @@ export interface RecoveryEntryMeta {
 
 export interface RecoveryEntry extends RecoveryEntryMeta {
   view?: DocumentViewState
-  format?: DocumentFormat
+  /** Read-side compatibility: неизвестный legacy format не становится live-документом. */
+  format?: string
   content: string
   baseHash: string | null
   mtimeMs: number | null

@@ -1,4 +1,4 @@
-import { promises as fs } from 'node:fs'
+import { promises as fs, type Stats } from 'node:fs'
 import path from 'node:path'
 import { watch, type FSWatcher } from 'chokidar'
 import {
@@ -17,6 +17,7 @@ import type { Settings } from '@shared/ipc'
 const READ_TIMEOUT = 15_000
 const READY_TIMEOUT = 5_000
 const COALESCE_MS = 75
+const METADATA_INTERVAL_MS = 250
 
 class ExplorerFailure extends Error {
   constructor(readonly code: ExplorerError | 'canceled') {
@@ -45,6 +46,11 @@ interface Subscription {
   revision: number
   error?: ExplorerError
   timer?: ReturnType<typeof setTimeout>
+  metadata?: { stamp: string; identity?: string }
+  metadataPoll?: ReturnType<typeof setInterval>
+  sampling: boolean
+  sample?: Promise<void>
+  needsReplacement?: boolean
 }
 
 /** Один экземпляр принадлежит одному окну. Чтение не меняет раскрытие дерева. */
@@ -173,6 +179,12 @@ export class DirectoryExplorer {
     this.subscriptions.delete(key)
     sub.cancel()
     clearTimeout(sub.timer)
+    clearInterval(sub.metadataPoll)
+    if (sub.sample) {
+      const pending = sub.sample
+      this.closing.add(pending)
+      void pending.finally(() => this.closing.delete(pending)).catch(() => undefined)
+    }
     const closing = sub.watcher.close()
     this.closing.add(closing)
     void closing.finally(() => this.closing.delete(closing)).catch(() => undefined)
@@ -185,15 +197,48 @@ export class DirectoryExplorer {
     for (const [key, sub] of this.subscriptions) this.remove(key, sub)
   }
 
-  private subscribe(key: string, target: string, generation: number, epoch: number): Subscription {
+  private async directoryMetadata(target: string): Promise<NonNullable<Subscription['metadata']>> {
+    try {
+      const stat = await fs.lstat(target)
+      return {
+        stamp: JSON.stringify([
+          stat.dev,
+          stat.ino,
+          stat.mode,
+          stat.mtimeMs,
+          stat.ctimeMs,
+          stat.isDirectory(),
+          stat.isSymbolicLink()
+        ]),
+        identity: `${stat.dev}:${stat.ino}`
+      }
+    } catch (error) {
+      return { stamp: JSON.stringify(['error', (error as NodeJS.ErrnoException).code ?? String(error)]) }
+    }
+  }
+
+  private subscribe(
+    key: string,
+    target: string,
+    generation: number,
+    epoch: number,
+    metadata?: Subscription['metadata']
+  ): Subscription {
     const existing = this.subscriptions.get(key)
-    if (existing && !existing.error) return existing
+    if (existing && !existing.error && !existing.needsReplacement) return existing
     if (existing) this.remove(key, existing)
     const watcher = watch(target, {
       depth: 0,
       followSymlinks: false,
       ignoreInitial: true,
-      atomic: false
+      atomic: false,
+      // Chokidar 6 иначе может ждать собственный rescan при target→symlink и close.
+      ...(process.platform === 'darwin'
+        ? {
+            ignored: (candidate: string, stats?: Stats) =>
+              candidate === target && Boolean(stats?.isSymbolicLink())
+          }
+        : {})
     })
     let resolve!: () => void
     let reject!: (reason: unknown) => void
@@ -205,6 +250,8 @@ export class DirectoryExplorer {
     const sub: Subscription = {
       watcher,
       ready,
+      metadata,
+      sampling: false,
       revision: (this.revisions.get(key) ?? 0) + 1,
       cancel: () => reject(new ExplorerFailure('canceled'))
     }
@@ -232,9 +279,28 @@ export class DirectoryExplorer {
     watcher.on('all', changed)
     watcher.on('error', () => {
       sub.error = 'watch'
+      clearInterval(sub.metadataPoll)
       reject(new ExplorerFailure('watch'))
       changed()
     })
+    if (process.platform === 'darwin') {
+      sub.metadataPoll = setInterval(() => {
+        if (!live() || sub.error || sub.sampling) return
+        sub.sampling = true
+        sub.sample = this.directoryMetadata(target)
+          .then((next) => {
+            if (!live() || sub.error || next.stamp === sub.metadata?.stamp) return
+            if (next.identity !== undefined && next.identity !== sub.metadata?.identity)
+              sub.needsReplacement = true
+            sub.metadata = next
+            changed()
+          })
+          .finally(() => {
+            sub.sampling = false
+          })
+      }, METADATA_INTERVAL_MS)
+      sub.metadataPoll.unref?.()
+    }
     return sub
   }
 
@@ -260,6 +326,7 @@ export class DirectoryExplorer {
       this.current(generation, epoch) && lease !== undefined && this.desired.get(relativePath) === lease
     let revision = 0
     let sub: Subscription | undefined
+    let revisionExhaustion = false
     const check = (): void => {
       if (!root || !live()) throw new ExplorerFailure('canceled')
     }
@@ -267,7 +334,13 @@ export class DirectoryExplorer {
       check()
       const target = await bounded(this.directory(relativePath, root!), READ_TIMEOUT)
       check()
-      sub = this.subscribe(relativePath, target, generation, epoch)
+      const existing = this.subscriptions.get(relativePath)
+      let metadata: Subscription['metadata']
+      if (process.platform === 'darwin' && (!existing || existing.error || existing.needsReplacement)) {
+        metadata = await bounded(this.directoryMetadata(target), READ_TIMEOUT)
+        check()
+      }
+      sub = this.subscribe(relativePath, target, generation, epoch, metadata)
       await bounded(sub.ready, READY_TIMEOUT)
       check()
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -277,16 +350,19 @@ export class DirectoryExplorer {
         const entries = await bounded(this.list(relativePath, root!), READ_TIMEOUT)
         check()
         if (this.subscriptions.get(relativePath) !== sub) throw new ExplorerFailure('canceled')
+        if (sub.error) throw new ExplorerFailure(sub.error)
         if (revision !== sub.revision) continue
         if (relativePath === '') delete this.state.error
         return { ...request, revision, ok: true, entries }
       }
+      revisionExhaustion = true
       throw new ExplorerFailure('busy')
     } catch (error) {
       const code = !live() ? 'canceled' : error instanceof ExplorerFailure ? error.code : 'unavailable'
       const active = this.subscriptions.get(relativePath)
       // directory() может завершиться ошибкой до присваивания sub; retry нужен новый watcher.
-      if (active && code !== 'canceled' && (!sub || active === sub)) {
+      const retain = revisionExhaustion && code === 'busy' && active === sub && sub && !sub.error
+      if (active && !retain && code !== 'canceled' && (!sub || active === sub)) {
         this.remove(relativePath, active)
       }
       return { ...request, revision, ok: false, error: code }

@@ -6,14 +6,13 @@ import type {
   ConflictDialogRequest,
   ConflictDialogResult,
   DialogErrorRequest,
-  DocumentFormat,
   DiskSnapshot
 } from '@shared/ipc'
 import type { Logger } from './Logger'
 import { t } from '@shared/i18n'
 
 const MERMAID_FILTERS = [
-  { name: 'Mermaid / Markdown', extensions: ['mmd', 'mermaid', 'md'] },
+  { name: 'Mermaid', extensions: ['mmd', 'mermaid'] },
   {
     get name() {
       return t('allFiles')
@@ -99,13 +98,9 @@ export class DialogService {
     return result.filePaths
   }
 
-  async saveDocument(
-    win: BrowserWindow | null,
-    defaultName: string,
-    format: DocumentFormat = 'mermaid'
-  ): Promise<string | null> {
+  async saveDocument(win: BrowserWindow | null, defaultName: string): Promise<string | null> {
     if (e2e('MDE_E2E_CANCEL_SAVE') === '1') return null
-    const override = e2ePathFor(defaultName, format === 'markdown' ? '.md' : '.mmd')
+    const override = e2ePathFor(defaultName, '.mmd')
     if (override) return override
     const options: SaveDialogOptions = {
       title: t('saveTitle'),

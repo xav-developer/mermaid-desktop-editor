@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 tests/e2e/formatAdmission.spec.ts:35:5 › UI17 formats: direct IPC/menu/recent/dialog/system/drop/second-instance не принимают .md, mixed batch продолжается (934ms)
+  ✓  2 tests/e2e/formatAdmission.spec.ts:131:5 › UI17 legacy: recovery JSON остаётся read-only после close/restart/prune; session/recent и cold argv фильтруются (1.2s)
+  ✓  3 tests/e2e/uiConsistency.spec.ts:43:5 › UI17: 0→1→0 не меняет boundaries в light/dark, ru/en, normal/min, zoom 1/1.5 (2.4s)
+  ✓  4 tests/e2e/uiConsistency.spec.ts:88:5 › UI17: пустые/unsupported-only папки без detail; watcher добавляет файл, ошибка сохраняет retry (1.0s)
+  ✓  5 tests/e2e/uiConsistency.spec.ts:179:5 › UI17: кнопки проводника используют общий variant во всех состояниях обеих тем (4.1s)
+  ✓  6 tests/e2e/uiConsistency.spec.ts:243:5 › UI17: длинный Fit и все соседние actions доступны при узком preview вплоть до 29px (2.0s)
+
+  6 passed (12.0s)

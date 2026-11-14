@@ -1,0 +1,37 @@
+[
+  {
+    "mode": "fresh-sync",
+    "total": 72,
+    "lost": 0,
+    "noRaw": 0,
+    "recoveredAfterHealth": 0
+  },
+  {
+    "mode": "aged-sync",
+    "total": 72,
+    "lost": 0,
+    "noRaw": 0,
+    "recoveredAfterHealth": 0
+  },
+  {
+    "mode": "fresh-async",
+    "total": 72,
+    "lost": 0,
+    "noRaw": 0,
+    "recoveredAfterHealth": 0
+  },
+  {
+    "mode": "aged-async",
+    "total": 72,
+    "lost": 0,
+    "noRaw": 0,
+    "recoveredAfterHealth": 0
+  },
+  {
+    "mode": "health-barrier",
+    "total": 72,
+    "lost": 0,
+    "noRaw": 0,
+    "recoveredAfterHealth": 0
+  }
+]

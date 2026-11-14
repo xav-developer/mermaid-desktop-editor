@@ -1,0 +1,88 @@
+--- docs/screenshots/ui-consistency/repair4/FileWatcher-repair3.ts.txt	2026-11-14 23:08:01
++++ src/main/services/FileWatcher.ts	2026-11-14 23:10:47
+@@ -55,8 +55,8 @@
+   metadataPoll?: NodeJS.Timeout
+   sampleQueued: boolean
+   sample?: Promise<void>
+-  processedMetadata?: string
+-  candidateMetadata?: string
++  processedMetadata?: { stamp: string; exists: boolean }
++  candidateMetadata?: { stamp: string; exists: boolean }
+   candidateSince: number
+   closed: boolean
+ }
+@@ -172,18 +172,18 @@
+           stamp = JSON.stringify(['error', (error as NodeJS.ErrnoException).code ?? String(error)])
+         }
+         if (entry.closed) return
+-        if (stamp === entry.processedMetadata) {
++        if (stamp === entry.processedMetadata?.stamp) {
+           entry.candidateMetadata = undefined
+           return
+         }
+-        if (stamp !== entry.candidateMetadata) {
+-          entry.candidateMetadata = stamp
++        if (stamp !== entry.candidateMetadata?.stamp) {
++          entry.candidateMetadata = { stamp, exists }
+           entry.candidateSince = performance.now()
+           return
+         }
+         if (performance.now() - entry.candidateSince < (exists ? 150 : 100)) return
+         // Включая первый sample. Stamp до read сохраняет видимость изменения во время read.
+-        entry.processedMetadata = stamp
++        entry.processedMetadata = { stamp, exists }
+         entry.candidateMetadata = undefined
+         await this.handleChange(entry)
+       })
+@@ -195,6 +195,15 @@
+       })
+   }
+ 
++  private confirmExistence(entry: WatchEntry, exists: boolean): void {
++    // Read/native/write может подтвердить переход между ticks, даже при уже обновлённом missing.
++    // Не заменяем pre-read stamp: инвалидируем только противоречащий cache.
++    if (entry.processedMetadata && entry.processedMetadata.exists !== exists)
++      entry.processedMetadata = undefined
++    if (entry.candidateMetadata && entry.candidateMetadata.exists !== exists)
++      entry.candidateMetadata = undefined
++  }
++
+   private connect(entry: WatchEntry): void {
+     let ready!: () => void
+     entry.ready = new Promise<void>((resolve) => {
+@@ -300,6 +309,7 @@
+       entry.knownHash = disk.hash
+       entry.lastMtimeMs = disk.mtimeMs
+       entry.lastSize = disk.size
++      this.confirmExistence(entry, disk.exists)
+       entry.missing = !disk.exists || disk.content === null
+       await this.handleChange(entry)
+       return { ...disk, observation }
+@@ -339,6 +349,7 @@
+       entry.knownHash = state.hash
+       entry.lastMtimeMs = state.mtimeMs
+       entry.lastSize = state.size
++      this.confirmExistence(entry, true)
+       entry.missing = false
+       await this.handleChange(entry)
+     })
+@@ -383,7 +394,10 @@
+     const file = await this.fs.tryReadTextFile(entry.realPath, entry.format)
+     if (entry.closed) return
+     if (!file) {
+-      if (!(await this.fs.stat(entry.realPath)).exists) {
++      const stat = await this.fs.stat(entry.realPath)
++      if (entry.closed) return
++      this.confirmExistence(entry, stat.exists)
++      if (!stat.exists) {
+         const moved = await findRenamedFile(entry.realPath, entry.identity)
+         if (entry.closed) return
+         const candidate = moved ? await this.fs.tryReadTextFile(moved) : null
+@@ -421,6 +435,7 @@
+       this.handleMissing(entry)
+       return
+     }
++    this.confirmExistence(entry, true)
+     entry.renamed = undefined
+     entry.identity = file.identity
+     const appeared = entry.missing

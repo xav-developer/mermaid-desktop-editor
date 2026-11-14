@@ -1,0 +1,135 @@
+import { createRequire } from "node:module";
+import { promises as fs, writeFileSync } from "node:fs";
+import path from "node:path";
+const require = createRequire(path.join(process.cwd(), "package.json"));
+const { FSWatcher } = require("chokidar");
+const rows = [];
+const interesting = (p) => /mde-(watch-repair1|doc-handlers)-/.test(String(p));
+let sequence = 0;
+const record = (kind, data) =>
+  rows.push({ t: performance.now(), pid: process.pid, kind, ...data });
+for (const name of [
+  "stat",
+  "lstat",
+  "realpath",
+  "readFile",
+  "rename",
+  "access",
+  "rm",
+  "unlink",
+]) {
+  const original = fs[name].bind(fs);
+  fs[name] = async (...args) => {
+    if (!interesting(args[0]) && !interesting(args[1]))
+      return original(...args);
+    const id = ++sequence;
+    record(name + ".start", { id, args: args.slice(0, 2).map(String) });
+    try {
+      const result = await original(...args);
+      record(name + ".end", {
+        id,
+        size: result?.size ?? result?.length,
+        ino: result?.ino,
+        value:
+          typeof result === "string"
+            ? result
+            : Buffer.isBuffer(result)
+              ? result.toString()
+              : undefined,
+      });
+      return result;
+    } catch (e) {
+      record(name + ".error", { id, code: e.code });
+      throw e;
+    }
+  };
+}
+const emit = FSWatcher.prototype.emit;
+FSWatcher.prototype.emit = function (event, ...args) {
+  if (["ready", "raw", "change", "add", "unlink", "error"].includes(event)) {
+    const roots = Object.keys(this.getWatched());
+    if (roots.some(interesting) || args.some(interesting))
+      record("native." + event, {
+        roots,
+        args: args.map((x) =>
+          x instanceof Error ? { message: x.message, code: x.code } : x,
+        ),
+      });
+  }
+  return emit.call(this, event, ...args);
+};
+process.on("exit", () => {
+  if (rows.length)
+    writeFileSync(
+      path.join(process.env.WATCH_TRACE_DIR, `${process.pid}.json`),
+      JSON.stringify(rows, null, 2),
+    );
+});
+const on = FSWatcher.prototype.on;
+const instrumented = new WeakSet();
+FSWatcher.prototype.on = function (event, listener) {
+  if (!instrumented.has(this)) {
+    instrumented.add(this);
+    const tree = this.tree;
+    for (const name of [
+      "consumeInitialCreate",
+      "isDuplicateObservation",
+      "recordObserved",
+      "clearInitialCreates",
+    ]) {
+      if (typeof tree?.[name] !== "function") continue;
+      const original = tree[name].bind(tree);
+      tree[name] = (...args) => {
+        const previous = tree.observed?.get(String(args[0]));
+        const value = original(...args);
+        if (interesting(args[0]))
+          record("tree." + name, {
+            path: String(args[0]),
+            previous,
+            result: value,
+            stat:
+              args[1]?.size !== undefined
+                ? {
+                    size: args[1].size,
+                    mtimeMs: args[1].mtimeMs,
+                    ino: args[1].ino,
+                  }
+                : undefined,
+            trigger: args[2],
+          });
+        return value;
+      };
+    }
+  }
+  return on.call(this, event, listener);
+};
+const emitEvent = FSWatcher.prototype.emitEvent;
+FSWatcher.prototype.emitEvent = function (event, ...args) {
+  if (args.some(interesting))
+    record("emitEvent." + event, {
+      args: args.map((v) =>
+        v?.size !== undefined
+          ? { size: v.size, mtimeMs: v.mtimeMs, ino: v.ino }
+          : v,
+      ),
+    });
+  return emitEvent.call(this, event, ...args);
+};
+
+writeFileSync(
+  path.join(process.env.WATCH_TRACE_DIR, `${process.pid}-loaded.txt`),
+  process.cwd(),
+);
+const closeNative = FSWatcher.prototype.close;
+FSWatcher.prototype.close = function (...args) {
+  const roots = Object.keys(this.getWatched());
+  if (roots.some(interesting)) record("native.close.start", { roots });
+  return closeNative.call(this, ...args).finally(() => {
+    if (roots.some(interesting)) record("native.close.end", { roots });
+    if (rows.length)
+      writeFileSync(
+        path.join(process.env.WATCH_TRACE_DIR, `${process.pid}.json`),
+        JSON.stringify(rows, null, 2),
+      );
+  });
+};

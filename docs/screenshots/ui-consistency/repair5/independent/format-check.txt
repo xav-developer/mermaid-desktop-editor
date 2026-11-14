@@ -1,0 +1,6 @@
+
+> mermaid-desktop-editor@0.3.0 format:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!

@@ -1,0 +1,50 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import assert from 'node:assert/strict'
+
+// Только после self-checks: сохраняет новый Main build, не создаёт capture manifest.
+const root = 'docs/screenshots/ui-consistency'
+const hash = (file) => fs.existsSync(file)
+  ? createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+  : null
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
+const previous = read(`${root}/repair4/source-repair3.txt`)
+const tested = read(`${root}/repair4/build-identity.txt`)
+const captured = read(`${root}/${previous.currentCaptureManifest}`)
+const ui = (file) => /^(src\/)?(renderer|preload|shared)\//.test(file)
+for (const [file, expected] of Object.entries(captured.sourceFiles))
+  if (ui(file)) assert.equal(hash(file), expected, file)
+assert.deepEqual(
+  Object.fromEntries(Object.entries(tested.buildFiles).filter(([file]) => ui(file))),
+  Object.fromEntries(Object.entries(captured.buildFiles).filter(([file]) => ui(file)))
+)
+const files = (dir, relative = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  if (entry.name === '.DS_Store') return []
+  const name = path.join(relative, entry.name)
+  return entry.isDirectory() ? files(path.join(dir, entry.name), name) : [name]
+})
+const sourcePaths = [...new Set([
+  ...Object.keys(previous.sourceFiles), ...files('tests').map((file) => `tests/${file}`)
+])].sort()
+const excluded = ['repair4/final-evidence.txt', 'repair4/final-format-evidence.txt']
+const portable = files(root).filter((file) => file.endsWith('.txt') && !excluded.includes(file)).sort()
+const manifest = {
+  ...previous,
+  environment: { ...previous.environment, ...tested.environment },
+  description: 'Repair 4/5: sourceFiles и testedBuild относятся к targeted Main metadata coherence fix. Новых captures нет: 99 PNG сохранены историческими. currentCaptureManifest по-прежнему указывает на Repair 3, renderer/preload/shared source и UI build byte-identical ему. Старый manifest сохранён в repair4/source-repair3.txt.',
+  testedBuildManifest: 'repair4/build-identity.txt',
+  captureBuildNote: previous.captureBuildNote + ' Repair 4 меняет только Main; его новый build не является исходным build 33 captures Repair 3. UI source/build identity проверена отдельно.',
+  testedBuild: {
+    fileCount: Object.keys(tested.buildFiles).length,
+    sha256: tested.buildSha256,
+    excludedBasenames: ['.DS_Store'],
+    entrypoints: Object.fromEntries(Object.entries(tested.buildFiles).filter(([file]) =>
+      /^(main\/index\.js|preload\/.*\.js|renderer\/[^/]+\.html|renderer\/assets\/index-[^/]+\.(js|css))$/.test(file)))
+  },
+  sourceFiles: Object.fromEntries(sourcePaths.map((file) => [file, hash(file)])),
+  portableEvidenceFiles: Object.fromEntries(portable.map((file) => [file, hash(`${root}/${file}`)])),
+  finalVerificationLogsExcluded: excluded
+}
+fs.writeFileSync(`${root}/source.json`, JSON.stringify(manifest, null, 2) + '\n')
+console.log(`Manifest: ${sourcePaths.length} source, ${portable.length} portable; historical captures unchanged`)

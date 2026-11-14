@@ -1,0 +1,128 @@
+
+Running 90 tests using 1 worker
+
+  ✓   1 tests/e2e/editorFocus.spec.ts:52:5 › hidden Mermaid: plain DOM focus + native insert в одной задаче после Quit/restart (1.3s)
+  ✓   2 tests/e2e/editorFocus.spec.ts:155:5 › editor focus: mouse/drag, Tab/ShiftTab, search и смена документа сохраняют текущую selection (756ms)
+  ✓   3 tests/e2e/explorer.spec.ts:11:5 › основная строка: немедленный selection, реальные click/dblclick, dirty dedup и directory link (1.6s)
+  ✓   4 tests/e2e/explorer.spec.ts:116:5 › chevron изолирует реальный двойной gesture и сохраняет native detail=0 (664ms)
+  ✓   5 tests/e2e/explorer.spec.ts:139:7 › repair1: chevron dblclick из expanded=false сохраняет focus и последующую клавиатуру (595ms)
+  ✓   6 tests/e2e/explorer.spec.ts:139:7 › repair1: chevron dblclick из expanded=true сохраняет focus и последующую клавиатуру (647ms)
+repair1 detail clicks [
+  { detail: 1, path: 'a', loading: 'true', childPresent: false },
+  { detail: 2, path: 'a', loading: 'false', childPresent: true }
+]
+  ✓   7 tests/e2e/explorer.spec.ts:171:7 › repair1: loading detail dblclick, read завершается между clicks, ребёнок directory не активируется (1.0s)
+repair1 detail clicks [
+  {
+    detail: 1,
+    path: 'loading-file',
+    loading: 'true',
+    childPresent: false
+  },
+  {
+    detail: 2,
+    path: 'loading-file',
+    loading: 'false',
+    childPresent: true
+  }
+]
+  ✓   8 tests/e2e/explorer.spec.ts:171:7 › repair1: loading detail dblclick, read завершается между clicks, ребёнок file не активируется (1.0s)
+  ✓   9 tests/e2e/explorer.spec.ts:284:5 › геометрия SVG/header/строк, hover без сдвига, ru/en, zoom и pointer capture resize (832ms)
+  ✓  10 tests/e2e/explorer.spec.ts:358:5 › repair2: invalidation между reference и click временно сдвигает строку, selection не меняет settled geometry (789ms)
+  ✓  11 tests/e2e/explorer.spec.ts:454:5 › retry/loading detail вне activation area; двойной gesture не повторяет pending read; native Enter (946ms)
+  ✓  12 tests/e2e/explorer.spec.ts:560:5 › папка, формат, dedup, alias active marker, внешний файл и dirty root switch (701ms)
+  ✓  13 tests/e2e/explorer.spec.ts:617:5 › selected branch, collapse descendants, hide/show, resize и шесть комбинаций областей (1.1s)
+  ✓  14 tests/e2e/explorer.spec.ts:668:5 › watchers create/rename/unlink, selected removal, missing document и Save As (1.2s)
+Проводник E2E: 1000 файлов, 67 мс
+  ✓  15 tests/e2e/explorer.spec.ts:702:5 › keyboard, full path, большой каталог, минимальное окно zoom 1.5, темы и ru/en (799ms)
+  ✓  16 tests/e2e/explorer.spec.ts:754:5 › root/width/visibility и document session переживают restart; cancel/invalid candidate не меняют root (1.8s)
+  ✓  17 tests/e2e/explorer.spec.ts:811:5 › argv mixed batch выбирает первую папку; файлы продолжают открываться (1.1s)
+  ✓  18 tests/e2e/explorer.spec.ts:828:5 › collapse во время реального lazy обхода не раскрывается поздними ответами (744ms)
+  ✓  19 tests/e2e/explorer.spec.ts:852:5 › настоящий second-instance с папками и ordered batches, затем native file drop сохраняет root (1.0s)
+  ✓  20 tests/e2e/explorer.spec.ts:918:5 › исчезнувший root показывает retry; восстановление сохраняет focus дерева (1.1s)
+  ✓  21 tests/e2e/explorer.spec.ts:945:5 › repair1: collapse/re-expand до завершения Main read восстанавливает детей и watcher (885ms)
+  ✓  22 tests/e2e/improvements.spec.ts:6:5 › A-B-A во время debounce завершает preview; вкладки и splitter доступны с клавиатуры (1.3s)
+  ✓  23 tests/e2e/improvements.spec.ts:35:5 › Mermaid сохраняет BOM/CRLF; ru/en меняет UI и меню, не текст документа (612ms)
+  ✓  24 tests/e2e/improvements.spec.ts:79:5 › cursor/scroll/manual preview переживают restart; закрытие удаляет caches (2.2s)
+  ✓  25 tests/e2e/improvements.spec.ts:141:5 › реальный rename сохраняет путь, локальные правки и Undo (964ms)
+  ✓  26 tests/e2e/nextImprovements.spec.ts:15:5 › N05/N09: cold argv, настоящий second-instance, dedup и reorder после restart (1.6s)
+  ✓  27 tests/e2e/nextImprovements.spec.ts:119:5 › N06/N07: native bulk Save/Close и настройки после restart (1.6s)
+  ✓  28 tests/e2e/nextImprovements.spec.ts:184:5 › N07/N15/N17/N18: настройки, панели, pan и однострочные tabs через UI (2.6s)
+  ✓  29 tests/e2e/nextImprovements.spec.ts:248:5 › N12: snippet fields принимают Tab, identifiers текущего buffer и Undo сохранены (610ms)
+heavy input+save ms 113
+  ✓  30 tests/e2e/nextImprovements.spec.ts:267:5 › N03: отдельный PID, heavy render не блокирует ввод/Save; cancel, crash и следующая задача (1.2s)
+  ✓  31 tests/e2e/nextImprovements.spec.ts:342:5 › N08/N09: gallery создаёт dirty документ; reorder и обычные табы работают без селектора (1.1s)
+  ✓  32 tests/e2e/nextImprovements.spec.ts:363:5 › N14: clipboard SVG roundtrip и batch skip сохраняют готовые результаты (1.1s)
+  ✓  33 tests/e2e/nextImprovements.spec.ts:406:5 › Mermaid: два document preview и cursor сохраняются после реального restart (4.5s)
+N03 parse { elapsed: 678.3000000119209, gap: 12.099999994039536, kind: 'error' }
+N03 render {
+  elapsed: 15006.90000000596,
+  gap: 12.099999994039536,
+  kind: 'timeout'
+}
+  ✓  34 tests/e2e/nextImprovements.spec.ts:496:5 › N03: invalid parse и настоящий render deadline измеряются отдельно от UI heartbeat (16.6s)
+  ✓  35 tests/e2e/repair1.spec.ts:9:5 › Mermaid >200k: session хранит только view и восстанавливает manual preview (2.2s)
+  ✓  36 tests/e2e/repair1.spec.ts:33:5 › Mermaid Save/Quit сохраняют последний текст и session без plaintext (2.6s)
+  ✓  37 tests/e2e/repair1.spec.ts:63:5 › repair1 N02/N14: wide SVG через native clipboard/batch/file без растровых ограничений (927ms)
+  ✓  38 tests/e2e/repair1.spec.ts:121:5 › repair1 RenderHost: реальный sandbox не имеет privileged preload/Node, UI продолжает Save (1.2s)
+  ✓  39 tests/e2e/repair1.spec.ts:207:5 › Mermaid: отменённый native edit не воскресает после нового ввода; Ctrl+Y (524ms)
+  ✓  40 tests/e2e/repair1.spec.ts:226:5 › Mermaid: native Undo/Redo сохраняет последовательные edits (564ms)
+  ✓  41 tests/e2e/repair1.spec.ts:246:5 › Mermaid: Undo независим между документами (699ms)
+  ✓  42 tests/e2e/repair1.spec.ts:268:5 › Mermaid: cached states применяют текущие настройки при hidden Undo/Redo (2.0s)
+  ✓  43 tests/e2e/repair2.spec.ts:46:5 › repair2: Main menu click не означает завершённый Undo; delivery barrier сохраняет точный assertion (602ms)
+  ✓  44 tests/e2e/repair2.spec.ts:82:7 › Mermaid: canceled native Redo через menu, затем Undo отменяет именно Z (564ms)
+  ✓  45 tests/e2e/repair2.spec.ts:82:7 › Mermaid: canceled native Redo через CtrlY, затем Undo отменяет именно Z (579ms)
+  ✓  46 tests/e2e/repair2.spec.ts:82:7 › Mermaid: canceled native Redo через beforeinput, затем Undo отменяет именно Z (562ms)
+  ✓  47 tests/e2e/repair2.spec.ts:112:5 › Mermaid: session + OpenRecent/OpenDialog/OS request создают одну вкладку с живым Main record (2.6s)
+  ✓  48 tests/e2e/repair2.spec.ts:165:7 › Mermaid: recovery write ACK предшествует публикации/drop; Close cancel сохраняет lifecycle (10.7s)
+  ✓  49 tests/e2e/repair2.spec.ts:165:7 › Mermaid: recovery write ACK предшествует публикации/drop; Close discard сохраняет lifecycle (866ms)
+  ✓  50 tests/e2e/repair2.spec.ts:165:7 › Mermaid: recovery write ACK предшествует публикации/drop; Close save сохраняет lifecycle (963ms)
+  ✓  51 tests/e2e/repair2.spec.ts:255:5 › repair2: пустой clipboard сохраняется и восстанавливается без ClipboardItem({}) (561ms)
+  ✓  52 tests/e2e/repair2.spec.ts:278:5 › batch IPC: длинный basename, invalid start и лимит jobs сохраняют контракт (545ms)
+  ✓  53 tests/e2e/repair3.spec.ts:25:7 › Mermaid: реальный watcher changed после session restore не теряется (1.4s)
+  ✓  54 tests/e2e/repair3.spec.ts:25:7 › Mermaid: реальный watcher missing после session restore не теряется (997ms)
+  ✓  55 tests/e2e/repair3.spec.ts:25:7 › Mermaid: реальный watcher rebound после session restore не теряется (1.7s)
+  ✓  56 tests/e2e/repair3.spec.ts:25:7 › Mermaid: реальный watcher appeared после session restore не теряется (1.7s)
+  ✓  57 tests/e2e/repair3.spec.ts:124:5 › Mermaid: native Redo принадлежит своему документу (524ms)
+  ✓  58 tests/e2e/repair3.spec.ts:148:5 › repair3: native CtrlY не выполняет macOS yank и потребляется даже без допустимого Redo (515ms)
+  ✓  59 tests/e2e/repair3.spec.ts:208:5 › repair3: native clipboard empty → SVG → restore → empty, nonempty snapshot сохраняется (1.1s)
+  ✓  60 tests/e2e/repair4.spec.ts:31:7 › Mermaid: OpenDialog [A,B,B], session dedup и watcher B changed (3.4s)
+  ✓  61 tests/e2e/repair4.spec.ts:31:7 › Mermaid: OpenDialog [A,B,B], session dedup и watcher B missing (3.5s)
+  ✓  62 tests/e2e/repair4.spec.ts:31:7 › Mermaid: OpenDialog [A,B,B], session dedup и watcher B rebound (3.5s)
+  ✓  63 tests/e2e/repair4.spec.ts:146:7 › repair4: apostrophe не блокирует identifiers/keywords/snippets: flowchart TD
+ A[User's input] --> B (700ms)
+  ✓  64 tests/e2e/repair4.spec.ts:146:7 › repair4: apostrophe не блокирует identifiers/keywords/snippets: flowchart TD
+ A[Users' input
+ X --> Ghost --> Y
+ end] --> B (743ms)
+  ✓  65 tests/e2e/repair4.spec.ts:146:7 › repair4: apostrophe не блокирует identifiers/keywords/snippets: flowchart TD
+ A -->|User's input| B (734ms)
+  ✓  66 tests/e2e/repair4.spec.ts:146:7 › repair4: apostrophe не блокирует identifiers/keywords/snippets: sequenceDiagram
+ participant A as User's client
+ participant B as Users' server (728ms)
+  ✓  67 tests/e2e/repairs.spec.ts:84:5 › preview transform oracle: CSSOM сохраняет различия координат и zoom (540ms)
+  ✓  68 tests/e2e/repairs.spec.ts:103:5 › два файла: точные cursor/scroll и manual preview после restart и переключений (5.9s)
+  ✓  69 tests/e2e/repairs.spec.ts:190:7 › actual quit отменяется при create во время session flush, новый dirty текст остаётся (2.8s)
+  ✓  70 tests/e2e/repairs.spec.ts:190:7 › actual quit отменяется при open во время session flush, новый dirty текст остаётся (2.7s)
+  ✓  71 tests/e2e/repairs.spec.ts:251:5 › Mermaid: пустой документ, ввод f/l, Undo без EOL и отдельная история документов (1.1s)
+  ✓  72 tests/e2e/repairs.spec.ts:295:5 › ошибка recovery drop при quit оставляет обе вкладки доступными для редактирования и Save (693ms)
+  ✓  73 tests/e2e/repairs.spec.ts:326:5 › restore: отказ удаления исходной копии виден, обе копии остаются, диалог не предлагает повторный restore (3.3s)
+  ✓  74 tests/e2e/repairs.spec.ts:376:5 › язык следующего native Open/Save/Close соответствует немедленному переключению (811ms)
+  ✓  75 tests/e2e/repairs.spec.ts:439:5 › скрытый editor: mouse scroll, переключение файлов, quit/restart hidden/show сохраняют offsets (6.7s)
+  ✓  76 tests/e2e/repairs.spec.ts:512:7 › Mermaid: замена файла (running), restart и Save нового текста (1.4s)
+  ✓  77 tests/e2e/repairs.spec.ts:512:7 › Mermaid: замена файла (stopped), restart и Save нового текста (1.1s)
+  ✓  78 tests/e2e/repairs.spec.ts:556:5 › Dismiss скрывает application error; повторная и новая ошибки снова видны (1.6s)
+  ✓  79 tests/e2e/repairs.spec.ts:604:7 › hidden history mmd: native Undo/show/Redo и Undo/switch/return/Redo сохраняют историю и scroll (5.1s)
+  ✓  80 tests/e2e/repairs.spec.ts:604:7 › hidden history mermaid: native Undo/show/Redo и Undo/switch/return/Redo сохраняют историю и scroll (5.0s)
+  ✓  81 tests/e2e/repairs.spec.ts:670:7 › повторный close: recovery drop EACCES после Dismiss снова показывает ошибку (1.2s)
+  ✓  82 tests/e2e/repairs.spec.ts:670:7 › повторный quit: recovery drop EACCES после Dismiss снова показывает ошибку (1.3s)
+  ✓  83 tests/e2e/repairs.spec.ts:711:5 › повторный manual rebind несовместимого формата после Dismiss снова показывает ошибку (743ms)
+  ✓  84 tests/e2e/repairs.spec.ts:745:9 › hidden cursor mmd/inline: Undo → Quit без show сохраняет selection (3.1s)
+  ✓  85 tests/e2e/repairs.spec.ts:745:9 › hidden cursor mmd/multiline-switch: Undo → Quit без show сохраняет selection (3.8s)
+  ✓  86 tests/e2e/repairs.spec.ts:745:9 › hidden cursor mermaid/inline: Undo → Quit без show сохраняет selection (3.2s)
+  ✓  87 tests/e2e/repairs.spec.ts:745:9 › hidden cursor mermaid/multiline-switch: Undo → Quit без show сохраняет selection (3.7s)
+  ✓  88 tests/e2e/workspaceLayout.spec.ts:81:5 › layout: высота по содержимому, повторный render, resize, перенос кнопок и три режима панелей (3.9s)
+  ✓  89 tests/e2e/workspaceLayout.spec.ts:152:5 › layout: recovery alert и ошибка закрытия не вытесняют workspace и status (1.1s)
+  ✓  90 tests/e2e/workspaceLayout.spec.ts:184:5 › табы: без селектора, горизонтальный доступ, мышь, клавиатура и reorder (1.2s)
+
+  90 passed (2.8m)

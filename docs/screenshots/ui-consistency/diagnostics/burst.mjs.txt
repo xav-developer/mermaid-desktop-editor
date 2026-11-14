@@ -1,0 +1,88 @@
+import fs from "node:fs";
+import { promises as fsp } from "node:fs";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { watch as chokidar } from "/Users/krok/Job/PHPStorm/distribute/mmd/node_modules/chokidar/index.js";
+const base = path.dirname(new URL(import.meta.url).pathname);
+const modes = ["native-sync", "native-close-burst", "chokidar-ready-burst"];
+const results = [];
+for (const mode of modes) {
+  for (let round = 0; round < 4; round++) {
+    const root = await fsp.mkdtemp(path.join(base, "burst-"));
+    const cases = [];
+    for (let i = 0; i < 32; i++) {
+      const folder = path.join(root, String(i));
+      fs.mkdirSync(folder);
+      fs.writeFileSync(path.join(folder, "target.mmd"), "base");
+      const record = { i, rows: [], folder };
+      const log = (kind, event, name) =>
+        record.rows.push({ t: performance.now(), kind, event, name });
+      if (mode === "chokidar-ready-burst") {
+        record.watcher = chokidar(folder, {
+          depth: 0,
+          ignoreInitial: true,
+          atomic: true,
+          awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 },
+        });
+        record.watcher.on("raw", (e, n) => log("raw", e, n));
+        record.watcher.on("all", (e, n) => log("all", e, n));
+        record.ready = new Promise((resolve) =>
+          record.watcher.once("ready", () => {
+            log("ready");
+            record.removedAt = performance.now();
+            fs.unlinkSync(path.join(folder, "target.mmd"));
+            resolve();
+          }),
+        );
+      } else {
+        record.watcher = fs.watch(folder, (e, n) => log("raw", e, n));
+        record.removedAt = performance.now();
+        fs.unlinkSync(path.join(folder, "target.mmd"));
+      }
+      cases.push(record);
+    }
+    await Promise.all(cases.map((c) => c.ready));
+    if (mode === "native-close-burst") {
+      for (let i = 0; i < cases.length; i += 2) cases[i].watcher.close();
+    }
+    await delay(1100);
+    for (const c of cases) {
+      c.observed = c.rows.some(
+        (r) =>
+          r.t >= c.removedAt &&
+          ((r.kind === "raw" && r.name === "target.mmd") ||
+            (r.kind === "all" && r.event === "unlink")),
+      );
+      c.healthAt = performance.now();
+      fs.writeFileSync(path.join(c.folder, "health"), "healthy");
+    }
+    await delay(200);
+    for (const c of cases) {
+      c.healthy = c.rows.some(
+        (r) => r.t >= c.healthAt && r.kind === "raw" && r.name === "health",
+      );
+      const { watcher, ready, ...data } = c;
+      results.push({ mode, round, ...data });
+      await watcher.close();
+    }
+    await fsp.rm(root, { recursive: true });
+  }
+}
+fs.writeFileSync(
+  path.join(base, "burst-traces.json"),
+  JSON.stringify(results, null, 2),
+);
+console.log(
+  JSON.stringify(
+    modes.map((mode) => ({
+      mode,
+      total: results.filter((r) => r.mode === mode).length,
+      lost: results.filter((r) => r.mode === mode && !r.observed).length,
+      lostButHealthy: results.filter(
+        (r) => r.mode === mode && !r.observed && r.healthy,
+      ).length,
+    })),
+    null,
+    2,
+  ),
+);

@@ -1,0 +1,12 @@
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ✓ tests/unit/documentViewMigration.spec.ts (7 tests) 39ms
+ ✓ tests/unit/legacyRecovery.spec.ts (21 tests) 53ms
+ ✓ tests/unit/documentStore.spec.ts (57 tests) 32ms
+
+ Test Files  3 passed (3)
+      Tests  85 passed (85)
+   Start at  02:37:44
+   Duration  536ms (environment 62%, tests 22%, transform 7%, import 7%, setup 1%, worker 1%)
+

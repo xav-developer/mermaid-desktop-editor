@@ -1,0 +1,259 @@
+[
+  {
+    "t": 172.664167,
+    "kind": "identity",
+    "variant": "head",
+    "cwd": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/head",
+    "pid": 77698,
+    "node": "v26.13.0",
+    "platform": "darwin",
+    "rounds": 4,
+    "count": 16
+  },
+  {
+    "t": 178.989875,
+    "kind": "save.start",
+    "case": "head/0/immediate/0"
+  },
+  {
+    "t": 179.167542,
+    "kind": "save.start",
+    "case": "head/0/immediate/1"
+  },
+  {
+    "t": 179.227209,
+    "kind": "save.start",
+    "case": "head/0/immediate/2"
+  },
+  {
+    "t": 179.233375,
+    "kind": "save.start",
+    "case": "head/0/immediate/3"
+  },
+  {
+    "t": 179.23883400000003,
+    "kind": "save.start",
+    "case": "head/0/immediate/4"
+  },
+  {
+    "t": 179.24412500000003,
+    "kind": "save.start",
+    "case": "head/0/immediate/5"
+  },
+  {
+    "t": 179.250167,
+    "kind": "save.start",
+    "case": "head/0/immediate/6"
+  },
+  {
+    "t": 179.25479199999998,
+    "kind": "save.start",
+    "case": "head/0/immediate/7"
+  },
+  {
+    "t": 179.26700000000002,
+    "kind": "save.start",
+    "case": "head/0/immediate/8"
+  },
+  {
+    "t": 179.28316700000002,
+    "kind": "save.start",
+    "case": "head/0/immediate/9"
+  },
+  {
+    "t": 179.296209,
+    "kind": "save.start",
+    "case": "head/0/immediate/10"
+  },
+  {
+    "t": 179.30225,
+    "kind": "save.start",
+    "case": "head/0/immediate/11"
+  },
+  {
+    "t": 179.305959,
+    "kind": "save.start",
+    "case": "head/0/immediate/12"
+  },
+  {
+    "t": 179.30916700000003,
+    "kind": "save.start",
+    "case": "head/0/immediate/13"
+  },
+  {
+    "t": 179.31220900000002,
+    "kind": "save.start",
+    "case": "head/0/immediate/14"
+  },
+  {
+    "t": 179.315125,
+    "kind": "save.start",
+    "case": "head/0/immediate/15"
+  },
+  {
+    "t": 179.66133399999998,
+    "kind": "save.return",
+    "case": "head/0/immediate/0",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.259042,
+    "kind": "save.return",
+    "case": "head/0/immediate/1",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.31554200000002,
+    "kind": "save.return",
+    "case": "head/0/immediate/2",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.352875,
+    "kind": "save.return",
+    "case": "head/0/immediate/3",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.37441700000002,
+    "kind": "save.return",
+    "case": "head/0/immediate/4",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.40041700000003,
+    "kind": "save.return",
+    "case": "head/0/immediate/5",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.422792,
+    "kind": "save.return",
+    "case": "head/0/immediate/6",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.44108400000002,
+    "kind": "save.return",
+    "case": "head/0/immediate/7",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.462542,
+    "kind": "save.return",
+    "case": "head/0/immediate/8",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.497917,
+    "kind": "save.return",
+    "case": "head/0/immediate/9",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.53070900000003,
+    "kind": "save.return",
+    "case": "head/0/immediate/10",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.551834,
+    "kind": "save.return",
+    "case": "head/0/immediate/11",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.569584,
+    "kind": "save.return",
+    "case": "head/0/immediate/12",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.58775,
+    "kind": "save.return",
+    "case": "head/0/immediate/13",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.602792,
+    "kind": "save.return",
+    "case": "head/0/immediate/14",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.61658400000002,
+    "kind": "save.return",
+    "case": "head/0/immediate/15",
+    "save": {
+      "ok": false,
+      "code": "UNKNOWN",
+      "message": "Некорректный запрос."
+    }
+  },
+  {
+    "t": 180.647959,
+    "kind": "error",
+    "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\nfalse !== true\n",
+    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\nfalse !== true\n\n    at file:///private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/saveas-burst.mjs:34:264\n    at async Promise.all (index 0)\n    at async file:///private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/saveas-burst.mjs:33:3"
+  }
+]

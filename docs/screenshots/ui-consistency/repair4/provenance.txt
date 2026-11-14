@@ -1,0 +1,34 @@
+Repair 4/5, не новый budget.
+
+Независимый tester: исходная directory
+/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/
+В independent/ побайтово скопированы staged-missing-probe.mjs (имя дополнено .txt),
+все исходные *.txt и *.json (JSON дополнены .txt, чтобы сохранить raw formatting).
+Это результаты tester на Repair 3, не новые запуски implementation agent.
+В частности, successful focused/static/unit/E2E и external failed probe сохранены
+одновременно: green suites не заменяют failed scenario.
+
+staged-missing-probe.txt: exit 1, delay=600 ms → missingCount=0;
+control delay=0 → missingCount=1. Actual close promises завершились, handles=0.
+verified-identity.json.txt фиксирует HEAD/docs17, source и testedBuild.
+FileWatcher SHA-256:
+a2ece41251231cf5f32571bbe357e2222413899f2c759d17da82cd28bcc7347e
+Build SHA-256:
+842f02cf2ee1d476d8b59b7fdaa08caf3e75ab2072ed712ce32c1bd277c715e4
+
+Reviewer: только inline handoff parent — тот же controlled-boundary finding,
+delayed 600 ms: 0 missing, fast control: 1. Отдельный raw artifact и source hash
+reviewer не получены. Native add/read→delete flow reviewer прочитал, но не запускал.
+В этой фазе flow отдельно проверен policy regression через native EventEmitter
+boundary; это не доказательство реального OS callback delivery.
+
+Новые запуски исполнителя:
+external-red.txt — неизменённый исходный probe на Repair 3, exit 1.
+external-green.txt — тот же script и assertions после targeted fix, exit 0.
+red-coherence.txt — 8 failures / 2 positive controls до production fix.
+green-coherence.txt / final-focused.txt / final-unit.txt — отдельные новые результаты.
+Исторический Save As UNKNOWN этим defect не объясняется.
+
+historical-geometry.txt — повторный запуск неизменённого geometry verifier Repair 3
+на прежних captures. Фраза «33 новых PNG» в его raw output относится к Repair 3,
+не означает capture в Repair 4. В Repair 4 новых PNG нет.

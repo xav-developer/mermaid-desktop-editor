@@ -1,0 +1,33 @@
+Рабочая директория: /Users/krok/Job/PHPStorm/distribute/mmd
+D=/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT
+
+node /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/staged-missing-probe.mjs
+# original-probe.txt: exit0, exact unchanged script; delay0=492.239ms / delay600=388.349ms missing, one content read each, actual close done / zero native handles
+npx --no-install vitest run tests/unit/{directoryExplorerPolicy,explorerStorePolicy,saveAsNativeDelivery,fileMetadataPolicy,fileMetadataCoherence,stagedFileMetadata,directoryMetadataPolicy,directorySymlink,directoryExplorer,explorerStore,fileWatcher,docHandlers}.spec.ts
+# focused.txt: exit0, 161 passed / 12 files
+npm run lint
+# lint.txt: exit0
+npm run format:check
+# format-check.txt: exit0
+npm run typecheck
+# typecheck.txt: node/web/e2e exit0
+npm run test:unit
+# unit.txt: exit1, 445 passed / 1 failed, 35 files. directorySymlink.spec.ts:127 root/native rejected=[] in original1000ms. UNKNOWN; no causal failed trace. Not claimed PRE_EXISTING or production regression.
+npx --no-install tsc --noEmit -p "$D/tsconfig.tests.json"
+# typecheck-scoped.txt: exit0; unchanged copy repair4/tsconfig.tests.json.txt
+node "$D/verify-evidence.mjs"
+# evidence-rebuilt.txt, evidence-final.txt: exit0; unchanged copy repair4/verify-evidence.mjs.txt
+node "$D/verify-geometry.mjs"
+# geometry.txt: exit0; unchanged Repair3 script; historical captures, not new Repair4 captures
+
+test ! -e "$D/not-a-packaged-executable"
+env -u CI MDE_PACKAGED_EXECUTABLE="$D/not-a-packaged-executable" npm run test:e2e -- --output="$D/playwright-results"
+# e2e.txt: exit0, 172 passed / 1 optional packaged skip, 5.4min, no retries
+
+# После full E2E ровно один заранее ограниченный diagnostic, diagnostic-plan.txt:
+NODE_OPTIONS="--import=$D/trace-native.mjs" npx --no-install vitest run tests/unit/directorySymlink.spec.ts -t 'root / native'
+# native-diagnostic.txt: exit0, 1 passed / 3 excluded by filter. fs.watch/lstat pass-through trace native-diagnostic-*.jsonl. Никаких synthetic/suppressed callbacks. Не заменяет failed full-unit.
+
+# coherence-summary.json: checked latencies <1000ms, binding/version, duplicates/cleanup assertions on own logs
+# failure-source-comparison.json: unchanged local runtime import closure of failed test; FileWatcher not imported. Not causal reconstruction of failed execution.
+# verified-identity.json: source/build hashes. identity-before.json == identity-after.json: all634 paths unchanged; git status/binary diff same; original external probe SHA unchanged.

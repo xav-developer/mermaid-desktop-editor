@@ -25,8 +25,7 @@ import SettingsDialog from './components/SettingsDialog.vue'
 import { examples } from './examples'
 import { documentSource } from './editor/documentSource'
 import { t } from './i18n'
-import { language } from './i18n'
-import { mermaidBlocks, blockSource } from '@shared/markdown'
+import { isRestorableRecovery } from '@shared/validators'
 import { SerialQueue } from '@shared/SerialQueue'
 import { createExplorerStore } from './stores/explorerStore'
 import FileExplorer from './components/FileExplorer.vue'
@@ -80,16 +79,6 @@ const errorDismissed = ref(false)
 const workspace = ref<HTMLElement | null>(null)
 const editorRef = ref<InstanceType<typeof EditorPane> | null>(null)
 const previewRef = ref<InstanceType<typeof PreviewPane> | null>(null)
-const batch = ref<{
-  sources: Array<{ index: number; source: string; selected: boolean }>
-  name: string
-  theme: ResolvedTheme
-  overwrite: boolean
-  running: boolean
-  canceled: boolean
-  token: string | null
-  results: string[]
-} | null>(null)
 
 async function copyDiagram(): Promise<void> {
   const tab = activeTab.value
@@ -107,73 +96,6 @@ async function copyDiagram(): Promise<void> {
     )
   } catch {
     ui.toast(t('clipboardFailed'), 'error')
-  }
-}
-function openBatch(): void {
-  const tab = activeTab.value
-  if (!tab || tab.format !== 'markdown') return
-  batch.value = {
-    sources: mermaidBlocks(tab.content).map((block, index) => ({
-      index: index + 1,
-      source: blockSource(tab.content, block),
-      selected: true
-    })),
-    name: tab.displayName,
-    theme: theme.value,
-    overwrite: false,
-    running: false,
-    canceled: false,
-    token: null,
-    results: []
-  }
-}
-async function cancelBatch(): Promise<void> {
-  const job = batch.value
-  if (!job) return
-  job.canceled = true
-  await api.render.cancel('export')
-  if (job.token) await api.export.batchEnd(job.token)
-  if (!job.running) batch.value = null
-}
-async function runBatch(): Promise<void> {
-  const job = batch.value
-  if (!job || job.running) return
-  job.running = true
-  const renderLanguage = language.value
-  try {
-    job.token = await api.export.batchStart({ name: job.name, overwrite: job.overwrite })
-    if (!job.token) return
-    for (const item of job.sources.filter((item) => item.selected)) {
-      if (job.canceled) break
-      const rendered = await api.render.run({
-        code: item.source,
-        theme: job.theme,
-        language: renderLanguage,
-        kind: 'export'
-      })
-      if (job.canceled) break
-      if (rendered.kind !== 'ok') {
-        job.results.push(`${item.index}: ${rendered.kind === 'error' ? rendered.message : rendered.kind}`)
-        continue
-      }
-      const prepared = prepareSvgForExport(rendered.svg, rendered.width, rendered.height)
-      if (!prepared.ok) {
-        job.results.push(`${item.index}: ${prepared.reason}`)
-        continue
-      }
-      const result = await api.export.batchWrite(job.token, item.index, {
-        svg: prepared.value.svg
-      })
-      job.results.push(
-        `${item.index}: ${result.ok ? `${t(result.skipped ? 'batchSkipped' : 'batchWritten')} ${result.path}` : result.canceled ? t('cancel') : result.message}`
-      )
-      if (!result.ok && result.canceled) break
-    }
-  } catch {
-    job.results.push(t('EXPORT_WRITE_FAILED'))
-  } finally {
-    if (job.token) await api.export.batchEnd(job.token)
-    job.running = false
   }
 }
 
@@ -390,17 +312,7 @@ function persistSession(): void {
 }
 
 watch(
-  () => [
-    documents.state.activeId,
-    documents.state.tabs.map((tab) => [
-      tab.path,
-      tab.content,
-      tab.view,
-      tab.blockViews,
-      tab.blockIds,
-      tab.selectedBlock
-    ])
-  ],
+  () => [documents.state.activeId, documents.state.tabs.map((tab) => [tab.path, tab.content, tab.view])],
   () => persistSession(),
   { deep: true }
 )
@@ -581,9 +493,15 @@ async function runExport(): Promise<void> {
 }
 
 async function restoreRecovery(entry: RecoveryEntryMeta): Promise<void> {
+  if (entry.restorable === false) return
   const full = await api.recovery.read(entry.docId)
   if (!full) {
     ui.toast(t('recoveryCorrupt'), 'error')
+    return
+  }
+  if (!isRestorableRecovery(full)) {
+    ui.toast(t('recoveryUnsupported'), 'error')
+    recoveryEntries.value = await api.recovery.list()
     return
   }
   let restored: DocumentTab
@@ -841,9 +759,6 @@ onBeforeUnmount(() => {
       >
         {{ t('copySvg') }}
       </button>
-      <button v-if="activeTab?.format === 'markdown'" class="tool-btn" type="button" @click="openBatch">
-        {{ t('batchExport') }}
-      </button>
       <button class="tool-btn" type="button" @click="ui.openDialog('settings')">{{ t('settings') }}</button>
       <button class="tool-btn" type="button" @click="ui.openDialog('gallery')">{{ t('gallery') }}</button>
       <button
@@ -894,16 +809,7 @@ onBeforeUnmount(() => {
             :visible="showEditor"
             :preferences="settings.state.settings.editor"
             @change="(docId, content) => documents.setSource(docId, content)"
-            @raw="documents.setContent"
             @cursor="(docId, line, column) => documents.setCursor(docId, { line, column })"
-            @block="
-              (docId, index) => {
-                const tab = documents.findTab(docId)
-                if (tab) {
-                  documents.selectBlock(docId, index)
-                }
-              }
-            "
             @scroll="
               (docId, scroll) => {
                 const tab = documents.findTab(docId)
@@ -951,27 +857,6 @@ onBeforeUnmount(() => {
     <div v-if="activeTab?.recoveryError" role="alert">{{ t(activeTab.recoveryError) }}</div>
 
     <AboutDialog v-if="ui.state.dialog === 'about'" :info="appInfo" @close="ui.closeDialog()" />
-    <BaseDialog v-if="batch" :title="t('batchExport')" @close="cancelBatch">
-      <label
-        ><input v-model="batch.overwrite" type="checkbox" :disabled="batch.running" />{{
-          t('batchOverwrite')
-        }}</label
-      >
-      <p v-if="!batch.overwrite">{{ t('skipExisting') }}</p>
-      <label v-for="item in batch.sources" :key="item.index" style="display: block"
-        ><input v-model="item.selected" type="checkbox" :disabled="batch.running" />{{ t('block') }}
-        {{ item.index }}</label
-      >
-      <button
-        type="button"
-        :disabled="batch.running || batch.canceled || !batch.sources.some((item) => item.selected)"
-        @click="runBatch"
-      >
-        {{ t('exportAction') }}
-      </button>
-      <button type="button" @click="cancelBatch">{{ t('cancel') }}</button>
-      <p v-for="(result, index) in batch.results" :key="index">{{ result }}</p>
-    </BaseDialog>
     <SettingsDialog
       v-if="ui.state.dialog === 'settings'"
       :settings="settings.state.settings"

@@ -1,0 +1,34 @@
+{
+  "source": "final-unit.txt",
+  "checks": "PASS: automatic publication before read; unavailable; actual closes; original assertions unchanged except approved proof transfer",
+  "summaries": [
+    {
+      "mode": "native",
+      "relativePath": "",
+      "automaticPublicationMs": 86.686083,
+      "unavailableMs": 103.228375,
+      "allClosesSettled": true
+    },
+    {
+      "mode": "suppressed",
+      "relativePath": "",
+      "automaticPublicationMs": 325.28241599999996,
+      "unavailableMs": 356.64662500000003,
+      "allClosesSettled": true
+    },
+    {
+      "mode": "native",
+      "relativePath": "branch",
+      "automaticPublicationMs": 84.0458329999999,
+      "unavailableMs": 101.53445799999986,
+      "allClosesSettled": true
+    },
+    {
+      "mode": "suppressed",
+      "relativePath": "branch",
+      "automaticPublicationMs": 324.9652920000001,
+      "unavailableMs": 356.97241699999995,
+      "allClosesSettled": true
+    }
+  ]
+}

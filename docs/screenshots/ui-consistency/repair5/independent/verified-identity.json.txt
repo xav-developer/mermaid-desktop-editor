@@ -1,0 +1,28 @@
+{
+  "head": "2ec17e2215be87a7ce7ebed55d88b71cb3975840",
+  "docs17sha": "72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870",
+  "build": {
+    "fileCount": 102,
+    "sha256": "6794bcf2aa15eb0c4ef9041f0de7077e2736b8dcb074fd166ecc799379fe429d",
+    "excludedBasenames": [
+      ".DS_Store"
+    ],
+    "entrypoints": {
+      "main/index.js": "433393e951b87d7d2bbf6f1bcf34ad1e9782c6b3bb2179aa4a3ad4711ff5ce3b",
+      "preload/index.js": "ac285857de5711b3f1e5cbbdaabb1d9cd11f56399d06fed46ec5d5794d61f294",
+      "preload/render.js": "85a4c16cd0eac81f5cd8b2ad65145b3487b4b271a92401dfa73add1901296a45",
+      "renderer/assets/index-B3_gjwpe.css": "d854e4154975f08955a3c86750467163bcf08822cfa8414df4e22f10c6752634",
+      "renderer/assets/index-CiLqFsdm.js": "6d613b382692a84b4efb9daecaae38d7fcb9fb64d0e3a41a8e84324c0f1afdb0",
+      "renderer/index.html": "ca67eb33c7e20c09cbbd79ea443e3099231d647a96cfa09297f53f1233bdb88c",
+      "renderer/render.html": "0de13eef868e7db279e74061baffe9604e39c8290238f8443632b2a0e1c90b73"
+    }
+  },
+  "source": {
+    "src/main/services/FileWatcher.ts": "a4fdc0108cb604828d9dba6e1ca2dddf4c138dba0ffb01c64399db0253fb5f71",
+    "src/main/services/DirectoryExplorer.ts": "9cfb46fbcdcd29ec9c2030ff97cdd9bcecd41dc2a2f69d26572b5ce6be5d63db",
+    "src/renderer/src/stores/explorerStore.ts": "0d8e473bd6593d7f0359dcece9622ffed96f8293709d5f20d477f8eff988630c",
+    "tests/unit/fileMetadataCoherence.spec.ts": "1b2e8901846b671a7e59271adb4b410624b1ebc979276107c5e64f7359667f9a",
+    "tests/unit/stagedFileMetadata.spec.ts": "4723c99bb655d855426b626f0200b58a859326c2ae02d4c6f781694ad5209563",
+    "tests/unit/directorySymlink.spec.ts": "00b46cdcefad4e66a134055971a64611ada8d3aaafef7323f497e3068610aad2"
+  }
+}

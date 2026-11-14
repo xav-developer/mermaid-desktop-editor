@@ -1,0 +1,329 @@
+import { watch } from '/Users/krok/Job/PHPStorm/distribute/mmd/node_modules/chokidar/index.js';
+import { promises as nodeFs } from 'node:fs';
+import path from 'node:path';
+import { SerialQueue } from './SerialQueue.mjs';
+import { t } from './i18n.mjs';
+const POLL_INTERVAL_MS = 30_000;
+/**
+ * Отслеживание внешних изменений открытых файлов.
+ * chokidar с awaitWriteFinish корректно обрабатывает atomic-save (temp + rename).
+ * Периодический stat — страховка от пропущенных событий (спецификация §7.4).
+ */
+export class FileWatcher {
+    fs;
+    logger;
+    emit;
+    queue = new SerialQueue();
+    entries = new Map();
+    sequence = 0;
+    binding = 0;
+    closing = new Set();
+    constructor(fs, logger, emit) {
+        this.fs = fs;
+        this.logger = logger;
+        this.emit = emit;
+    }
+    watch(docId, realPath, known) {
+        this.unwatch(docId);
+        this.entries.set(docId, this.createEntry(docId, realPath, known));
+        return { binding: this.entries.get(docId).binding, version: ++this.sequence };
+    }
+    createEntry(docId, realPath, known) {
+        const entry = {
+            missing: known.hash === null,
+            format: known.format,
+            identity: known.identity ?? null,
+            docId,
+            binding: ++this.binding,
+            unpublished: [],
+            publishedVersion: 0,
+            ready: Promise.resolve(),
+            watcher: this.nativeWatcher(realPath),
+            realPath,
+            knownHash: known.hash,
+            lastMtimeMs: known.mtimeMs,
+            lastSize: known.size,
+            poll: setInterval(() => this.check(entry, true), POLL_INTERVAL_MS),
+            closed: false
+        };
+        this.connect(entry);
+        entry.poll.unref?.();
+        this.logger.debug('watch.start', { docId: docId.slice(0, 8) });
+        return entry;
+    }
+    nativeWatcher(realPath) {
+        return watch(path.dirname(realPath), {
+            depth: 0,
+            ignoreInitial: true,
+            awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 },
+            atomic: true,
+            followSymlinks: true
+        });
+    }
+    check(entry, poll = false) {
+        void this.queue
+            .run(entry.docId, async () => {
+            if (entry.closed)
+                return;
+            if (poll) {
+                const stat = await this.fs.stat(entry.realPath);
+                if (!entry.missing &&
+                    stat.exists &&
+                    stat.mtimeMs === entry.lastMtimeMs &&
+                    stat.size === entry.lastSize)
+                    return;
+            }
+            await this.handleChange(entry);
+        })
+            .catch(() => this.publish(entry, { type: 'error', message: t('watchFailed') }));
+    }
+    connect(entry) {
+        let ready;
+        entry.ready = new Promise((resolve) => {
+            ready = resolve;
+        });
+        if (!globalThis.__ignoreNative)
+            entry.watcher.on('change', () => this.check(entry));
+        if (!globalThis.__ignoreNative)
+            entry.watcher.on('add', () => this.check(entry));
+        if (!globalThis.__ignoreNative)
+            entry.watcher.on('unlink', () => this.check(entry));
+        entry.watcher.on('ready', () => {
+            ready();
+            this.check(entry);
+        });
+        entry.watcher.on('error', (error) => {
+            const message = error instanceof Error ? error.message.slice(0, 200) : 'watch error';
+            this.logger.warn('watch.error', { docId: entry.docId.slice(0, 8), message });
+            ready();
+            this.publish(entry, { type: 'error', message });
+        });
+    }
+    async beginWrite(docId, target, known, expectedHash) {
+        const current = this.entries.get(docId);
+        const staged = current?.realPath !== target;
+        const entry = staged ? this.createEntry(docId, target, known) : current;
+        // Чтение могло завершиться уже внутри Save, до beginWrite. Его публикация
+        // ждёт registry.operations; включаем snapshot в outcome, а не только в поздний IPC.
+        const token = {
+            entry,
+            staged,
+            created: entry.missing,
+            expectedHash,
+            external: entry.unpublished.some((event) => event.type !== 'error'),
+            events: [...entry.unpublished],
+            tentative: []
+        };
+        entry.write = token;
+        await entry.ready;
+        await this.queue.run(docId, () => this.handleChange(entry));
+        token.created ||= entry.missing;
+        return token;
+    }
+    async finishWrite(token, success) {
+        const entry = token.entry;
+        if (success && token.created) {
+            // awaitWriteFinish может поглотить add→unlink нового файла. До ответа Save
+            // включаем созданный файл в initial scan; старая подписка пока продолжает чтения.
+            const previous = entry.watcher;
+            entry.watcher = this.nativeWatcher(entry.realPath);
+            this.connect(entry);
+            await entry.ready;
+            this.closeWatcher(previous);
+        }
+        return this.queue.run(entry.docId, async () => {
+            await this.handleChange(entry);
+            entry.write = undefined;
+            if (success && token.staged) {
+                this.unwatch(entry.docId);
+                this.entries.set(entry.docId, entry);
+            }
+            const events = success
+                ? token.events
+                : [...token.events, ...token.tentative].sort((a, b) => a.observation.version - b.observation.version);
+            if (!success && token.staged)
+                this.closeEntry(entry);
+            return { observation: { binding: entry.binding, version: this.sequence }, events };
+        });
+    }
+    acknowledge(docId, observation) {
+        const entry = this.entries.get(docId);
+        if (!entry || entry.binding !== observation.binding || entry.publishedVersion >= observation.version)
+            return false;
+        entry.publishedVersion = observation.version;
+        entry.unpublished = entry.unpublished.filter((event) => event.observation.version > observation.version);
+        return true;
+    }
+    finishRename(docId, observation) {
+        const entry = this.entries.get(docId);
+        if (entry?.binding !== observation.binding || entry.renamed?.observation.version !== observation.version)
+            return;
+        // Дедупликация действует только до завершения попытки rebind. После отказа
+        // следующее native/poll/reconcile чтение может повторить её без изменения файла.
+        entry.renamed = undefined;
+    }
+    async readSnapshot(docId, read) {
+        return this.queue.run(docId, async () => {
+            const disk = await read();
+            const entry = this.entries.get(docId);
+            if (!entry)
+                return disk;
+            const observation = { binding: entry.binding, version: ++this.sequence };
+            // Snapshot возвращается вызывающему как конфликт. Повторное чтение тех же
+            // bytes watcher не должно превращать keep(D1) в якобы новую D2.
+            entry.knownHash = disk.hash;
+            entry.lastMtimeMs = disk.mtimeMs;
+            entry.lastSize = disk.size;
+            entry.missing = !disk.exists || disk.content === null;
+            await this.handleChange(entry);
+            return { ...disk, observation };
+        });
+    }
+    publish(entry, change, own = false) {
+        if (entry.closed)
+            return;
+        const event = {
+            ...change,
+            path: entry.realPath,
+            observation: { binding: entry.binding, version: ++this.sequence }
+        };
+        const token = entry.write;
+        if (token) {
+            if (own && !token.external)
+                token.tentative.push(event);
+            else {
+                if (change.type !== 'error')
+                    token.external = true;
+                token.events.push(event);
+            }
+        }
+        else {
+            entry.unpublished.push(event);
+            this.emit(entry.docId, event);
+        }
+        return event.observation;
+    }
+    /** Обновляет известное состояние после открытия/сохранения/применения изменений. */
+    noteFileState(docId, state) {
+        const entry = this.entries.get(docId);
+        if (!entry)
+            return;
+        void this.queue.run(docId, async () => {
+            if (entry.closed)
+                return;
+            entry.knownHash = state.hash;
+            entry.lastMtimeMs = state.mtimeMs;
+            entry.lastSize = state.size;
+            entry.missing = false;
+            await this.handleChange(entry);
+        });
+    }
+    unwatch(docId) {
+        const entry = this.entries.get(docId);
+        if (!entry)
+            return;
+        this.closeEntry(entry);
+        this.entries.delete(docId);
+        this.logger.debug('watch.stop', { docId: docId.slice(0, 8) });
+    }
+    closeEntry(entry) {
+        entry.closed = true;
+        clearInterval(entry.poll);
+        this.closeWatcher(entry.watcher);
+    }
+    closeWatcher(watcher) {
+        const pending = watcher.close().catch((error) => {
+            this.logger.error('watch.close_failed', { message: String(error).slice(0, 200) });
+        });
+        this.closing.add(pending);
+        void pending.finally(() => this.closing.delete(pending));
+    }
+    async dispose() {
+        for (const docId of [...this.entries.keys()])
+            this.unwatch(docId);
+        await Promise.all(this.closing);
+    }
+    async handleChange(entry) {
+        if (entry.closed)
+            return;
+        const docId = entry.docId;
+        const file = await this.fs.tryReadTextFile(entry.realPath, entry.format);
+        if (entry.closed)
+            return;
+        if (!file) {
+            if (!(await this.fs.stat(entry.realPath)).exists) {
+                const moved = await findRenamedFile(entry.realPath, entry.identity);
+                if (entry.closed)
+                    return;
+                const candidate = moved ? await this.fs.tryReadTextFile(moved) : null;
+                if (entry.closed)
+                    return;
+                if (candidate &&
+                    candidate.identity.ino === entry.identity?.ino &&
+                    candidate.identity.dev === entry.identity.dev &&
+                    candidate.identity.nlink === 1) {
+                    if (entry.renamed?.realPath !== candidate.realPath ||
+                        entry.renamed.hash !== candidate.hash ||
+                        entry.renamed.mtimeMs !== candidate.mtimeMs) {
+                        const observation = this.publish(entry, {
+                            type: 'renamed',
+                            oldPath: entry.realPath,
+                            file: candidate
+                        });
+                        if (observation)
+                            entry.renamed = {
+                                realPath: candidate.realPath,
+                                hash: candidate.hash,
+                                mtimeMs: candidate.mtimeMs,
+                                observation
+                            };
+                    }
+                    entry.missing = true;
+                    return;
+                }
+            }
+            if (entry.closed)
+                return;
+            entry.renamed = undefined;
+            this.handleMissing(entry);
+            return;
+        }
+        entry.renamed = undefined;
+        entry.identity = file.identity;
+        const appeared = entry.missing;
+        entry.missing = false;
+        if (!appeared && file.hash === entry.knownHash)
+            return;
+        entry.knownHash = file.hash;
+        entry.lastMtimeMs = file.mtimeMs;
+        entry.lastSize = file.size;
+        this.logger.info('watch.changed', { docId: docId.slice(0, 8), size: file.size });
+        this.publish(entry, { type: appeared ? 'appeared' : 'changed', file }, file.hash === entry.write?.expectedHash);
+    }
+    handleMissing(entry) {
+        if (entry.closed || entry.missing)
+            return;
+        entry.missing = true;
+        this.logger.info('watch.missing', { docId: entry.docId.slice(0, 8) });
+        this.publish(entry, { type: 'missing', reason: 'deleted' });
+    }
+}
+export async function findRenamedFile(oldPath, identity) {
+    if (!identity || !identity.ino || identity.nlink !== 1)
+        return null;
+    if (await nodeFs.lstat(oldPath).catch(() => null))
+        return null;
+    const dir = path.dirname(oldPath);
+    const names = await nodeFs.readdir(dir).catch(() => []);
+    const matches = [];
+    for (const name of names) {
+        const candidate = path.join(dir, name);
+        const stat = await nodeFs.lstat(candidate).catch(() => null);
+        if (stat?.isFile() && stat.dev === identity.dev && stat.ino === identity.ino) {
+            if (stat.nlink !== 1)
+                return null;
+            matches.push(candidate);
+        }
+    }
+    return matches.length === 1 ? matches[0] : null;
+}

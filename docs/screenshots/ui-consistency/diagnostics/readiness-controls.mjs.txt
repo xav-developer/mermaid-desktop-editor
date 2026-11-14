@@ -1,0 +1,117 @@
+import fs from "node:fs";
+import { promises as fsp } from "node:fs";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { watch } from "/Users/krok/Job/PHPStorm/distribute/mmd/node_modules/chokidar/index.js";
+const base = path.dirname(new URL(import.meta.url).pathname);
+const results = [];
+const modes = [
+  "fresh-sync",
+  "aged-sync",
+  "fresh-async",
+  "aged-async",
+  "health-barrier",
+];
+for (const mode of modes) {
+  for (let round = 0; round < 3; round++) {
+    const root = await fsp.mkdtemp(path.join(base, "controls-"));
+    const records = Array.from({ length: 24 }, (_, i) => {
+      const folder = path.join(root, String(i));
+      fs.mkdirSync(folder);
+      fs.writeFileSync(path.join(folder, "target.mmd"), "base");
+      return { i, folder, rows: [] };
+    });
+    if (mode.startsWith("aged")) await delay(300);
+    for (const r of records) {
+      r.watcher = watch(r.folder, {
+        depth: 0,
+        ignoreInitial: true,
+        atomic: true,
+        awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 },
+      });
+      r.watcher.on("raw", (event, name) =>
+        r.rows.push({ t: performance.now(), kind: "raw", event, name }),
+      );
+      r.watcher.on("all", (event, name) =>
+        r.rows.push({ t: performance.now(), kind: "all", event, name }),
+      );
+      r.ready = new Promise((resolve, reject) => {
+        r.watcher.once("error", reject);
+        r.watcher.once("ready", async () => {
+          r.rows.push({ t: performance.now(), kind: "ready" });
+          if (mode === "health-barrier") {
+            const health = new Promise((done) => {
+              const listener = (_, name) => {
+                if (name === "before") {
+                  r.watcher.off("raw", listener);
+                  done();
+                }
+              };
+              r.watcher.on("raw", listener);
+            });
+            await fsp.writeFile(path.join(r.folder, "before"), "before");
+            await Promise.race([
+              health,
+              delay(1000).then(() => {
+                throw Error("no pre-delete health callback");
+              }),
+            ]);
+          }
+          r.removedAt = performance.now();
+          if (mode.endsWith("async") || mode === "health-barrier")
+            await fsp.unlink(path.join(r.folder, "target.mmd"));
+          else fs.unlinkSync(path.join(r.folder, "target.mmd"));
+          r.removedDone = performance.now();
+          resolve();
+        });
+      });
+    }
+    await Promise.all(records.map((r) => r.ready));
+    await delay(1100);
+    for (const r of records) {
+      r.raw = r.rows.some(
+        (e) =>
+          e.t >= r.removedAt && e.kind === "raw" && e.name === "target.mmd",
+      );
+      r.observed = r.rows.some(
+        (e) => e.t >= r.removedAt && e.kind === "all" && e.event === "unlink",
+      );
+      r.healthAt = performance.now();
+      fs.writeFileSync(path.join(r.folder, "after"), "after");
+    }
+    await delay(300);
+    for (const r of records) {
+      r.healthy = r.rows.some(
+        (e) => e.t >= r.healthAt && e.kind === "raw" && e.name === "after",
+      );
+      r.recovered = r.rows.some(
+        (e) => e.t >= r.healthAt && e.kind === "all" && e.event === "unlink",
+      );
+      const { watcher, ready, ...record } = r;
+      results.push({ mode, round, ...record });
+      await watcher.close();
+    }
+    await fsp.rm(root, { recursive: true });
+  }
+}
+fs.writeFileSync(
+  path.join(base, "controls-traces.json"),
+  JSON.stringify(results, null, 2),
+);
+console.log(
+  JSON.stringify(
+    modes.map((mode) => {
+      const rows = results.filter((r) => r.mode === mode);
+      return {
+        mode,
+        total: rows.length,
+        lost: rows.filter((r) => !r.observed).length,
+        noRaw: rows.filter((r) => !r.raw).length,
+        recoveredAfterHealth: rows.filter((r) => !r.observed && r.recovered)
+          .length,
+      };
+    }),
+    null,
+    2,
+  ),
+);

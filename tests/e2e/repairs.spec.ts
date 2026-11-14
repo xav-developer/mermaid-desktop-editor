@@ -248,45 +248,44 @@ for (const admission of ['create', 'open'] as const) {
   })
 }
 
-test('Markdown: empty block ввод f/l, Undo без EOL и отдельная история каждого блока', async () => {
+test('Mermaid: пустой документ, ввод f/l, Undo без EOL и отдельная история документов', async () => {
   const launched = await launchApp()
   const { page } = launched
   try {
-    const target = path.join(launched.workDir, 'blocks.md')
-    await fs.writeFile(target, '# title\n```mermaid\n```\n~~~mermaid\nsequenceDiagram\n~~~\nfooter')
+    const target = path.join(launched.workDir, 'empty.mmd')
+    const other = path.join(launched.workDir, 'sequence.mermaid')
+    await fs.writeFile(target, '')
+    await fs.writeFile(other, 'sequenceDiagram\n')
     await open(page, target)
     await page.locator('.cm-content').click()
     await page.keyboard.type('f')
     await page.keyboard.type('l')
     await expect(page.locator('.cm-content')).toHaveText('fl')
     expect((await activeTab(page)).cursor).toEqual({ line: 1, column: 3 })
-    expect((await activeTab(page)).content).toContain('```mermaid\nfl\n```')
-    const selector = page.getByRole('combobox', { name: 'Mermaid-блок' })
-    await selector.selectOption('1')
+    expect((await activeTab(page)).content).toBe('fl')
+    await open(page, other)
     await replaceEditor(page, 'sequenceDiagram\n A->>B: without EOL')
     await page.keyboard.press(undo)
     await expect(page.locator('.cm-content')).toHaveText('sequenceDiagram')
     await replaceEditor(page, 'sequenceDiagram\n A->>C: changed')
-    await selector.selectOption('0')
+    await open(page, target)
     await expect(page.locator('.cm-content')).toHaveText('fl')
     await page.locator('.cm-content').focus()
     await page.keyboard.press(undo)
     await expect(page.locator('.cm-placeholder')).toBeVisible()
-    expect((await activeTab(page)).content).toContain('```mermaid\n```')
-    await selector.selectOption('1')
+    expect((await activeTab(page)).content).toBe('')
+    await open(page, other)
     await expect(page.locator('.cm-content')).toContainText('changed')
     await page.locator('.cm-content').focus()
     await page.keyboard.press(undo)
     await expect(page.locator('.cm-content')).toHaveText('sequenceDiagram')
     expect(await save(page)).toBe(true)
-    expect(await fs.readFile(target, 'utf8')).toBe(
-      '# title\n```mermaid\n```\n~~~mermaid\nsequenceDiagram\n~~~\nfooter'
-    )
-    await fs.writeFile(target, '# external\n```mermaid\nflowchart LR\n```\n')
-    await expect.poll(async () => (await activeTab(page)).content).toContain('# external')
+    expect(await fs.readFile(other, 'utf8')).toBe('sequenceDiagram\n')
+    await fs.writeFile(other, 'flowchart LR\n')
+    await expect.poll(async () => (await activeTab(page)).content).toBe('flowchart LR\n')
     await page.locator('.cm-content').focus()
     await page.keyboard.press(undo)
-    expect((await activeTab(page)).content).toContain('# external')
+    expect((await activeTab(page)).content).toBe('flowchart LR\n')
     await expect(page.locator('.cm-content')).toHaveText('flowchart LR')
   } finally {
     await launched.close()
@@ -374,51 +373,6 @@ test('restore: отказ удаления исходной копии виде�
   }
 })
 
-test('Markdown: закрывающий fence отклоняется до editor transaction; Save/Close/recovery видят только принятый текст', async () => {
-  const launched = await launchApp({ env: { MDE_E2E_CONFIRM: 'cancel' } })
-  const { page, app } = launched
-  try {
-    const file = path.join(launched.workDir, 'reject.md')
-    await fs.writeFile(file, '# title\n```mermaid\nflowchart TD\n```\nfooter')
-    await open(page, file)
-    await replaceEditor(page, 'flowchart LR')
-    await replaceEditor(page, 'flowchart LR\n```\nUNSAVED INPUT')
-    await expect(page.getByRole('alert')).toContainText('Markdown')
-    await expect(page.locator('.cm-content')).toHaveText('flowchart LR')
-    const tab = await activeTab(page)
-    expect(tab.saveState).toBe('dirty')
-    expect(tab.content).not.toContain('UNSAVED INPUT')
-    await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()
-        .find((win) => win.webContents.getURL().endsWith('/index.html'))!
-        .webContents.send('menu:command', { command: 'file.closeTab' })
-    )
-    await expect(page.locator('.cm-content')).toHaveText('flowchart LR')
-    await expect
-      .poll(
-        async () =>
-          JSON.parse(
-            await fs
-              .readFile(path.join(launched.userData, 'recovery', `${tab.docId}.json`), 'utf8')
-              .catch(() => '{}')
-          ).content
-      )
-      .toBe(tab.content)
-    expect(await save(page)).toBe(true)
-    expect(await fs.readFile(file, 'utf8')).toBe(tab.content)
-    await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()
-        .find((win) => win.webContents.getURL().endsWith('/index.html'))!
-        .webContents.send('menu:command', { command: 'file.closeTab' })
-    )
-    await expect
-      .poll(async () => (await state(page)).tabs.some((item) => item.docId === tab.docId))
-      .toBe(false)
-  } finally {
-    await launched.close()
-  }
-})
-
 test('язык следующего native Open/Save/Close соответствует немедленному переключению', async () => {
   const launched = await launchApp()
   const { app, page } = launched
@@ -454,7 +408,7 @@ test('язык следующего native Open/Save/Close соответств�
       }
     })
     for (const [command, title] of [
-      ['file.open', 'Open Mermaid / Markdown'],
+      ['file.open', 'Open Mermaid'],
       ['file.save', 'Save diagram'],
       ['file.closeTab', 'Unsaved changes']
     ]) {
@@ -555,29 +509,26 @@ test('скрытый editor: mouse scroll, переключение файлов
 })
 
 for (const when of ['running', 'stopped'] as const) {
-  test(`Markdown blockIndex: удаление выбранного блока (${when}), restart и Save первого блока`, async () => {
+  test(`Mermaid: замена файла (${when}), restart и Save нового текста`, async () => {
     const first = await launchApp()
     let second: Awaited<ReturnType<typeof launchApp>> | null = null
     try {
-      const file = path.join(first.workDir, 'selection.md')
-      const remaining = '# Заголовок\r\n\n```mermaid\r\nflowchart TD\r\n A-->B\r\n```\nfooter\r\n'
-      await fs.writeFile(file, remaining + '~~~mermaid\nsequenceDiagram\n A->>B: removed\n~~~\n')
+      const file = path.join(first.workDir, 'selection.mmd')
+      const remaining = 'flowchart TD\r\n A-->B\r\n'
+      await fs.writeFile(file, 'sequenceDiagram\r\n A->>B: removed\r\n')
       await open(first.page, file)
-      await first.page.getByRole('combobox', { name: 'Mermaid-блок' }).selectOption('1')
       await expect(first.page.locator('.cm-content')).toContainText('removed')
       if (when === 'running') {
         await fs.writeFile(file, remaining)
-        await expect(first.page.getByRole('combobox', { name: 'Mermaid-блок' })).toHaveValue('0')
         await expect(first.page.locator('.cm-content')).toContainText('flowchart TD')
       }
       await first.close({ keepProfile: true, keepFiles: true })
       const saved = JSON.parse(await fs.readFile(path.join(first.userData, 'settings.json'), 'utf8'))
-      expect(saved.session.views.find((entry: { path: string }) => entry.path === file).view.blockIndex).toBe(
-        when === 'running' ? 0 : 1
-      )
+      expect(
+        saved.session.views.find((entry: { path: string }) => entry.path === file).view.blockIndex
+      ).toBeUndefined()
       if (when === 'stopped') await fs.writeFile(file, remaining)
       second = await launchApp({ userData: first.userData })
-      await expect(second.page.getByRole('combobox', { name: 'Mermaid-блок' })).toHaveValue('0')
       await expect(second.page.locator('.cm-content')).toHaveAttribute('contenteditable', 'true')
       await expect(second.page.locator('.cm-content')).toContainText('flowchart TD')
       await replaceEditor(second.page, 'flowchart LR\n A-->C\n')
@@ -594,7 +545,7 @@ for (const when of ['running', 'stopped'] as const) {
               .tabs.find((tab) => tab.docId === id)!.view.blockIndex,
           tab.docId
         )
-      ).toBe(0)
+      ).toBeUndefined()
     } finally {
       if (second) await second.close()
       await first.close()
@@ -649,7 +600,7 @@ test('Dismiss скрывает application error; повторная и нова
   }
 })
 
-for (const extension of ['mmd', 'md']) {
+for (const extension of ['mmd', 'mermaid']) {
   test(`hidden history ${extension}: native Undo/show/Redo и Undo/switch/return/Redo сохраняют историю и scroll`, async () => {
     const launched = await launchApp()
     const { app, page, workDir } = launched
@@ -657,8 +608,7 @@ for (const extension of ['mmd', 'md']) {
       const body =
         'flowchart TD\n A-->BEFORE\n' + Array.from({ length: 180 }, (_, i) => ` %% comment ${i}\n`).join('')
       const changed = body.replace('BEFORE', 'CHANGED')
-      const wrap = (source: string): string =>
-        extension === 'md' ? `# title\n\`\`\`mermaid\n${source}\`\`\`\nfooter` : source
+      const wrap = (source: string): string => source
       const file = path.join(workDir, `history.${extension}`),
         other = path.join(workDir, 'other.mmd')
       await fs.writeFile(file, wrap(body))
@@ -790,7 +740,7 @@ test('повторный manual rebind несовместимого формат
   }
 })
 
-for (const extension of ['mmd', 'md']) {
+for (const extension of ['mmd', 'mermaid']) {
   for (const multiline of [false, true]) {
     test(`hidden cursor ${extension}/${multiline ? 'multiline-switch' : 'inline'}: Undo → Quit без show сохраняет selection`, async () => {
       const first = await launchApp()
@@ -799,9 +749,7 @@ for (const extension of ['mmd', 'md']) {
         const body =
           'flowchart TD\n' +
           Array.from({ length: 160 }, (_, i) => `%% comment ${i} abcdefghijklmnop\n`).join('')
-        const prefix = '# title\r\n```mermaid\nflowchart LR\n```\r\n\n~~~mermaid\r\n'
-        const wrap = (source: string): string =>
-          extension === 'md' ? prefix + source.replaceAll('\n', '\r\n') + '~~~\nfooter\r\n' : source
+        const wrap = (source: string): string => source
         const file = path.join(first.workDir, `cursor.${extension}`),
           other = path.join(first.workDir, 'other-cursor.mmd')
         const cursor = multiline ? { line: 6, column: 2 } : { line: 3, column: 9 }
@@ -820,8 +768,6 @@ for (const extension of ['mmd', 'md']) {
         await open(first.page, other)
         await position(first.page, otherCursor)
         await open(first.page, file)
-        if (extension === 'md')
-          await first.page.getByRole('combobox', { name: 'Mermaid-блок' }).selectOption('1')
         await position(first.page, cursor)
         const offset =
           body
@@ -865,7 +811,7 @@ for (const extension of ['mmd', 'md']) {
         const view = saved.session.views.find((entry: { path: string }) => entry.path === file).view
         expect(view.cursor).toEqual(cursor)
         expect(Math.abs(view.scroll.top - 480)).toBeLessThanOrEqual(1)
-        if (extension === 'md') expect(view.blockIndex).toBe(1)
+        expect(view.blockIndex).toBeUndefined()
         expect(
           saved.session.views.find((entry: { path: string }) => entry.path === other).view.cursor
         ).toEqual(otherCursor)

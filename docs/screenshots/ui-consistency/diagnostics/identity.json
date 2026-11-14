@@ -1,0 +1,137 @@
+[
+  {
+    "path": "native.mjs.txt",
+    "sha256": "789d53090dfa3e967cdaf7def1650abc12dafdada7f0ffa5d1d775d02627fac4",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/native.mjs"
+  },
+  {
+    "path": "native.jsonl.txt",
+    "sha256": "fc63fdff21894e34be293271490884cf710c8f58c4f3e00252a36a02fda945fd",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/native.jsonl"
+  },
+  {
+    "path": "native-results.json.txt",
+    "sha256": "776750a6414f1edd0b45d5b9863ee8e15f129dc22d2f8552034aaf70f51cee26",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/native-results.json"
+  },
+  {
+    "path": "native-corrected-summary.json.txt",
+    "sha256": "c85e2e3e0dd24d937d6b223ef65dcc24d9ff5d5581cd75db313d7893645b46c5",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/native-corrected-summary.json"
+  },
+  {
+    "path": "burst.mjs.txt",
+    "sha256": "930361777a9eb5c6fdcca6caee2e80c925d01a9a9b16e131574ab7e3d1de0e9a",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/burst.mjs"
+  },
+  {
+    "path": "burst-summary.json.txt",
+    "sha256": "397b0afc487e78b7d43af849e9f46056444caff0813da0ae93d348aaec0d4c22",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/burst-summary.json"
+  },
+  {
+    "path": "burst-traces.json.txt",
+    "sha256": "2825761aa35310d643044b501cd62a54fca208c9c2e8f8bfb25a753e3e1b98ed",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/burst-traces.json"
+  },
+  {
+    "path": "readiness-controls.mjs.txt",
+    "sha256": "5c800824987f2aa1c57a7e54e969a9f012b0af0000f800dae773fd82725445f4",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/readiness-controls.mjs"
+  },
+  {
+    "path": "controls-summary.json.txt",
+    "sha256": "4c50ab4d06bd932a942c54258232a7c1081819119c72c986755c9052c7dd0a27",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/controls-summary.json"
+  },
+  {
+    "path": "controls-traces.json.txt",
+    "sha256": "ccddf24462a53a98967fb35f04362133411ab422453e61307cb53a84f1b9cb27",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/controls-traces.json"
+  },
+  {
+    "path": "native-aged.mjs.txt",
+    "sha256": "d263e27ea3ca6f2b24aaffe773dc015017cc9f9371b8b74d4723898a9002ba1e",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/native-aged.mjs"
+  },
+  {
+    "path": "native-aged-summary.json.txt",
+    "sha256": "c56442401e24219fd837af823c31ef06cdc339560fa0ebbd08dd7a4593b68f4e",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/native-aged-summary.json"
+  },
+  {
+    "path": "native-aged-traces.json.txt",
+    "sha256": "53b243f10cf31f41a48308479e74e9fc6a9107f5cf1e64e7c59ebc51c6d91a2d",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-native-ready-ybFJLf/native-aged-traces.json"
+  },
+  {
+    "path": "explorer-probe.mjs.txt",
+    "sha256": "f95d2e52bfe1b677eb9106967fc9156f2093132f5ac7aa309988f243343dbb4d",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/probe.mjs"
+  },
+  {
+    "path": "explorer-summary.json.txt",
+    "sha256": "cdbbc624b3a8b1b1b4b27956c185f0a55a52307efd4f4847e724d2ab30cf2a2b",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/summary.json"
+  },
+  {
+    "path": "explorer-events.json.txt",
+    "sha256": "51ec5e129e31a3b5038dbbb57257112f45a04b526572266292999cae1c966156",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/events.json"
+  },
+  {
+    "path": "explorer-scheduled-probe.mjs.txt",
+    "sha256": "ca58b8319e6248b142a47f95533912ed30f71dce67a0f0249674162497a8f468",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/probe.mjs"
+  },
+  {
+    "path": "explorer-scheduled-events.json.txt",
+    "sha256": "fb00992bd79a5be2f65933d66956e0f7f5392dd6c148c010d1b97875e11b87f9",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/events.json"
+  },
+  {
+    "path": "explorer-scheduled-summary.json.txt",
+    "sha256": "8469c19df51428da511da43eac4eae0626ad8eb2b44f1af6b5d28e4536267d38",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/summary.json"
+  },
+  {
+    "path": "saveas-saveas-burst.mjs.txt",
+    "sha256": "824b50a2d23ae34203f8e731c2f3563d815f2fe9a115a77e486224296f4658da",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/saveas-burst.mjs"
+  },
+  {
+    "path": "saveas-ts-loader.mjs.txt",
+    "sha256": "24253221873720a3cafbf7c2cf562e4eaf4c09cb492207956134a51b3b47ea98",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/ts-loader.mjs"
+  },
+  {
+    "path": "saveas-head-results.json.txt",
+    "sha256": "e85d1321b8b3d89956aec14dcad5668560f76d2bb6f58395727e49fbcc44549a",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/head-results.json"
+  },
+  {
+    "path": "saveas-current-results.json.txt",
+    "sha256": "3531bfdfd5f2a24d01419a09e48181415e1d0a510b4545507674b7114d0d8b94",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/current-results.json"
+  },
+  {
+    "path": "saveas-head-traces.json.txt",
+    "sha256": "3e5e5d942022b9d70f1493dcd5c491202fb7b6d93e4c149ae5112c50f04376b2",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/head-traces.json"
+  },
+  {
+    "path": "saveas-current-traces.json.txt",
+    "sha256": "0ae6f6e1a580e90183e239322a9b34972636d9eab7d6ba9142adfbf100c9a6f9",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/current-traces.json"
+  },
+  {
+    "path": "saveas-setup-invalid-request-traces.json.txt",
+    "sha256": "f80fdd46c593a46fa7fff1468856b75410b806cc2001d00a7998971d72ff5510",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/setup-invalid-request-traces.json"
+  },
+  {
+    "path": "saveas-setup-invalid-request-results.json.txt",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-saveas-native-CvocaJ/setup-invalid-request-results.json"
+  }
+]

@@ -245,99 +245,6 @@ test('N07/N15/N17/N18: настройки, панели, pan и одностро
   }
 })
 
-test('N10: mixed-EOL duplicate/delete и cross-block Undo', async () => {
-  const run = await launchApp()
-  try {
-    const file = path.join(run.workDir, 'blocks.md')
-    const raw = '\uFEFF# header\r\n\n```mermaid\r\nflowchart TD\n A-->B\r\n```\nTAIL\r'
-    await fs.writeFile(file, raw)
-    await run.page.evaluate((file) => window.api.doc.openPath({ path: file }), file)
-    // Открытие через штатную команду обновляет store, прямой IPC выше только проверяет dedup Main.
-    await run.page.evaluate(
-      (file) =>
-        (
-          window as unknown as { __MDE_TEST__: { openPath: (path: string) => Promise<unknown> } }
-        ).__MDE_TEST__.openPath(file),
-      file
-    )
-    await run.page.getByRole('button', { name: 'Дублировать блок' }).click()
-    await expect(run.page.locator('.pane--editor select option')).toHaveCount(2)
-    await run.page.locator('.cm-content').fill('flowchart LR\n X-->Y')
-    await run.page.locator('.pane--editor select').selectOption('0')
-    await run.page.locator('.cm-content').fill('flowchart TD\n C-->D')
-    const undo = async (redo = false) =>
-      run.app.evaluate(({ Menu, BrowserWindow }, redo) => {
-        const walk = (items: Electron.MenuItem[]): Electron.MenuItem | undefined => {
-          for (const item of items) {
-            if (item.accelerator === (redo ? 'CmdOrCtrl+Shift+Z' : 'CmdOrCtrl+Z')) return item
-            const found = item.submenu && walk(item.submenu.items)
-            if (found) return found
-          }
-          return undefined
-        }
-        const item = walk(Menu.getApplicationMenu()!.items)!
-        item.click(
-          item,
-          BrowserWindow.getAllWindows().find((win) => win.isVisible())!,
-          { triggeredByAccelerator: true }
-        )
-      }, redo)
-    await undo()
-    await expect.poll(async () => (await activeTab(run.page)).content).not.toContain('C-->D')
-    await undo()
-    await expect.poll(async () => (await activeTab(run.page)).content).not.toContain('X-->Y')
-    await undo()
-    await expect.poll(async () => (await activeTab(run.page)).content).toBe(raw.slice(1))
-    await undo(true)
-    await expect(run.page.locator('.pane--editor select option')).toHaveCount(2)
-    await undo()
-    await expect.poll(async () => (await activeTab(run.page)).content).toBe(raw.slice(1))
-    await run.page.getByRole('button', { name: 'Удалить блок' }).click()
-    await expect(run.page.locator('.pane--editor select option')).toHaveCount(0)
-    await undo()
-    await expect(run.page.locator('.pane--editor select option')).toHaveCount(1)
-    await expect.poll(async () => (await activeTab(run.page)).content).toBe(raw.slice(1))
-    await run.page.getByRole('button', { name: 'Добавить блок' }).click()
-    await expect(run.page.locator('.pane--editor select option')).toHaveCount(2)
-    const branch = (await activeTab(run.page)).content
-    await undo(true)
-    expect((await activeTab(run.page)).content).toBe(branch)
-  } finally {
-    await run.close()
-  }
-})
-
-test('N10: последний structural Undo доступен и при превышении бюджета снимков', async () => {
-  const run = await launchApp()
-  try {
-    const file = path.join(run.workDir, 'large.md')
-    const raw = '# ' + 'a'.repeat(2_100_000) + '\n```mermaid\nflowchart TD\n A-->B\n```\n'
-    await fs.writeFile(file, raw)
-    await run.page.evaluate(
-      (file) =>
-        (
-          window as unknown as { __MDE_TEST__: { openPath: (path: string) => Promise<unknown> } }
-        ).__MDE_TEST__.openPath(file),
-      file
-    )
-    await run.page.getByRole('button', { name: 'Удалить блок' }).click()
-    await run.app.evaluate(({ Menu, BrowserWindow }) => {
-      const item = Menu.getApplicationMenu()!
-        .items.flatMap((item) => item.submenu?.items ?? [])
-        .find((item) => item.accelerator === 'CmdOrCtrl+Z')!
-      item.click(
-        item,
-        BrowserWindow.getAllWindows().find((win) => win.isVisible())!,
-        { triggeredByAccelerator: true }
-      )
-    })
-    await expect.poll(async () => (await activeTab(run.page)).content === raw).toBe(true)
-    await expect(run.page.locator('.pane--editor select option')).toHaveCount(1)
-  } finally {
-    await run.close()
-  }
-})
-
 test('N12: snippet fields принимают Tab, identifiers текущего buffer и Undo сохранены', async () => {
   const run = await launchApp()
   try {
@@ -469,31 +376,23 @@ test('N14: clipboard SVG roundtrip и batch skip сохраняют готовы
     expect(svg).toContain('<svg')
     expect(svg).toContain('viewBox')
     await expect(run.page.getByText('Диаграмма скопирована', { exact: true })).toBeVisible()
-    const file = path.join(run.workDir, 'batch.md')
-    await fs.writeFile(
-      file,
-      '```mermaid\nflowchart TD\n A-->B\n```\n```mermaid\nsequenceDiagram\n A->>B: next\n```\n'
-    )
     await fs.writeFile(path.join(run.workDir, 'batch-block-001.svg'), 'existing')
     await run.app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] })
     }, run.workDir)
-    await run.page.evaluate(
-      (file) =>
-        (
-          window as unknown as { __MDE_TEST__: { openPath: (path: string) => Promise<unknown> } }
-        ).__MDE_TEST__.openPath(file),
-      file
-    )
-    await run.page.getByRole('button', { name: 'Экспорт блоков', exact: true }).click()
-    await run.page.getByRole('button', { name: 'Экспортировать', exact: true }).click()
+    const results = await run.page.evaluate(async (svg) => {
+      const token = await window.api.export.batchStart({ name: 'batch.mmd', overwrite: false })
+      if (!token) throw new Error('Missing token')
+      const results = []
+      for (const index of [1, 2]) results.push(await window.api.export.batchWrite(token, index, { svg }))
+      await window.api.export.batchEnd(token)
+      return results
+    }, svg)
     await expect
       .poll(() => fs.readFile(path.join(run.workDir, 'batch-block-002.svg'), 'utf8').catch(() => ''))
       .toContain('<svg')
     expect(await fs.readFile(path.join(run.workDir, 'batch-block-001.svg'), 'utf8')).toBe('existing')
-    await expect(run.page.getByText(/1: Пропущено/)).toBeVisible()
-    await expect(run.page.getByText(/2: Записано/)).toBeVisible()
-    await run.page.getByRole('button', { name: 'Отмена', exact: true }).click()
+    expect(results).toMatchObject([{ ok: true, skipped: true }, { ok: true }])
     expect(await fs.readFile(path.join(run.workDir, 'batch-block-002.svg'), 'utf8')).toContain('<svg')
   } finally {
     try {
@@ -504,7 +403,7 @@ test('N14: clipboard SVG roundtrip и batch skip сохраняют готовы
   }
 })
 
-test('N11: два block preview и cursor сохраняются после реального restart', async () => {
+test('Mermaid: два document preview и cursor сохраняются после реального restart', async () => {
   const run = await launchApp()
   let restarted: Awaited<ReturnType<typeof launchApp>> | undefined
   const settle = () =>
@@ -515,12 +414,11 @@ test('N11: два block preview и cursor сохраняются после ре
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
     })
   try {
-    const file = path.join(run.workDir, 'views.md')
+    const file = path.join(run.workDir, 'views.mmd')
+    const other = path.join(run.workDir, 'other.mmd')
     const comments = '%% scroll\n'.repeat(200)
-    await fs.writeFile(
-      file,
-      `\`\`\`mermaid\nflowchart TD\n A-->B\n${comments}\`\`\`\n\`\`\`mermaid\nflowchart LR\n C-->D\n${comments}\`\`\`\n`
-    )
+    await fs.writeFile(file, `flowchart TD\n A-->B\n${comments}`)
+    await fs.writeFile(other, `flowchart LR\n C-->D\n${comments}`)
     await run.page.evaluate(
       (file) =>
         (
@@ -541,7 +439,13 @@ test('N11: два block preview и cursor сохраняются после ре
     await expect.poll(() => run.page.locator('.cm-scroller').evaluate((el) => el.scrollTop)).toBe(400)
     await settle()
     const first = await run.page.locator('.preview__canvas').getAttribute('style')
-    await run.page.locator('.pane--editor select').selectOption('1')
+    await run.page.evaluate(
+      (file) =>
+        (
+          window as unknown as { __MDE_TEST__: { openPath: (file: string) => Promise<unknown> } }
+        ).__MDE_TEST__.openPath(file),
+      other
+    )
     await expect.poll(() => waitForRender(run.page)).toBe('ok')
     await run.page.getByRole('button', { name: 'Увеличить', exact: true }).click()
     await run.page.getByRole('button', { name: 'Увеличить', exact: true }).click()
@@ -558,21 +462,6 @@ test('N11: два block preview и cursor сохраняются после ре
     })
     await expect.poll(() => run.page.locator('.cm-scroller').evaluate((el) => el.scrollTop)).toBe(650)
     await settle()
-    await run.page.getByRole('button', { name: 'Дублировать блок', exact: true }).click()
-    await expect(run.page.locator('.pane--editor select option')).toHaveCount(3)
-    expect((await activeTab(run.page)).cursor).toEqual({ line: 1, column: 1 })
-    await expect.poll(() => run.page.locator('.cm-scroller').evaluate((el) => el.scrollTop)).toBe(0)
-    await run.app.evaluate(({ Menu, BrowserWindow }) => {
-      const item = Menu.getApplicationMenu()!
-        .items.flatMap((item) => item.submenu?.items ?? [])
-        .find((item) => item.accelerator === 'CmdOrCtrl+Z')!
-      item.click(
-        item,
-        BrowserWindow.getAllWindows().find((win) => win.webContents.getURL().endsWith('/index.html'))!,
-        { triggeredByAccelerator: true }
-      )
-    })
-    await expect(run.page.locator('.pane--editor select option')).toHaveCount(2)
     expect((await activeTab(run.page)).cursor).toEqual(secondCursor)
     await expect
       .poll(() => run.page.locator('.cm-scroller').evaluate((el) => Math.abs(el.scrollTop - 650)))
@@ -580,20 +469,18 @@ test('N11: два block preview и cursor сохраняются после ре
     await quitApp(run)
     await run.close({ keepProfile: true, keepFiles: true })
     const saved = JSON.parse(await fs.readFile(path.join(run.userData, 'settings.json'), 'utf8'))
-    const entries = saved.session.views.find((entry: { path: string }) => entry.path === file).view.blocks
-      .entries
-    expect(entries.map((entry: { view: { scroll: { top: number } } }) => entry.view.scroll.top)).toEqual([
-      400, 650
-    ])
+    expect(
+      saved.session.views.map((entry: { view: { scroll: { top: number } } }) => entry.view.scroll.top)
+    ).toEqual([400, 650])
     restarted = await launchApp({ userData: run.userData })
     await expect.poll(() => waitForRender(restarted!.page)).toBe('ok')
-    await expect(restarted.page.locator('.pane--editor select')).toHaveValue('1')
+    expect((await activeTab(restarted.page)).path).toBe(other)
     expect(await restarted.page.locator('.preview__canvas').getAttribute('style')).toBe(second)
     expect((await activeTab(restarted.page)).cursor).toEqual(secondCursor)
     await expect
       .poll(() => restarted!.page.locator('.cm-scroller').evaluate((el) => Math.abs(el.scrollTop - 650)))
       .toBeLessThanOrEqual(1)
-    await restarted.page.locator('.pane--editor select').selectOption('0')
+    await restarted.page.getByRole('tab', { name: /views.mmd/ }).click()
     await expect.poll(() => waitForRender(restarted!.page)).toBe('ok')
     expect(await restarted.page.locator('.preview__canvas').getAttribute('style')).toBe(first)
     expect((await activeTab(restarted.page)).cursor).toEqual(firstCursor)

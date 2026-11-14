@@ -1,0 +1,51 @@
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+const root = 'docs/screenshots/ui-consistency'
+const current = JSON.parse(fs.readFileSync(`${root}/repair3/after/measurements.json`))
+const historical = JSON.parse(fs.readFileSync(`${root}/after/measurements.json`))
+const narrow = JSON.parse(fs.readFileSync(`${root}/repair3/after/narrow-measurements.json`))
+const pngs = (dir) => fs.readdirSync(dir).filter((file) => file.endsWith('.png')).sort()
+assert.deepEqual(pngs(`${root}/repair3/after`), pngs(`${root}/after`))
+assert.equal(pngs(`${root}/repair3/after`).length, 33)
+const boundaries = (row) => Object.fromEntries(
+  ['.tab-strip', '.workspace-toolbar', '.workspace', '.explorer-workspace'].map((key) => {
+    const rect = row.geometry.rects[key]
+    return [key, { y: rect.y, height: rect.height, bottom: rect.bottom }]
+  })
+)
+const groups = []
+for (const width of [1280, 720]) {
+  for (const zoom of [1, 1.5]) {
+    const prefix = `transition-${width}-z${zoom}`
+    const rows = ['0-before', '1', '0-after'].map((suffix) => current.find((row) => row.name === `${prefix}-${suffix}`))
+    assert.deepEqual(rows.map((row) => row.geometry.tabs), [0, 1, 0])
+    assert(rows.every((row) => row.geometry.noBusy))
+    assert.deepEqual(boundaries(rows[0]), boundaries(rows[1]))
+    assert.deepEqual(boundaries(rows[0]), boundaries(rows[2]))
+    for (const row of rows)
+      assert.deepEqual(boundaries(row), boundaries(historical.find((old) => old.name === row.name)))
+    groups.push({ width, zoom, boundaries: boundaries(rows[0]) })
+  }
+}
+assert(current.some((row) => row.name === 'empty-watcher' && row.passed))
+const matrix = []
+for (const theme of ['light', 'dark']) {
+  for (const language of ['ru', 'en']) {
+    for (const state of ['tree-focused', 'button-focus-visible', 'button-hover', '720-z1.5-min']) {
+      const row = current.find((row) => row.name === `${theme}-${language}-${state}`)
+      assert(row.geometry.theme.includes(`theme-${theme}`))
+      assert.equal(row.geometry.language, language)
+      assert(row.geometry.noBusy)
+      matrix.push(row.name)
+    }
+  }
+}
+assert.equal(narrow.length, 3)
+assert(narrow.every((row) => row.data.buttons.length === 5 && row.data.preview.height > 0))
+console.log(JSON.stringify({
+  result: 'PASS: 33 новых PNG; 0→1→0 стабильны и совпадают с Repair 0 after; loading отделён; темы/языки/состояния и узкие панели присутствуют',
+  groups, matrix, narrow: narrow.map((row) => ({
+    name: row.name, explorerWidth: row.data.explorer.width, previewWidth: row.data.preview.width,
+    previewHeight: row.data.preview.height, buttons: row.data.buttons.map((button) => button.text)
+  }))
+}, null, 2))

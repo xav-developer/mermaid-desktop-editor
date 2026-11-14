@@ -1,0 +1,568 @@
+[
+  {
+    "t": 1019.072375,
+    "pid": 47067,
+    "kind": "realpath.start",
+    "id": 208,
+    "args": [
+      "/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS"
+    ]
+  },
+  {
+    "t": 1019.145,
+    "pid": 47067,
+    "kind": "realpath.end",
+    "id": 208,
+    "size": 81,
+    "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS"
+  },
+  {
+    "t": 1019.559333,
+    "pid": 47067,
+    "kind": "stat.start",
+    "id": 209,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1019.610083,
+    "pid": 47067,
+    "kind": "stat.end",
+    "id": 209,
+    "size": 4,
+    "ino": 36149122
+  },
+  {
+    "t": 1019.619583,
+    "pid": 47067,
+    "kind": "readFile.start",
+    "id": 210,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1019.69525,
+    "pid": 47067,
+    "kind": "readFile.end",
+    "id": 210,
+    "size": 4,
+    "value": "base"
+  },
+  {
+    "t": 1019.713125,
+    "pid": 47067,
+    "kind": "realpath.start",
+    "id": 211,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1019.784917,
+    "pid": 47067,
+    "kind": "realpath.end",
+    "id": 211,
+    "size": 95,
+    "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+  },
+  {
+    "t": 1019.808167,
+    "pid": 47067,
+    "kind": "access.start",
+    "id": 212,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd",
+      "2"
+    ]
+  },
+  {
+    "t": 1019.919292,
+    "pid": 47067,
+    "kind": "access.end",
+    "id": 212
+  },
+  {
+    "t": 1020.533167,
+    "pid": 47067,
+    "kind": "tree.recordObserved",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched",
+    "stat": {
+      "size": 96,
+      "mtimeMs": 1794605105844.2676,
+      "ino": 36149121
+    },
+    "trigger": "add"
+  },
+  {
+    "t": 1020.940458,
+    "pid": 47067,
+    "kind": "tree.recordObserved",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd",
+    "stat": {
+      "size": 4,
+      "mtimeMs": 1794605105844.3394,
+      "ino": 36149122
+    },
+    "trigger": "add"
+  },
+  {
+    "t": 1021.142417,
+    "pid": 47067,
+    "kind": "native.ready",
+    "roots": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched"
+    ],
+    "args": []
+  },
+  {
+    "t": 1021.153042,
+    "pid": 47067,
+    "kind": "stat.start",
+    "id": 213,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.167167,
+    "pid": 47067,
+    "kind": "stat.end",
+    "id": 213,
+    "size": 4,
+    "ino": 36149122
+  },
+  {
+    "t": 1021.169,
+    "pid": 47067,
+    "kind": "readFile.start",
+    "id": 214,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.205583,
+    "pid": 47067,
+    "kind": "readFile.end",
+    "id": 214,
+    "size": 4,
+    "value": "base"
+  },
+  {
+    "t": 1021.232875,
+    "pid": 47067,
+    "kind": "realpath.start",
+    "id": 215,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.310917,
+    "pid": 47067,
+    "kind": "realpath.end",
+    "id": 215,
+    "size": 95,
+    "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+  },
+  {
+    "t": 1021.335125,
+    "pid": 47067,
+    "kind": "access.start",
+    "id": 216,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd",
+      "2"
+    ]
+  },
+  {
+    "t": 1021.380833,
+    "pid": 47067,
+    "kind": "access.end",
+    "id": 216
+  },
+  {
+    "t": 1021.391792,
+    "pid": 47067,
+    "kind": "stat.start",
+    "id": 217,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.420292,
+    "pid": 47067,
+    "kind": "stat.end",
+    "id": 217,
+    "size": 4,
+    "ino": 36149122
+  },
+  {
+    "t": 1021.4235,
+    "pid": 47067,
+    "kind": "readFile.start",
+    "id": 218,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.500292,
+    "pid": 47067,
+    "kind": "readFile.end",
+    "id": 218,
+    "size": 4,
+    "value": "base"
+  },
+  {
+    "t": 1021.508833,
+    "pid": 47067,
+    "kind": "realpath.start",
+    "id": 219,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.56375,
+    "pid": 47067,
+    "kind": "realpath.end",
+    "id": 219,
+    "size": 95,
+    "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+  },
+  {
+    "t": 1021.574708,
+    "pid": 47067,
+    "kind": "access.start",
+    "id": 220,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd",
+      "2"
+    ]
+  },
+  {
+    "t": 1021.615792,
+    "pid": 47067,
+    "kind": "access.end",
+    "id": 220
+  },
+  {
+    "t": 1021.62775,
+    "pid": 47067,
+    "kind": "stat.start",
+    "id": 221,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.654917,
+    "pid": 47067,
+    "kind": "stat.end",
+    "id": 221,
+    "size": 4,
+    "ino": 36149122
+  },
+  {
+    "t": 1021.657667,
+    "pid": 47067,
+    "kind": "readFile.start",
+    "id": 222,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.717292,
+    "pid": 47067,
+    "kind": "readFile.end",
+    "id": 222,
+    "size": 4,
+    "value": "base"
+  },
+  {
+    "t": 1021.724833,
+    "pid": 47067,
+    "kind": "realpath.start",
+    "id": 223,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.770083,
+    "pid": 47067,
+    "kind": "realpath.end",
+    "id": 223,
+    "size": 95,
+    "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+  },
+  {
+    "t": 1021.778667,
+    "pid": 47067,
+    "kind": "access.start",
+    "id": 224,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd",
+      "2"
+    ]
+  },
+  {
+    "t": 1021.815958,
+    "pid": 47067,
+    "kind": "access.end",
+    "id": 224
+  },
+  {
+    "t": 1021.955792,
+    "pid": 47067,
+    "kind": "stat.start",
+    "id": 225,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1021.989708,
+    "pid": 47067,
+    "kind": "stat.end",
+    "id": 225,
+    "size": 4,
+    "ino": 36149122
+  },
+  {
+    "t": 1021.992292,
+    "pid": 47067,
+    "kind": "readFile.start",
+    "id": 226,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1022.069333,
+    "pid": 47067,
+    "kind": "readFile.end",
+    "id": 226,
+    "size": 4,
+    "value": "base"
+  },
+  {
+    "t": 1022.083167,
+    "pid": 47067,
+    "kind": "realpath.start",
+    "id": 227,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1022.134792,
+    "pid": 47067,
+    "kind": "realpath.end",
+    "id": 227,
+    "size": 95,
+    "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+  },
+  {
+    "t": 1022.209833,
+    "pid": 47067,
+    "kind": "access.start",
+    "id": 228,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd",
+      "2"
+    ]
+  },
+  {
+    "t": 1022.259375,
+    "pid": 47067,
+    "kind": "access.end",
+    "id": 228
+  },
+  {
+    "t": 1022.27275,
+    "pid": 47067,
+    "kind": "native.error",
+    "roots": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched"
+    ],
+    "args": [
+      {
+        "message": "ENOSPC watcher repair1",
+        "code": "ENOSPC"
+      }
+    ]
+  },
+  {
+    "t": 1022.482,
+    "pid": 47067,
+    "kind": "access.start",
+    "id": 229,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1022.53025,
+    "pid": 47067,
+    "kind": "access.end",
+    "id": 229
+  },
+  {
+    "t": 1022.534667,
+    "pid": 47067,
+    "kind": "access.start",
+    "id": 230,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd",
+      "2"
+    ]
+  },
+  {
+    "t": 1022.623875,
+    "pid": 47067,
+    "kind": "access.end",
+    "id": 230
+  },
+  {
+    "t": 1022.628833,
+    "pid": 47067,
+    "kind": "stat.start",
+    "id": 231,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1022.682667,
+    "pid": 47067,
+    "kind": "stat.end",
+    "id": 231,
+    "size": 4,
+    "ino": 36149122
+  },
+  {
+    "t": 1022.902375,
+    "pid": 47067,
+    "kind": "stat.start",
+    "id": 232,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/logs/main.log"
+    ]
+  },
+  {
+    "t": 1023.066792,
+    "pid": 47067,
+    "kind": "stat.end",
+    "id": 232,
+    "size": 134,
+    "ino": 36149125
+  },
+  {
+    "t": 1026.264125,
+    "pid": 47067,
+    "kind": "rename.start",
+    "id": 233,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/.a.mmd.47067.ab9134f140ba.tmp",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 1026.461542,
+    "pid": 47067,
+    "kind": "rename.end",
+    "id": 233
+  },
+  {
+    "t": 2033.194667,
+    "pid": 47067,
+    "kind": "stat.start",
+    "id": 234,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 2033.25,
+    "pid": 47067,
+    "kind": "stat.end",
+    "id": 234,
+    "size": 12,
+    "ino": 36149126
+  },
+  {
+    "t": 2037.298417,
+    "pid": 47067,
+    "kind": "stat.start",
+    "id": 235,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 2038.757833,
+    "pid": 47067,
+    "kind": "stat.end",
+    "id": 235,
+    "size": 12,
+    "ino": 36149126
+  },
+  {
+    "t": 2038.7745,
+    "pid": 47067,
+    "kind": "readFile.start",
+    "id": 236,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 2039.017292,
+    "pid": 47067,
+    "kind": "readFile.end",
+    "id": 236,
+    "size": 12,
+    "value": "own snapshot"
+  },
+  {
+    "t": 2039.042417,
+    "pid": 47067,
+    "kind": "realpath.start",
+    "id": 237,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+    ]
+  },
+  {
+    "t": 2039.1665,
+    "pid": 47067,
+    "kind": "realpath.end",
+    "id": 237,
+    "size": 95,
+    "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd"
+  },
+  {
+    "t": 2039.187833,
+    "pid": 47067,
+    "kind": "access.start",
+    "id": 238,
+    "args": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-watch-repair1-uEhkhS/watched/a.mmd",
+      "2"
+    ]
+  },
+  {
+    "t": 2039.306958,
+    "pid": 47067,
+    "kind": "access.end",
+    "id": 238
+  }
+]

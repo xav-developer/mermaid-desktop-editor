@@ -1,0 +1,324 @@
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ❯ tests/unit/nextImprovements.spec.ts (35 tests | 10 failed) 42ms
+   ✓ docs09: pure contracts (17)
+     ✓ нормализует diagram.svg → svg 1ms
+     ✓ нормализует diagram.SVG → svg 0ms
+     ✓ нормализует a.MD → svg 0ms
+     ✓ нормализует a.mermaid → svg 0ms
+     ✓ нормализует a.png → svg 0ms
+     ✓ нормализует a.weird → svg 0ms
+     ✓ нормализует a → svg 0ms
+     ✓ структурные операции не меняют surrounding raw bytes и mixed EOL дубликата 1ms
+     ✓ identifier набор ограничен объявлением и текущим типом, комментарии исключены 0ms
+     ✓ не предлагает identifiers внутри quoted labels: flowchart TD
+ A["label --> Ghost[inside]"] --> B 0ms
+     ✓ не предлагает identifiers внутри quoted labels: flowchart TD
+ A["label %% --> Ghost[inside]"] --> B 0ms
+     ✓ не предлагает identifiers внутри quoted labels: graph LR
+ A["`label --> Ghost[inside]`"] --> B
+ %% X-->Fake 0ms
+     ✓ не предлагает identifiers внутри quoted labels: flowchart TD
+ A["label #quot; --> Ghost[inside]"] --> B 0ms
+     ✓ aliases участников не становятся declarations; snippets используют тип текущего блока 0ms
+     ✓ diff разделяет distant hunks и ограничивает суммарный вывод до split больших входов 13ms
+     ✓ legacy false/false исправляется; preferences ограничены, NaN отвергается 0ms
+     ✓ argv относительный путь использует cwd caller, service switches не открываются 0ms
+   ❯ экспорт: реальные filesystem aliases и versions (18)
+     × alias.svg → .md, policy=undefined: отказ до чтения и side effects 8ms
+     × alias.svg → .md, policy=overwrite: отказ до чтения и side effects 2ms
+     × alias.svg → .md, policy=skip: отказ до чтения и side effects 1ms
+     × alias.svg → .MD, policy=undefined: отказ до чтения и side effects 1ms
+     × alias.svg → .MD, policy=overwrite: отказ до чтения и side effects 1ms
+     × alias.svg → .MD, policy=skip: отказ до чтения и side effects 1ms
+     × alias.svg → .Md, policy=undefined: отказ до чтения и side effects 1ms
+     × alias.svg → .Md, policy=overwrite: отказ до чтения и side effects 1ms
+     × alias.svg → .Md, policy=skip: отказ до чтения и side effects 1ms
+     × non-md alias сохраняет overwrite/skip/cancel и освобождает reservation 2ms
+     ✓ отмена перед commit сохраняет прежние bytes и освобождает резервацию 1ms
+     ✓ конкурирующие hardlink targets используют общую inode резервацию 1ms
+     ✓ отмена не вызывает подготовку/write и освобождает target 0ms
+     ✓ binary target changed во время подготовки не перезаписывается 1ms
+     ✓ не пишет поверх открытого source через symlink 1ms
+     ✓ не пишет поверх открытого source через hardlink 1ms
+     ✓ source, открытый через hardlink во время capture, защищён повторной проверкой 1ms
+     ✓ конкурирующий экспорт исключён; skip не вызывает produce; подтверждается final path 1ms
+ ❯ tests/unit/exportExtras.spec.ts (8 tests | 3 failed) 120ms
+   ✓ отмена batch перед commit сохраняет completed file, старую цель и освобождает reservation 56ms
+   ✓ начатая atomic mutation завершается после shutdown, следующая запись не начинается 54ms
+   ✓ legacy PNG payload не считается SVG ни в одном export entry point 1ms
+   ✓ clipboard failure возвращает ошибку, SVG сохраняет native format 0ms
+   ✓ одиночный SVG: сохранение, отмена диалога/overwrite и ошибка записи 2ms
+   × single IPC: canonical .MD вне registry возвращает EXPORT_WRITE_FAILED, не canceled 4ms
+   × batch IPC overwrite=false: .Md — ошибка, busy снят, used сохранён 1ms
+   × batch IPC overwrite=true: .Md — ошибка, busy снят, used сохранён 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/exportExtras.spec.ts > single IPC: canonical .MD вне registry возвращает EXPORT_WRITE_FAILED, не canceled
+AssertionError: expected { ok: true, …(2) } to deeply equal { ok: false, …(2) }
+
+- Expected
++ Received
+
+  {
+-   "code": "EXPORT_WRITE_FAILED",
+-   "message": "Не удалось записать файл экспорта.",
+-   "ok": false,
++   "ok": true,
++   "path": "/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-cancel-svg-VqdY63/diagram.svg",
++   "size": 6,
+  }
+
+ ❯ tests/unit/exportExtras.spec.ts:160:86
+    158|   vi.mocked(ctx.dialogs.saveExport).mockResolvedValue(alias)
+    159|   expect(ctx.registry.all()).toEqual([])
+    160|   expect(await call(IPC.exportSvg, { suggestedName: 'diagram.svg', svg…
+       |                                                                                      ^
+    161|     ok: false,
+    162|     code: 'EXPORT_WRITE_FAILED',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  tests/unit/exportExtras.spec.ts > batch IPC overwrite=false: .Md — ошибка, busy снят, used сохранён
+AssertionError: expected { ok: true, …(3) } to deeply equal { ok: false, …(2) }
+
+- Expected
++ Received
+
+  {
+-   "code": "EXPORT_FAILED",
+-   "message": "Не удалось записать файл экспорта.",
+-   "ok": false,
++   "ok": true,
++   "path": "/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-cancel-svg-opzSjm/diagram-block-001.svg",
++   "size": 0,
++   "skipped": true,
+  }
+
+ ❯ tests/unit/exportExtras.spec.ts:183:74
+    181|     const image = { svg: '<svg/>' }
+    182|     expect(ctx.registry.all()).toEqual([])
+    183|     expect(await call(IPC.exportBatchWrite, { token, index: 1, image }…
+       |                                                                          ^
+    184|       ok: false,
+    185|       code: 'EXPORT_FAILED',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  tests/unit/exportExtras.spec.ts > batch IPC overwrite=true: .Md — ошибка, busy снят, used сохранён
+AssertionError: expected { ok: true, …(2) } to deeply equal { ok: false, …(2) }
+
+- Expected
++ Received
+
+  {
+-   "code": "EXPORT_FAILED",
+-   "message": "Не удалось записать файл экспорта.",
+-   "ok": false,
++   "ok": true,
++   "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-cancel-svg-0KtV02/closed.Md",
++   "size": 6,
+  }
+
+ ❯ tests/unit/exportExtras.spec.ts:183:74
+    181|     const image = { svg: '<svg/>' }
+    182|     expect(ctx.registry.all()).toEqual([])
+    183|     expect(await call(IPC.exportBatchWrite, { token, index: 1, image }…
+       |                                                                          ^
+    184|       ok: false,
+    185|       code: 'EXPORT_FAILED',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > alias.svg → .md, policy=undefined: отказ до чтения и side effects
+AssertionError: promise resolved "{ …(2) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-export-target-pyeCru/closed.md",
++   "size": 6,
+  }
+
+ ❯ tests/unit/nextImprovements.spec.ts:149:69
+    147|       const produce = vi.fn(async () => Buffer.from('<svg/>'))
+    148|       const commit = vi.fn()
+    149|       await expect(writeExport(ctx, alias, produce, policy, commit)).r…
+       |                                                                     ^
+    150|         new AppError('EXPORT_WRITE_FAILED')
+    151|       )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯
+
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > alias.svg → .md, policy=overwrite: отказ до чтения и side effects
+AssertionError: promise resolved "{ …(2) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-export-target-Z0kS5o/closed.md",
++   "size": 6,
+  }
+
+ ❯ tests/unit/nextImprovements.spec.ts:149:69
+    147|       const produce = vi.fn(async () => Buffer.from('<svg/>'))
+    148|       const commit = vi.fn()
+    149|       await expect(writeExport(ctx, alias, produce, policy, commit)).r…
+       |                                                                     ^
+    150|         new AppError('EXPORT_WRITE_FAILED')
+    151|       )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯
+
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > alias.svg → .md, policy=skip: отказ до чтения и side effects
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > alias.svg → .MD, policy=skip: отказ до чтения и side effects
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > alias.svg → .Md, policy=skip: отказ до чтения и side effects
+AssertionError: promise resolved "{ size: +0, skipped: true }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "size": 0,
++   "skipped": true,
+  }
+
+ ❯ tests/unit/nextImprovements.spec.ts:149:69
+    147|       const produce = vi.fn(async () => Buffer.from('<svg/>'))
+    148|       const commit = vi.fn()
+    149|       await expect(writeExport(ctx, alias, produce, policy, commit)).r…
+       |                                                                     ^
+    150|         new AppError('EXPORT_WRITE_FAILED')
+    151|       )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯
+
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > alias.svg → .MD, policy=undefined: отказ до чтения и side effects
+AssertionError: promise resolved "{ …(2) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-export-target-Eu7zgl/closed.MD",
++   "size": 6,
+  }
+
+ ❯ tests/unit/nextImprovements.spec.ts:149:69
+    147|       const produce = vi.fn(async () => Buffer.from('<svg/>'))
+    148|       const commit = vi.fn()
+    149|       await expect(writeExport(ctx, alias, produce, policy, commit)).r…
+       |                                                                     ^
+    150|         new AppError('EXPORT_WRITE_FAILED')
+    151|       )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯
+
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > alias.svg → .MD, policy=overwrite: отказ до чтения и side effects
+AssertionError: promise resolved "{ …(2) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-export-target-Ylrp2q/closed.MD",
++   "size": 6,
+  }
+
+ ❯ tests/unit/nextImprovements.spec.ts:149:69
+    147|       const produce = vi.fn(async () => Buffer.from('<svg/>'))
+    148|       const commit = vi.fn()
+    149|       await expect(writeExport(ctx, alias, produce, policy, commit)).r…
+       |                                                                     ^
+    150|         new AppError('EXPORT_WRITE_FAILED')
+    151|       )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯
+
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > alias.svg → .Md, policy=undefined: отказ до чтения и side effects
+AssertionError: promise resolved "{ …(2) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-export-target-Vl7kIr/closed.Md",
++   "size": 6,
+  }
+
+ ❯ tests/unit/nextImprovements.spec.ts:149:69
+    147|       const produce = vi.fn(async () => Buffer.from('<svg/>'))
+    148|       const commit = vi.fn()
+    149|       await expect(writeExport(ctx, alias, produce, policy, commit)).r…
+       |                                                                     ^
+    150|         new AppError('EXPORT_WRITE_FAILED')
+    151|       )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯
+
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > alias.svg → .Md, policy=overwrite: отказ до чтения и side effects
+AssertionError: promise resolved "{ …(2) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-export-target-x1xv7l/closed.Md",
++   "size": 6,
+  }
+
+ ❯ tests/unit/nextImprovements.spec.ts:149:69
+    147|       const produce = vi.fn(async () => Buffer.from('<svg/>'))
+    148|       const commit = vi.fn()
+    149|       await expect(writeExport(ctx, alias, produce, policy, commit)).r…
+       |                                                                     ^
+    150|         new AppError('EXPORT_WRITE_FAILED')
+    151|       )
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯
+
+ FAIL  tests/unit/nextImprovements.spec.ts > экспорт: реальные filesystem aliases и versions > non-md alias сохраняет overwrite/skip/cancel и освобождает reservation
+AssertionError: expected { …(2) } to deeply equal { size: 6 }
+
+- Expected
++ Received
+
+  {
++   "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-export-target-lu7PAk/target.svg",
+    "size": 6,
+  }
+
+ ❯ tests/unit/nextImprovements.spec.ts:180:65
+    178|     expect(await fs.readFile(target, 'utf8')).toBe('old')
+    179|     expect(produce).not.toHaveBeenCalled()
+    180|     expect(await writeExport(ctx, alias, produce, 'overwrite')).toEqua…
+       |                                                                 ^
+    181|     expect(createReadStream).toHaveBeenCalledWith(target)
+    182|     expect(ctx.dialogs.confirmExport).toHaveBeenCalledWith(null, alias…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  13 failed | 30 passed (43)
+   Start at  03:14:09
+   Duration  278ms (tests 60%, transform 24%, import 13%, setup 2%, worker 1%)
+

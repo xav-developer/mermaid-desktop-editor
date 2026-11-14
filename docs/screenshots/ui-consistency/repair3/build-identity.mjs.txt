@@ -1,0 +1,25 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+
+// Read-only snapshot source/build. stdout сохраняется перед и после GUI captures.
+const hash = (file) => fs.existsSync(file)
+  ? createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+  : null
+const files = (dir, relative = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  if (entry.name === '.DS_Store') return []
+  const name = path.join(relative, entry.name)
+  return entry.isDirectory() ? files(path.join(dir, entry.name), name) : [name]
+})
+const production = files('src').map((file) => `src/${file}`).sort()
+const build = Object.fromEntries(files('out').sort().map((file) => [file, hash(`out/${file}`)]))
+console.log(JSON.stringify({
+  head: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+  environment: { platform: process.platform, arch: process.arch, node: process.version },
+  sourceFiles: Object.fromEntries(production.map((file) => [file, hash(file)])),
+  buildFiles: build,
+  buildSha256: createHash('sha256').update(
+    Object.entries(build).map(([file, digest]) => `${file}\0${digest}\n`).join('')
+  ).digest('hex')
+}, null, 2))

@@ -1,0 +1,81 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { execFileSync, spawnSync } from 'node:child_process'
+import assert from 'node:assert/strict'
+
+// Запускать из корня repository; перед запуском скопировать этот файл с расширением .mjs.
+const root = 'docs/screenshots/ui-consistency'
+const hash = (file) => fs.existsSync(file)
+  ? createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+  : null
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
+const manifest = read(`${root}/source.json`)
+const previous = read(`${root}/repair3/source-repair2.txt`)
+const captured = read(`${root}/${manifest.currentCaptureManifest}`)
+assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), manifest.head)
+assert.equal(hash('docs/17-ui-consistency-plan.md'), manifest.planSha256)
+for (const [file, expected] of Object.entries(manifest.sourceFiles))
+  assert.equal(hash(file), expected, `Source: ${file}`)
+for (const [file, expected] of Object.entries(manifest.evidenceFiles))
+  assert.equal(hash(`${root}/${file}`), expected, `Capture: ${file}`)
+for (const [file, expected] of Object.entries(manifest.portableEvidenceFiles)) {
+  assert.equal(hash(`${root}/${file}`), expected, `Portable: ${file}`)
+  assert.equal(spawnSync('git', ['check-ignore', '--no-index', '--quiet', `${root}/${file}`]).status, 1, file)
+}
+// Старые 66 PNG остаются evidence старого renderer, а не нового.
+assert.deepEqual(manifest.before, previous.before)
+assert.deepEqual(manifest.after, previous.after)
+for (const [file, expected] of Object.entries(previous.evidenceFiles))
+  assert.equal(hash(`${root}/${file}`), expected, `Historical capture: ${file}`)
+for (const [file, expected] of Object.entries(previous.portableEvidenceFiles))
+  assert.equal(hash(`${root}/${file}`), expected, `Historical evidence: ${file}`)
+for (const [file, expected] of Object.entries(captured.sourceFiles))
+  assert.equal(hash(file), expected, `Current capture source: ${file}`)
+for (const [file, expected] of Object.entries(captured.evidenceFiles))
+  assert.equal(hash(`${root}/${file}`), expected, `Current capture: ${file}`)
+assert.equal(Object.keys(captured.evidenceFiles).filter((file) => file.endsWith('.png')).length, 33)
+const files = (dir, relative = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  if (entry.name === '.DS_Store') return []
+  const name = path.join(relative, entry.name)
+  return entry.isDirectory() ? files(path.join(dir, entry.name), name) : [name]
+})
+const build = Object.fromEntries(files('out').sort().map((file) => [file, hash(`out/${file}`)]))
+const buildHash = createHash('sha256').update(
+  Object.entries(build).map(([file, digest]) => `${file}\0${digest}\n`).join('')
+).digest('hex')
+assert.equal(buildHash, manifest.testedBuild.sha256)
+assert.equal(Object.keys(build).length, manifest.testedBuild.fileCount)
+assert.deepEqual(build, captured.buildFiles)
+assert.equal(buildHash, captured.buildSha256)
+const approved = fs.readFileSync(`${root}/repair3/approved-before-plan.txt`, 'utf8')
+const plan = fs.readFileSync('docs/19-watcher-stability-plan.md', 'utf8')
+for (const [start, end] of [[1, 2], [3, 4], [4, 5]]) {
+  const section = (text) => text.slice(text.indexOf(`## ${start}.`), text.indexOf(`## ${end}.`))
+  assert.equal(section(plan), section(approved), `Immutable docs19 §${start}`)
+}
+const baseline = read(`${root}/repair3/before-identity.txt`)
+const allowed = new Set([
+  'docs/18-ui-consistency-verification.md',
+  `${root}/README.md`,
+  `${root}/source.json`,
+  'src/main/services/FileWatcher.ts',
+  'src/main/services/DirectoryExplorer.ts',
+  'src/renderer/src/stores/explorerStore.ts'
+])
+assert.equal(Object.keys(baseline).length, 450)
+for (const [file, expected] of Object.entries(baseline))
+  if (!allowed.has(file)) assert.equal(hash(file), expected, `Preserved baseline: ${file}`)
+const redPhase = read(`${root}/repair3/native-red-phase-identity.txt`)
+assert.equal(hash('tests/unit/explorerStorePolicy.spec.ts'), redPhase.sourceFiles['tests/unit/explorerStorePolicy.spec.ts'])
+const saveTest = fs.readFileSync('tests/unit/saveAsNativeDelivery.spec.ts', 'utf8')
+const originalSaveTest = saveTest.slice(0, saveTest.indexOf("\nit.skipIf(process.platform !== 'darwin')(\n"))
+assert.equal(createHash('sha256').update(originalSaveTest).digest('hex'), redPhase.sourceFiles['tests/unit/saveAsNativeDelivery.spec.ts'])
+for (const file of ['docs/18-ui-consistency-verification.md', 'docs/19-watcher-stability-plan.md', `${root}/README.md`]) {
+  for (const [, link] of fs.readFileSync(file, 'utf8').matchAll(/\]\(([^)]+)\)/g)) {
+    if (/^(https?:|#)/.test(link)) continue
+    assert(fs.existsSync(path.resolve(path.dirname(file), link.split('#')[0])), `Link: ${link}`)
+  }
+}
+execFileSync('git', ['diff', '--check'])
+console.log(`PASS: ${Object.keys(manifest.sourceFiles).length} source, ${Object.keys(manifest.evidenceFiles).length} capture evidence, ${Object.keys(manifest.portableEvidenceFiles).length} portable files, ${Object.keys(build).length} build files; 33 новых PNG и 66 исторических; baseline 450, unchanged red assertions, docs17/docs19 §1/§3/§4, links, git diff --check`)

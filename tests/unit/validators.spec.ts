@@ -4,6 +4,8 @@ import {
   validateContent,
   validateDocId,
   validateOpenPath,
+  validateRecoveryWrite,
+  validateSaveAsRequest,
   validateSaveRequest,
   validateSettingsPatch,
   validateSuggestedName,
@@ -30,7 +32,7 @@ describe('validators', () => {
   it('validates absolute paths and extensions per platform', () => {
     expect(validateOpenPath('/home/user/diagram.mmd', 'linux').ok).toBe(true)
     expect(validateOpenPath('/home/user/diagram.mermaid', 'darwin').ok).toBe(true)
-    expect(validateOpenPath('/home/user/diagram.md', 'darwin').ok).toBe(true)
+    expect(validateOpenPath('/home/user/diagram.md', 'darwin').ok).toBe(false)
     expect(validateOpenPath('/home/user/diagram.txt', 'darwin').ok).toBe(false)
     expect(validateOpenPath('diagram.mmd', 'darwin').ok).toBe(false)
     expect(validateOpenPath('C:\\work\\diagram.mmd', 'win32').ok).toBe(true)
@@ -61,6 +63,29 @@ describe('validators', () => {
     expect(validateSaveRequest({ ...base, force: 'yes' }).ok).toBe(false)
     expect(validateSaveRequest({ ...base, docId: 'bad' }).ok).toBe(false)
   })
+
+  it.each([undefined, 'mermaid', 'markdown', 'future', null])(
+    'live Save/SaveAs/recovery принимают только Mermaid: format=%s',
+    (format) => {
+      const request = {
+        docId: DOC_ID,
+        content: 'flowchart LR',
+        eol: 'lf',
+        bom: false,
+        expectedHash: HASH,
+        expectedMtimeMs: 1000,
+        path: '/diagram.mmd',
+        baseHash: HASH,
+        mtimeMs: 1000,
+        format
+      }
+      const supported = format === undefined || format === 'mermaid'
+      expect(validateSaveRequest(request).ok).toBe(supported)
+      expect(validateSaveAsRequest(request).ok).toBe(supported)
+      expect(validateRecoveryWrite(request).ok).toBe(supported)
+      expect(validateRecoveryWrite({ ...request, path: '/legacy.Md' }).ok).toBe(false)
+    }
+  )
 
   it('validates SVG', () => {
     expect(validateSvg('<svg xmlns="http://www.w3.org/2000/svg"></svg>').ok).toBe(true)

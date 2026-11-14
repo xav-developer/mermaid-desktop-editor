@@ -1,0 +1,24 @@
+{"ms":60.647790999999984,"kind":"native.captured","target":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root"}
+{"ms":62.926458,"kind":"app.initial.read","result":{"generation":1,"relativePath":"","revision":1,"ok":true,"entries":[{"name":"a.mmd","relativePath":"a.mmd","kind":"file","path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root/a.mmd","canonicalPath":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root/a.mmd"}]}}
+{"ms":62.98795799999999,"kind":"mutation.rename.begin"}
+{"ms":63.271540999999985,"kind":"mutation.rename.end"}
+{"ms":63.434291,"kind":"mutation.symlink.end"}
+{"ms":63.457790999999986,"kind":"native.suppressed","target":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root","event":"change","name":"a.mmd","source":"controlled"}
+{"ms":63.740916,"kind":"native.delivered","target":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root","source":"controlled","postConversion":true}
+{"ms":63.82529099999999,"kind":"chokidar.raw","target":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root","event":"change","name":"a.mmd"}
+{"ms":63.949749999999995,"kind":"queue.enqueue","id":1,"scope":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root","sameScope":false}
+{"ms":64.101416,"kind":"queue.begin","id":1,"scope":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root"}
+{"ms":65.30391599999999,"kind":"native.closed","target":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root"}
+{"ms":65.346791,"kind":"guard.consulted","candidate":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root","original":true,"result":false,"symlink":true}
+{"ms":65.378791,"kind":"guard.consulted","candidate":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root","original":true,"result":false,"symlink":true}
+{"ms":65.449791,"kind":"guard.consulted","candidate":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root","original":true,"result":false,"symlink":true}
+{"ms":65.64487499999998,"kind":"native.captured","target":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0"}
+{"ms":65.670333,"kind":"queue.enqueue","id":2,"scope":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root","parent":1,"sameScope":true}
+{"ms":65.762708,"kind":"queue.enqueue","id":3,"scope":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root","parent":1,"sameScope":true}
+{"ms":65.84658300000001,"kind":"close.begin","tasks":3}
+{"ms":65.986875,"kind":"app.read.unavailable","result":{"generation":1,"relativePath":"","revision":0,"ok":false,"error":"unavailable"}}
+{"ms":67.76291599999999,"kind":"native.suppressed","target":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0","event":"rename","name":"root","source":"os"}
+{"ms":67.79720799999998,"kind":"native.suppressed","target":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0","event":"rename","name":"old","source":"os"}
+{"ms":67.80824999999999,"kind":"native.suppressed","target":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0","event":"rename","name":"root","source":"os"}
+{"ms":1068.249166,"kind":"assertion.failed","error":"Error: actual close: pending after 1000 ms","stack":"Error: actual close: pending after 1000 ms\n    at Timeout.<anonymous> (file:///Users/krok/Job/PHPStorm/distribute/mmd/tests/helpers/directorySymlinkProbe.mjs:42:41)\n    at listOnTimeout (node:internal/timers:685:17)\n    at process.processTimers (node:internal/timers:618:7)"}
+{"kind":"summary","guard":false,"stage":"actual close","nestedObserved":true,"closeSettled":false,"states":["CLOSING"],"tasks":[3],"openHandles":1,"raw":["/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root"],"rejected":[],"error":"Error: actual close: pending after 1000 ms"}

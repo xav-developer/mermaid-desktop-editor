@@ -1,0 +1,83 @@
+{
+  "phase": "Repair 3/5: terminal-after-reader policy + actual Main Save As native-suppression red",
+  "head": "2ec17e2215be87a7ce7ebed55d88b71cb3975840",
+  "platform": "darwin",
+  "node": "v26.13.1",
+  "baseline": "before-identity.txt",
+  "baselineEntryCount": 450,
+  "changedBaselinePaths": [
+    "docs/18-ui-consistency-verification.md"
+  ],
+  "productionChangedFromBaseline": [],
+  "productionApproval": false,
+  "historicalSaveAs": "UNKNOWN",
+  "buildDuringPhase": false,
+  "fullSuitesDuringPhase": false,
+  "sourceFiles": {
+    "docs/17-ui-consistency-plan.md": "72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870",
+    "docs/18-ui-consistency-verification.md": "b1f35e0f5807e23a8dfa88b1418cd2b7aa8e9684324f4e9f41eba286c2d6aa40",
+    "docs/19-watcher-stability-plan.md": "b65171d092f2c97c302bd916e80e84345cac01eb7f91d5c04d5bccfb6b3af647",
+    "tests/unit/explorerStorePolicy.spec.ts": "5d44b1a8ad00a9116d5eac1166840660857dc0fbefd641ef4091efcd49c08356",
+    "tests/unit/saveAsNativeDelivery.spec.ts": "d5502288611aa33193c13f0c6051882d9e44b521fe66567d34e7651bbe3d4501"
+  },
+  "evidenceFiles": {
+    "before-identity.txt": "3b28e16e8a5c729e2be9bc7878ccb01d7fcd3d2ce01fdc862746447bb2fa707a",
+    "native-control-trace.txt": "727841ee294d65e29b932eeb040f2098abd8becfdcdbb729f27ffb792f5fd4ee",
+    "native-red-before-source.txt": "0a7145a3bb22b9c4fd193a5621368357657a0a2313e1c3d11ff4d06eef291b36",
+    "native-red-format-check.txt": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20",
+    "native-red-format-write.txt": "64554115fab8201338bacc6f561d3602c5e514d6cba33fa8a5e4ab2c336b8c47",
+    "native-red-lint-final.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-red-lint.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-red-trace-summary.txt": "d684a6d92ea61bececf6f147941533b5f38e97a34b411869723aa3384489d47c",
+    "native-red-typecheck-final.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-red-typecheck-initial.txt": "6eb76e415776ff92031cf0cae6f96bda6fef3e4b84e0c1262a6209e1a93b1d1f",
+    "native-red-typecheck.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-suppressed-trace.txt": "24952fdbad72bca86fdf1b0adb86620e8f07df6ea131d89d41878121fe05bcf4",
+    "policy-format.txt": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20",
+    "policy-lint.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "policy-phase-identity.txt": "a2de91b5bcb4b4f9457c28cbf93d1936c33f6532ed8f8785320c964b100cd65b",
+    "policy-typecheck.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "red-policy-terminal-after-reader.txt": "0fb1256476e93d73fd10be26f6db854d0121a5c20150ae437fd30d63f63be3a7",
+    "red-policy.txt": "b83385aac6a5a09a55085da2cce9400f1c61f6a2d199ae7a9edb19ddbdf091a2",
+    "red-save-as-native-delivery.txt": "53c1e9bc5cd305f047a6f6dc321f4973da66991cabc65688e239820f7aadcb3a",
+    "tsconfig.native-red.json.txt": "21a5a632964295034411d27917ea9d91deb121f84b561d1ea692945e5775e0b0",
+    "tsconfig.policy.json.txt": "1ce29b9df2ebd1f9b0e72e403502debcc0de945128bc6f3b4fa117a25f0cae96"
+  },
+  "checks": [
+    {
+      "command": "npx vitest run tests/unit/explorerStorePolicy.spec.ts -t 'watch notification после освобождения'",
+      "exitCode": 1,
+      "failed": 1,
+      "excludedByFilter": 21,
+      "log": "red-policy-terminal-after-reader.txt"
+    },
+    {
+      "command": "npx vitest run tests/unit/saveAsNativeDelivery.spec.ts",
+      "exitCode": 1,
+      "failed": 1,
+      "passed": 1,
+      "log": "red-save-as-native-delivery.txt"
+    },
+    {
+      "command": "npx eslint tests/unit/explorerStorePolicy.spec.ts tests/unit/saveAsNativeDelivery.spec.ts",
+      "exitCode": 0,
+      "log": "native-red-lint-final.txt"
+    },
+    {
+      "command": "npx prettier --check tests/unit/explorerStorePolicy.spec.ts tests/unit/saveAsNativeDelivery.spec.ts",
+      "exitCode": 0,
+      "log": "native-red-format-check.txt"
+    },
+    {
+      "command": "npx tsc --noEmit -p /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-repair3-policy/tsconfig.native-red.json",
+      "initialExitCode": 2,
+      "initialLog": "native-red-typecheck-initial.txt",
+      "exitCode": 0,
+      "log": "native-red-typecheck-final.txt"
+    },
+    {
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ]
+}

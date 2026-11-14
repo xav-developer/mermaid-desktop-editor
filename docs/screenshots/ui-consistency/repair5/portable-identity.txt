@@ -1,0 +1,142 @@
+{
+  "independent/coherence-summary.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/coherence-summary.json",
+    "sha256": "e090f12495e5e7ca2d22e0ca5559f3ba51834dacbf89c25bacf096c16c2bfed7"
+  },
+  "independent/commands.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/commands.txt",
+    "sha256": "9c693caecb98845b1d2c8662d30b375a5f30a7e33982ebec14e046fe54a392f5"
+  },
+  "independent/diagnostic-plan.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/diagnostic-plan.txt",
+    "sha256": "614eefd9c3d686fafd28e9e8d81fce773997280b819155e134a2bd070a6b7c2a"
+  },
+  "independent/diff-before.patch.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/diff-before.patch",
+    "sha256": "b3dd8dc033def8359492294616f78787c02c8e38b5557a3e5729e1bdba9ea161"
+  },
+  "independent/e2e.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/e2e.txt",
+    "sha256": "02f55dd4d63fa129d5178e6fdde015912d323d7f4674b947821e4d1c54654b25"
+  },
+  "independent/evidence-final.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/evidence-final.txt",
+    "sha256": "6d4d89389186cd1f8c36d1fe9adc2e56b6c9768735dde64d0d057f4e656fd3d7"
+  },
+  "independent/evidence-rebuilt.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/evidence-rebuilt.txt",
+    "sha256": "6d4d89389186cd1f8c36d1fe9adc2e56b6c9768735dde64d0d057f4e656fd3d7"
+  },
+  "independent/failure-source-comparison.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/failure-source-comparison.json",
+    "sha256": "2fb9097748db7ffe890d7fef5582e947c3433cc6d5a7bb36b12b0fac0b847e31"
+  },
+  "independent/focused.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/focused.txt",
+    "sha256": "0badc9d9bb2ba53c3acde6820d42bb3f7d24226460bb4a31d7a020c0545bc8d8"
+  },
+  "independent/format-check.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/format-check.txt",
+    "sha256": "2a6bb785cd49a20792a63500a099068381312882d7d7e351b6402135130eaedb"
+  },
+  "independent/geometry.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/geometry.txt",
+    "sha256": "69b103de506399d83219429217e5d828d89a29dd3d13cd145fe50d035e18dd02"
+  },
+  "independent/identity-after.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/identity-after.json",
+    "sha256": "ab8c37300e731c02d44fefd4f1afc29916c53a4c56dc85cd0e0a0a39e11e91ee"
+  },
+  "independent/identity-before.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/identity-before.json",
+    "sha256": "ab8c37300e731c02d44fefd4f1afc29916c53a4c56dc85cd0e0a0a39e11e91ee"
+  },
+  "independent/lint.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/lint.txt",
+    "sha256": "bc3c7d8333cf4905a65ed1fcadb91f9c1ec3ce9792087da228423f48c711a96a"
+  },
+  "independent/native-diagnostic-12978.jsonl.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/native-diagnostic-12978.jsonl",
+    "sha256": "8ba631c82cd7aeb5ab18409cc60fbd369b0844b34fa959feebde13f89a6aaab3"
+  },
+  "independent/native-diagnostic.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/native-diagnostic.txt",
+    "sha256": "453bf3bb5e33299390395024d329781c923d0d71bae31ac5bd7cfdc227d24a1b"
+  },
+  "independent/original-probe.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/original-probe.txt",
+    "sha256": "4c354957a2f5cf8c5a2b477e9505ba5fa9b7b3c77974cdab925cdc8148a4f446"
+  },
+  "independent/status-before.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/status-before.txt",
+    "sha256": "4755f9fa416cf4e1f931b17838f5a87b5b0b734a7f2e9b5341f38ca086bdc3a1"
+  },
+  "independent/trace-native.mjs.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/trace-native.mjs",
+    "sha256": "a84ec41139ec92caf5724011614f871a3f6f3ebdf22982703d90c628db9ec195"
+  },
+  "independent/tsconfig.tests.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/tsconfig.tests.json",
+    "sha256": "3d6847b383962ca7138122fd943a9f1c0ef9e1aa7c4619832495ccaf5382016a"
+  },
+  "independent/typecheck-scoped.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/typecheck-scoped.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "independent/typecheck.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/typecheck.txt",
+    "sha256": "b84008fa6dd99575b97af06409518cb5a9c45599b2ddba1199c7aed38e899d36"
+  },
+  "independent/unit.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/unit.txt",
+    "sha256": "0f761bc9dfeeea2bec52dc3d0afc0711571930201b06f6270e559b957392b55b"
+  },
+  "independent/verified-identity.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/verified-identity.json",
+    "sha256": "e5cf034f642ee3c1488e367f3e6df17f6c64415d000e1acb75f46d26acc07509"
+  },
+  "independent/verify-evidence.mjs.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/verify-evidence.mjs",
+    "sha256": "c9b6cd8c2fec38bcb6d12a919954034f00fc14fd97d8064e2fa85be8c64db97a"
+  },
+  "independent/verify-geometry.mjs.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/verify-geometry.mjs",
+    "sha256": "0e5883d194bc742de17ce4e3bde502b691a1d2b223aaeff4e2ff4b8833a9ab2e"
+  },
+  "scout/absent.jsonl.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/absent.jsonl",
+    "sha256": "e214fc123134ec1dc1940a5e0c304ebc3c4daf0d96fc426a6246c9bf2ac003d3"
+  },
+  "scout/commands.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/commands.txt",
+    "sha256": "54529df184af5faa59fff8ccfb03a493a76d762869fb3542e6cee81ae03ba29c"
+  },
+  "scout/conversion-guarded.jsonl.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/conversion-guarded.jsonl",
+    "sha256": "6f1901b6eef8f41240fdff8ec625a0b860be0958b0c5479d16ae3e0b8e852c65"
+  },
+  "scout/conversion-unguarded.jsonl.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/conversion-unguarded.jsonl",
+    "sha256": "9ea67245591064a12ad48e55349e6011a90f0323c0d23277fcac626e1c4b8e61"
+  },
+  "scout/identity-verification-corrected.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/identity-verification-corrected.json",
+    "sha256": "160ec15048394aefb78761db6b5013bf433ae2206dd08fef2e5a7f97ed8b6ffc"
+  },
+  "scout/identity-verification.json.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/identity-verification.json",
+    "sha256": "4700367ca2ae99da63fe3b3577d93b55059e8af86d8c102b1cc011f4e8dc4920"
+  },
+  "scout/plan.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/plan.txt",
+    "sha256": "54b370b46ff3b3d7f86a512c59e816a04a563b296dda0829d269707da6e16303"
+  },
+  "scout/probe.mjs.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/probe.mjs",
+    "sha256": "627083addacf30b1d75ee28fc87ee7558f0c20fb1ab1c3f703a30b75a4398f99"
+  },
+  "scout/rename-gap.jsonl.txt": {
+    "source": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/rename-gap.jsonl",
+    "sha256": "ab2afddad5042eca6b8a01a0dca7942913d4aa75bed717e4944a57a4c32decc0"
+  }
+}

@@ -564,9 +564,9 @@ declare global {
 
 ### 7.1. Открытие
 
-1. System dialog (`dialog.showOpenDialog`) с фильтрами Mermaid (`.mmd`, `.mermaid`), Markdown (`.md`) и All files; `multiSelections` разрешён.
-2. Для каждого файла: `lstat` → запрет каталогов/устройств; проверка размера ≤ 10 МБ; `readFile`; бинарная проверка (NUL-байт в первых 8 КБ → ошибка «Похоже, это бинарный файл»); BOM-детекция; декодирование UTF-8 с проверкой (см. §7.2).
-3. `realpath` (разрешение симлинков) → путь для watch и записи; отображаемый путь — исходный.
+1. System dialog (`dialog.showOpenDialog`) с фильтрами Mermaid (`.mmd`, `.mermaid`) и All files; `multiSelections` разрешён.
+2. Общая Main admission проверяет путь до read/registry/watch/recent во всех entrypoints. `.md` любого регистра отклоняется; явный запрос получает понятную ошибку, `silent` session — пропуск без модального диалога. Mixed batch продолжает допустимые файлы.
+3. До чтения bytes проверяется canonical target: alias `.mmd` на `.md` также запрещён. `stat` проверяет обычный файл и размер ≤ 10 МБ, затем `readFile`, бинарная проверка, BOM и UTF-8. `realpath` используется для watch/записи, исходный путь — для отображения. Alias на другой не-Markdown target допустим; это не hostile-filesystem sandbox и не защита от hard links.
 4. Регистрация в `DocumentRegistry`, запуск watcher'а, отправка `DocumentSnapshot`.
 5. Ошибки открытия — нативное сообщение + запись в лог (без содержимого).
 
@@ -577,7 +577,7 @@ declare global {
 - Поддерживается **UTF-8** (с BOM и без). UTF-16/UTF-32 и прочие кодировки не поддерживаются: при BOM UTF-16 — понятная ошибка «Файл в UTF-16; сохраните его как UTF-8», файл не изменяется.
 - Валидность UTF-8 проверяется `TextDecoder('utf-8', { fatal: true })`; при ошибке — отказ от открытия (не «чинить» молча).
 - Для `.mmd`/`.mermaid` внутреннее представление — LF. Если CRLF больше, чем LF без CR, выбирается `crlf`; иначе `lf`. Смешанные переносы нормализуются при сохранении.
-- Сохранение `.mmd`/`.mermaid`: `lf → crlf` при `eol==='crlf'`; BOM восстанавливается, если был. Markdown хранит исходные EOL; нормализуется только редактируемое тело выбранного Mermaid-блока к EOL его открывающего fence.
+- Сохранение `.mmd`/`.mermaid`: `lf → crlf` при `eol==='crlf'`; BOM восстанавливается, если был.
 - Конечный перевод строки не добавляется и не удаляется.
 
 ### 7.3. Атомарное сохранение
@@ -598,7 +598,7 @@ declare global {
 
 **Save As**: системный диалог с `defaultPath` = текущий путь или `displayName` + `.mmd`; расширение добавляется, если отсутствует; после успеха документ перепривязывается к новому пути (старый watcher останавливается, новый запускается).
 
-Save/Save As/Close сериализованы по документу. Save подтверждает отправленный снимок, не более новые правки. Save As резервирует canonical target и повторно проверяет показанные hash/mtime после подтверждения перезаписи. Markdown использует `.md`; конвертация формата через Save As запрещена. Проверка конфликта и запись не являются filesystem CAS.
+Save/Save As/Close сериализованы по документу. Save подтверждает отправленный снимок, не более новые правки. Save As резервирует canonical target и повторно проверяет показанные hash/mtime после подтверждения перезаписи. Явное имя `.md` отвергается до добавления расширения; bare name получает `.mmd`. Canonical `.md` запрещён также до save/rebind и на файловой границе. Проверка конфликта и запись не являются filesystem CAS.
 
 ### 7.4. Внешние изменения и конфликты
 
@@ -679,6 +679,10 @@ chokidar.watch(path.dirname(realpath), {
 4. Для каждого файла восстанавливаются cursor, editor scroll и preview (`fit` либо `manual` с zoom/pan). Undo и SVG не сериализуются. Старые session без view state открываются с начальными значениями.
 5. Сессия обновляется при открытии/закрытии/смене активной вкладки (debounce 500 мс).
 
+Старые unsupported recent/session paths и их views отбрасываются по одному.
+Неподдерживаемый activePath становится null; хорошие документы не теряются
+из-за одной старой записи. Это не фильтрация recovery.
+
 ### 8.3. Recovery (аварийное завершение)
 
 Файл `userData/recovery/<docId>.json`:
@@ -705,6 +709,26 @@ chokidar.watch(path.dirname(realpath), {
   - файл на диске изменился после снимка → «Восстановить как конфликт»;
   - «Удалить» — удаляет снимок.
 - Ограничения: потеря последних ≤ 10 с при жёстком kill; снимок ≤ 5 МБ (для больших буферов autosave отключается с предупреждением в статусе).
+
+Read-only legacy compatibility (план 17): `format: markdown`, любой другой
+явный неизвестный format либо путь `.md` любого регистра означает unsupported
+recovery; это относится также к `path: null`. Отсутствующий format без `.md`
+совместим с Mermaid. Live IPC принимает только `mermaid` или отсутствующий format,
+но никогда не преобразует явно неизвестный format в Mermaid.
+
+Unsupported JSON не проходит migration rewrite: полный `content`, prose/fences,
+EOL/BOM, неизвестные поля и `view.blocks.source` остаются побайтово неизменными.
+List возвращает `restorable: false` и точный `recoveryPath`. Диалог отключает
+restore, объясняет поле `content` и позволяет выделить путь. App и document store
+повторно проверяют eligibility; successful restore ACK/drop для такой записи
+невозможен. Закрытие диалога/перезапуск/ошибка записи не удаляют её. Только явное
+удаление пользователем сохраняет прежний смысл.
+
+7-дневный age prune сохраняется для Mermaid. Повторное чтение eligibility,
+возраста и удаление выполняются внутри существующей per-document SerialQueue:
+устаревший list не удаляет заменённый unsupported snapshot. Запись с тем же id
+также не может заменить unsupported JSON. Для Mermaid сохранён порядок:
+new document ownership → dirty → новая recovery write ACK → drop старой копии.
 
 ---
 
@@ -815,7 +839,7 @@ async render(text: string, theme: 'light'|'dark'): Promise<RenderOutcome> {
 ### 10.3. SVG clipboard и batch
 
 - Native SVG format + `text/plain`; Electron 45 обходится через raw OS clipboard format, без image decoder. Успех и ошибка, включая rejected IPC, отображаются toast.
-- Batch сохраняет выбранные Markdown-блоки последовательно, с прогрессом и политикой skip/overwrite. Отмена сохраняет завершённые файлы; до `beforeCommit` запись не начинается. Уже начатый `writeBinaryAtomic` может завершиться и входит в shutdown drain.
+- UI экспорта Markdown-блоков удалён вместе с форматом. Существующий batch IPC для SVG сохраняет compatibility, skip/overwrite, cancellation и shutdown drain; он не открывает документы и не возвращает Markdown в live support.
 - Одиночный и batch экспорт используют `ExportTarget`: защита source aliases, reservation цели, повторная проверка версии и atomic write. Это не filesystem CAS: внешняя запись между проверкой и rename не исключена.
 - Нормализатор старого профиля перечисляет известные поля, игнорирует `export.pngScale/pngBackground` и пустую секцию `export`; следующий save записывает актуальную модель без сброса editor/ui/window/recent/session.
 
@@ -874,6 +898,11 @@ async render(text: string, theme: 'light'|'dark'): Promise<RenderOutcome> {
 - Reset: 100 %, центрирование.
 - При новом рендере: если пользователь не менял масштаб — применяется Fit; иначе сохраняется текущий transform и позиция (по возможности).
 - `ResizeObserver` на контейнере для пересчёта Fit.
+- Русское имя Fit — «Показать целиком», английское — Fit / Fit to screen.
+  Toolbar переносит actions без сжатия icon buttons. Его собственный scroll
+  ограничен половиной preview; для экстремальной ширины доступна также горизонтальная
+  прокрутка. Диаграмма сохраняет положительную высоту; keyboard focus и pointer
+  после прокрутки достигают каждого действия. Fit math/ResizeObserver не меняются.
 - Доступность: SVG получает `role="img"` и `aria-label` = имя документа; кнопки с `aria-label`.
 
 ### 11.4. Статус-бар
@@ -900,6 +929,14 @@ async render(text: string, theme: 'light'|'dark'): Promise<RenderOutcome> {
 - Полный список — README и Shortcuts-диалог.
 - Фокус-видимые элементы, `:focus-visible` стили, контраст ≥ 4.5:1 для текста.
 - Все иконки-кнопки имеют `aria-label`; вкладки — `role="tablist"/"tab"` c `aria-selected`.
+- Новые кнопки панелей используют `.tool-btn` и общие states/tokens из `app.css`:
+  `.tool-btn--icon`, `.tool-btn--compact-icon` (24×24), `.tool-btn--tree-chevron`
+  (20×22). Локальные правила задают компоновку/перенос, а не отдельные border,
+  background, hover, pressed, focus-visible или disabled. Dialog actions используют
+  существующий `.btn`. Общая component library не требуется. Проверка правила —
+  `uiConsistency.spec.ts` и computed styles в обеих темах.
+- `.tabs` имеет min-height 40 px: переход 0→1→0 не меняет boundaries shell.
+  Горизонтальная прокрутка вкладок и перенос общего toolbar при resize сохраняются.
 - `prefers-reduced-motion` — отключение анимаций.
 - Язык интерфейса — ru/en, по умолчанию ru; переключение в меню «Вид → Язык». Общий typed-словарь находится в `src/shared/i18n.ts`. Системное оформление диалогов следует языку ОС; пользовательский текст и диагностика Mermaid не переводятся.
 
@@ -1303,12 +1340,12 @@ win:
 
 ### 19.1. Ограничения MVP (документируются в README)
 
-1. `.md`: редактируются только выбранные закрытые top-level Mermaid fences (backtick/tilde, отступ ≤3 пробелов), не окружающий Markdown. Вложенные примеры и незакрытые fences не интерпретируются.
+1. `.md` не поддерживается. Legacy recovery доступен только как неизменённый JSON по указанному в диалоге пути; автоматического извлечения fences или конвертации нет.
 2. Автоматическое обнаружение rename ограничено родительским каталогом и уникальной dev/ino identity без hard links. Для перемещения за пределы наблюдения и неоднозначности используется выбор файла.
 3. Diff показывает ограниченный изменённый диапазон с общим prefix/suffix; полная дисковая копия доступна отдельно. Это не трёхсторонний merge.
 4. Восстанавливаются cursor/scroll и preview fit/manual; Undo и SVG не сохраняются между запусками.
 5. Recovery запускается после 1,5 с простоя, но не позднее 10 с от первой правки серии при работоспособных event loop и диске. Лимит 5 MiB UTF-8; превышение и ошибки видны, предыдущая копия сохраняется. Время завершения медленного I/O не ограничено таймером.
-6. `.mmd`/`.mermaid` нормализуют EOL; `.md` сохраняет BOM и bytes вне редактируемого блока, включая mixed EOL. Неявное преобразование формата через Save As запрещено.
+6. `.mmd`/`.mermaid` нормализуют EOL и сохраняют BOM. Пользовательские `.md` не изменяются и не удаляются.
 7. ZenUML и отдельный keyword `abnf` не поддерживаются. ABNF доступен как `railroad-abnf-beta` (см. §14).
 8. Экспорт SVG-only. PNG assets и security MIME сохраняются независимо от удалённой функции экспорта.
 9. Нет автообновлений, телеметрии, сетевых функций.
@@ -1326,7 +1363,7 @@ win:
 
 ### 19.3. Точки расширения (не реализуются в MVP)
 
-- Mermaid-блоки `.md` реализованы; полноценное редактирование окружающего Markdown остаётся вне scope.
+- Markdown-документы и редактирование их блоков исключены из live support.
 - `DiagramAdapter` интерфейс — для внешних плагинов (ZenUML).
 - `ExportFormat` — PDF/WebP.
 - `Settings.version` — миграции; `secure`-конфиг Mermaid — централизован.
@@ -1355,7 +1392,9 @@ win:
 
 ### 20.2. Расширения файлов
 
-`.mmd`, `.mermaid` — открытие и сохранение диаграммы; `.md` — выбор и редактирование закрытого top-level Mermaid-блока с сохранением остального документа. При Save As добавляется расширение текущего формата, если не указано; неявная конвертация запрещена.
+Только `.mmd`, `.mermaid` — открытие и сохранение диаграммы. При Save As для bare name
+добавляется `.mmd`, явный `.md` отвергается. Новые package associations не содержат
+`.md`; ранее сохранённые ОС ассоциации автоматически не очищаются.
 
 ### 20.3. Формат `SHA256SUMS.txt`
 
@@ -1379,7 +1418,8 @@ win:
 Отдельные native dialogs открывают файл и папку. Отмена/ошибка кандидата сохраняет
 прежнее дерево. Внешние наборы путей классифицируются Main последовательно:
 первая папка становится кандидатом, лишние дают notice, файлы передаются прежнему
-`documents.openPath`, включая Markdown.
+`documents.openPath`; unsupported файлы доходят до общей admission для понятной
+ошибки, а не исчезают при классификации.
 
 `DirectoryExplorer` принадлежит конкретному окну: root generation, чтение
 непосредственных потомков, directory revisions, подписки. `explorerHandlers`
@@ -1408,12 +1448,17 @@ Chevron изолирует click/dblclick, игнорирует второй poi
 но сохраняет native activation (`detail = 0`). Retry и сообщения находятся вне
 activation area; повторный pending read не создаётся. Команды ветки работают
 от selection папки, независимо от canonical active document.
-При primary pointerdown на loading/error/empty detail, включая retry, его высота
+При primary pointerdown на loading/error detail, включая retry, его высота
 сохраняется до ухода указателя с самого detail: завершение read между clicks не
 подставляет дочернюю строку под второй click. Pointer cancel и keyboard navigation
 также освобождают место. Это локальная геометрия компонента, без таймера double
 click или нового состояния store. Второй click chevron возвращает focus дереву,
 подавляя только повторный toggle.
+
+Раскрытая пустая папка, включая каталог только с unsupported файлами, не имеет
+текста или постоянного detail-placeholder. `aria-expanded` и chevron отражают
+раскрытие. Loading/error/retry и временная защита hit area между clicks остаются;
+watcher добавляет подходящий файл без ручного повторного раскрытия.
 
 Панель оформлена в стиле VS Code, не является native OS control. Локальные
 inline SVG имеют единый размер 16 px; строка — 22 px, шрифт — 13 px, header —
@@ -1423,7 +1468,9 @@ inline SVG имеют единый размер 16 px; строка — 22 px, �
 hover, focused/inactive selection и active marker; спокойная боковая отметка
 selection сохраняется без постоянной яркой рамки при focus редактора.
 Длинный заголовок сокращается раньше кнопок, ошибки и progress переносятся.
-Фактическая визуальная проверка и screenshots — `16-explorer-appearance-verification.md`.
+История визуальной проверки — `16-explorer-appearance-verification.md`.
+План 17 заменяет отдельный дизайн кнопок проводника общими вариантами §11.6;
+актуальные screenshots и измерения — `18-ui-consistency-verification.md`.
 
 Параметры `explorer { rootPath, visible, width }` сохраняются только узкими
 командами Main. Generic renderer settings patch не принимает эту ветку,

@@ -1,0 +1,275 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: explorer.spec.ts >> папка, формат, dedup, alias active marker, внешний файл и dirty root switch
+- Location: tests/e2e/explorer.spec.ts:560:5
+
+# Error details
+
+```
+Error: expect(locator).toBeVisible() failed
+
+Locator: locator('[role="treeitem"][data-path="top.mmd"]')
+Expected: visible
+Timeout: 15000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" locator('[role="treeitem"][data-path="top.mmd"]') with timeout 15000ms
+  - waiting for locator('[role="treeitem"][data-path="top.mmd"]')
+
+```
+
+```yaml
+- tablist "Открытые документы":
+  - tab "Без имени-1 Закрыть Без имени-1" [selected]:
+    - text: Без имени-1
+    - button "Закрыть Без имени-1": ×
+  - button "Новый документ": +
+- group "Области документа":
+  - button "Копировать SVG" [disabled]
+  - button "Настройки"
+  - button "Примеры"
+  - button "Проводник" [pressed]
+  - button "Код" [pressed]
+  - button "Диаграмма" [pressed]
+- complementary "Проводник":
+  - strong: Проводник
+  - button "Открыть папку…"
+  - button "Развернуть ветку"
+  - button "Свернуть ветку"
+  - tree "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-e2e-files-CbdTlZ/root":
+    - treeitem "Свернуть папку root" [expanded] [level=1] [selected]:
+      - button "Свернуть папку"
+      - text: root
+      - alert:
+        - text: Каталог меняется слишком быстро. Повторите загрузку.
+        - button "Повторить загрузку"
+- separator "Ширина проводника"
+- region "Редактор Mermaid":
+  - textbox
+- separator "Изменить ширину панелей"
+- region "Предпросмотр":
+  - button "Уменьшить": −
+  - text: 100%
+  - button "Увеличить": +
+  - button "Показать целиком"
+  - button "100%"
+  - text: Диаграмма
+  - button "Экспорт…" [disabled]
+  - strong: Пустая диаграмма
+  - text: Начните вводить Mermaid-код в редакторе.
+- contentinfo: Без имени-1 Ln 1, Col 1 UTF-8 LF — — Mermaid 12.2.0
+```
+
+# Test source
+
+```ts
+  457 |     const root = await fixture(run)
+  458 |     await choose(run, root)
+  459 |     await run.app.evaluate(
+  460 |       (_, target) => {
+  461 |         const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+  462 |         const original = fs.promises.readdir
+  463 |         let release!: () => void
+  464 |         const gate = new Promise<void>((resolve) => {
+  465 |           release = resolve
+  466 |         })
+  467 |         const probe = { reads: 0, release, fail: true }
+  468 |         ;(globalThis as unknown as { retryProbe: typeof probe }).retryProbe = probe
+  469 |         fs.promises.readdir = (async (...args: Parameters<typeof original>) => {
+  470 |           // DirectoryExplorer.list; не считаем отдельное чтение watcher через readdirp.
+  471 |           if (String(args[0]) === target && typeof args[1] === 'object' && !args[1]?.encoding) {
+  472 |             probe.reads++
+  473 |             if (probe.reads === 2) await gate
+  474 |             if (probe.fail) throw Object.assign(new Error('Ошибка fixture'), { code: 'EACCES' })
+  475 |           }
+  476 |           return original(...args)
+  477 |         }) as typeof original
+  478 |       },
+  479 |       path.join(root, 'a')
+  480 |     )
+  481 |     const folder = row(run.page, 'a')
+  482 |     const tree = run.page.getByRole('tree')
+  483 |     await folder.locator('.explorer__label').dblclick()
+  484 |     const retry = folder.getByRole('button', { name: 'Повторить загрузку', exact: true })
+  485 |     await expect(retry).toBeVisible()
+  486 |     await folder.locator('.explorer__detail').dblclick({ position: { x: 20, y: 6 } })
+  487 |     await expect(folder).toHaveAttribute('aria-expanded', 'true')
+  488 |     await retry.dblclick()
+  489 |     await expect(folder).toHaveAttribute('aria-busy', 'true')
+  490 |     await expect(folder).toHaveAttribute('aria-selected', 'true')
+  491 |     await expect(row(run.page, 'b')).toHaveAttribute('aria-expanded', 'false')
+  492 |     await expect(row(run.page, 'node_modules')).toHaveAttribute('aria-expanded', 'false')
+  493 |     await folder.locator('.explorer__detail').dblclick()
+  494 |     await expect(folder).toHaveAttribute('aria-expanded', 'true')
+  495 |     expect(
+  496 |       await run.app.evaluate(
+  497 |         () => (globalThis as unknown as { retryProbe: { reads: number } }).retryProbe.reads
+  498 |       )
+  499 |     ).toBe(2)
+  500 |     await run.app.evaluate(() =>
+  501 |       (globalThis as unknown as { retryProbe: { release: () => void } }).retryProbe.release()
+  502 |     )
+  503 |     await expect(retry).toBeVisible()
+  504 |     await run.app.evaluate(() => {
+  505 |       ;(globalThis as unknown as { retryProbe: { fail: boolean } }).retryProbe.fail = false
+  506 |     })
+  507 |     await retry.dblclick()
+  508 |     await expect(row(run.page, 'a/inside.MMD')).toBeVisible()
+  509 |     await expect(folder).toHaveAttribute('aria-expanded', 'true')
+  510 |     await expect(folder).toHaveAttribute('aria-selected', 'true')
+  511 |     await expect(tree).toBeFocused()
+  512 |     expect(
+  513 |       await run.app.evaluate(
+  514 |         () => (globalThis as unknown as { retryProbe: { reads: number } }).retryProbe.reads
+  515 |       )
+  516 |     ).toBe(3)
+  517 |     await run.app.evaluate(() => {
+  518 |       ;(globalThis as unknown as { retryProbe: { fail: boolean } }).retryProbe.fail = true
+  519 |     })
+  520 |     await fs.writeFile(path.join(root, 'a', 'trigger.mmd'), '')
+  521 |     await expect(retry).toBeVisible()
+  522 |     await run.app.evaluate(() => {
+  523 |       ;(globalThis as unknown as { retryProbe: { fail: boolean } }).retryProbe.fail = false
+  524 |     })
+  525 |     await retry.focus()
+  526 |     await retry.press('Enter')
+  527 |     await expect(row(run.page, 'a/trigger.mmd')).toBeVisible()
+  528 |     await expect(folder).toHaveAttribute('aria-expanded', 'true')
+  529 |     await expect(tree).toBeFocused()
+  530 |   } finally {
+  531 |     await run.app.evaluate(() =>
+  532 |       (globalThis as unknown as { retryProbe?: { release: () => void } }).retryProbe?.release()
+  533 |     )
+  534 |     await run.close()
+  535 |   }
+  536 | })
+  537 | 
+  538 | async function fixture(run: Run): Promise<string> {
+  539 |   const root = path.join(run.workDir, 'root')
+  540 |   await fs.mkdir(path.join(root, 'a', 'deep'), { recursive: true })
+  541 |   await fs.mkdir(path.join(root, 'b'))
+  542 |   await fs.mkdir(path.join(root, '.hidden'))
+  543 |   await fs.mkdir(path.join(root, 'node_modules'))
+  544 |   for (const name of ['a/inside.MMD', 'a/deep/nested.mermaid', 'top.mmd', 'ignored.md', 'other.txt'])
+  545 |     await fs.writeFile(path.join(root, name), 'flowchart TD\n A-->B')
+  546 |   return fs.realpath(root)
+  547 | }
+  548 | 
+  549 | async function choose(run: Run, folder: string): Promise<void> {
+  550 |   await run.app.evaluate(({ BrowserWindow }, folder) => {
+  551 |     process.env['MDE_E2E_OPEN_FOLDER'] = folder
+  552 |     BrowserWindow.getAllWindows()
+  553 |       .find((win) => win.webContents.getURL().endsWith('/index.html'))!
+  554 |       .webContents.send('menu:command', { command: 'file.openFolder' })
+  555 |   }, folder)
+  556 |   await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', await fs.realpath(folder))
+> 557 |   await expect(row(run.page, 'top.mmd')).toBeVisible()
+      |                                          ^ Error: expect(locator).toBeVisible() failed
+  558 | }
+  559 | 
+  560 | test('папка, формат, dedup, alias active marker, внешний файл и dirty root switch', async () => {
+  561 |   const run = await launchApp()
+  562 |   try {
+  563 |     const root = await fixture(run)
+  564 |     await fs.symlink(root, path.join(root, 'cycle'), 'dir')
+  565 |     await fs.symlink(path.join(root, 'top.mmd'), path.join(root, 'alias.mmd'))
+  566 |     await choose(run, root)
+  567 |     await expect(row(run.page, '.hidden')).toBeVisible()
+  568 |     await expect(row(run.page, 'node_modules')).toBeVisible()
+  569 |     await expect(row(run.page, 'ignored.md')).toHaveCount(0)
+  570 |     await expect(row(run.page, 'cycle')).not.toHaveAttribute('aria-expanded')
+  571 |     await row(run.page, 'top.mmd').dblclick()
+  572 |     const opened = (await state(run.page)).tabs.length
+  573 |     await row(run.page, 'alias.mmd').dblclick()
+  574 |     expect((await state(run.page)).tabs.length).toBe(opened)
+  575 |     await expect(row(run.page, 'top.mmd')).toHaveAttribute('data-active', 'true')
+  576 |     await expect(row(run.page, 'alias.mmd')).toHaveAttribute('data-active', 'true')
+  577 |     await setContent(run.page, 'flowchart TD\n Dirty-->Preserved')
+  578 |     const dirty = await activeTab(run.page)
+  579 |     await row(run.page, 'a').click()
+  580 |     await expect(
+  581 |       run.page.locator('.explorer__header').getByRole('button', { name: 'Развернуть ветку', exact: true })
+  582 |     ).toBeEnabled()
+  583 |     const outside = path.join(run.workDir, 'outside.mmd')
+  584 |     await fs.writeFile(outside, 'flowchart LR\nX-->Y')
+  585 |     await run.page.evaluate(
+  586 |       (file) =>
+  587 |         (
+  588 |           window as unknown as { __MDE_TEST__: { openPath: (file: string) => Promise<unknown> } }
+  589 |         ).__MDE_TEST__.openPath(file),
+  590 |       outside
+  591 |     )
+  592 |     await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
+  593 |     await expect(row(run.page, 'a')).toHaveAttribute('aria-selected', 'true')
+  594 |     const other = path.join(run.workDir, 'other')
+  595 |     await fs.mkdir(other)
+  596 |     await fs.writeFile(path.join(other, 'top.mmd'), 'flowchart LR\nX-->Y')
+  597 |     await choose(run, other)
+  598 |     expect((await state(run.page)).tabs.find((tab) => tab.docId === dirty.docId)?.content).toContain(
+  599 |       'Dirty-->Preserved'
+  600 |     )
+  601 |     await run.page.evaluate(async (docId) => {
+  602 |       const hooks = (
+  603 |         window as unknown as {
+  604 |           __MDE_TEST__: { activate: (id: string) => void; save: () => Promise<boolean> }
+  605 |         }
+  606 |       ).__MDE_TEST__
+  607 |       hooks.activate(docId)
+  608 |       if (!(await hooks.save())) throw new Error('Не удалось сохранить выбранную вкладку')
+  609 |     }, dirty.docId)
+  610 |     expect(await fs.readFile(path.join(root, 'top.mmd'), 'utf8')).toContain('Dirty-->Preserved')
+  611 |     expect(await fs.readFile(path.join(other, 'top.mmd'), 'utf8')).toContain('X-->Y')
+  612 |   } finally {
+  613 |     await run.close()
+  614 |   }
+  615 | })
+  616 | 
+  617 | test('selected branch, collapse descendants, hide/show, resize и шесть комбинаций областей', async () => {
+  618 |   const run = await launchApp()
+  619 |   try {
+  620 |     await choose(run, await fixture(run))
+  621 |     const expand = run.page.locator('.explorer__header').getByRole('button', { name: 'Развернуть ветку' })
+  622 |     const collapse = run.page.locator('.explorer__header').getByRole('button', { name: 'Свернуть ветку' })
+  623 |     await row(run.page, 'a').click()
+  624 |     await expand.click()
+  625 |     await expect(row(run.page, 'a/deep/nested.mermaid')).toBeVisible()
+  626 |     await expect(row(run.page, 'b')).toHaveAttribute('aria-expanded', 'false')
+  627 |     await collapse.click()
+  628 |     await row(run.page, 'a').getByRole('button', { name: 'Развернуть папку', exact: true }).click()
+  629 |     await expect(row(run.page, 'a/deep')).toHaveAttribute('aria-expanded', 'false')
+  630 |     const separator = run.page.getByRole('separator', { name: 'Ширина проводника' })
+  631 |     await separator.focus()
+  632 |     await separator.press('Home')
+  633 |     await separator.press('ArrowRight')
+  634 |     await expect(separator).toHaveAttribute('aria-valuenow', '150')
+  635 |     const toggle = run.page.getByRole('button', { name: 'Проводник', exact: true })
+  636 |     const originalRatio = await run.page.evaluate(() =>
+  637 |       window.api.app.getSettings().then((s) => s.ui.splitRatio)
+  638 |     )
+  639 |     for (const explorer of [false, true]) {
+  640 |       if ((await toggle.getAttribute('aria-pressed')) !== String(explorer)) await toggle.click()
+  641 |       for (const layout of ['both', 'editor', 'preview']) {
+  642 |         const code = run.page.getByRole('button', { name: 'Код', exact: true })
+  643 |         const preview = run.page.getByRole('button', { name: 'Диаграмма', exact: true })
+  644 |         if ((await code.getAttribute('aria-pressed')) === 'false') await code.click()
+  645 |         if ((await preview.getAttribute('aria-pressed')) === 'false') await preview.click()
+  646 |         if (layout === 'editor') await preview.click()
+  647 |         if (layout === 'preview') await code.click()
+  648 |         await expect(run.page.locator('.explorer')).toHaveCount(explorer ? 1 : 0)
+  649 |         expect(await run.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+  650 |           true
+  651 |         )
+  652 |       }
+  653 |     }
+  654 |     await expect(separator).toHaveAttribute('aria-valuenow', '150')
+  655 |     await expect(row(run.page, 'a')).toHaveAttribute('aria-selected', 'true')
+  656 |     await expect(row(run.page, 'a')).toHaveAttribute('aria-expanded', 'true')
+  657 |     expect(await run.page.evaluate(() => window.api.app.getSettings().then((s) => s.ui.splitRatio))).toBe(
+```

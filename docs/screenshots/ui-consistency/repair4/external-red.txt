@@ -1,0 +1,21 @@
+{"stagedDelayMs":0,"beforeWrite":{"ms":3.423,"reads":2,"stats":4},"finishMs":13.435,"deleteMs":13.546,"observedForMs":1050.569,"readsAfterDelete":1,"statsAfterDelete":6,"nativeCallbacksSuppressed":4,"savedObservation":{"binding":1,"version":1},"events":[{"ms":506.031,"docId":"probe","type":"missing","reason":"deleted","path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/staged-4T2P34/target.mmd","observation":{"binding":1,"version":2}}],"missingCount":1,"oracle":"PASS"}
+{"stagedDelayMs":600,"beforeWrite":{"ms":603.812,"reads":3,"stats":8},"finishMs":618.961,"deleteMs":619.328,"observedForMs":1051.719,"readsAfterDelete":0,"statsAfterDelete":4,"nativeCallbacksSuppressed":4,"savedObservation":{"binding":1,"version":1},"events":[],"missingCount":0,"oracle":"FAIL: expected one missing publication <=1000ms; still absent after1050ms"}
+CLEANUP: actual watcher.close promises settled, native handles=0
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: staged missing -> successful write -> immediate delete must be observed
+
+0 !== 1
+
+    at file:///private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-hMf9Gp/staged-missing-probe.mjs:69:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.1

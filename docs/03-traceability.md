@@ -72,7 +72,7 @@
 | R-5.1.2 | Открытие существующего | §7.1 | `doc:openDialog` | U, E | диалог, фильтры, множественный выбор |
 | R-5.1.3 | Редактирование и сохранение | §5.4, §7.3 | `documentStore.save` | U, E | сценарий 1 ТЗ проходит |
 | R-5.1.4 | `.mmd` и `.mermaid` | §20.2 | `constants.ts` | U, E | фильтры и сохранение с расширением |
-| R-5.1.5 | `.md` только P1 | §19.1 | — | U | `.md` отклоняется с сообщением |
+| R-5.1.5 | `.md` исключён, план 17 | §7, §8.3, §19.1 | Main admission, FileService, RecoveryStore | U, E | `.md` и canonical aliases отклоняются; legacy recovery не теряется |
 | R-5.1.6 | Подсветка синтаксиса | §11.2 | `mermaidLanguage.ts` | U, E | токены подсвечены (скриншот/тест токенизации) |
 | R-5.1.7 | Номера строк | §11.2 | `createEditor.ts` | E | gutter виден |
 | R-5.1.8 | Автоотступ | §11.2 | `indentOnInput` | U, E | ввод `{`/`: ` даёт отступ |
@@ -230,7 +230,7 @@
 
 | Требование ТЗ | Приоритет | Решение |
 | --- | --- | --- |
-| Открытие `.md` с несколькими Mermaid-блоками | P1 | не реализуется; `.md` отклоняется |
+| Открытие `.md` с несколькими Mermaid-блоками | исключено планом 17 | `.md` отклоняется, legacy recovery остаётся read-only JSON |
 | Сравнение версий при конфликте (diff) | P1 (следствие §11.3) | ручное сравнение через новую вкладку |
 | Восстановление позиции курсора/скролла | P1 (не требуется явно) | не реализуется |
 | Drag-and-drop редактор, AI, облако, аккаунты, MCP | вне MVP (§9) | не реализуется |
@@ -309,3 +309,18 @@ Repair 1 добавляет regressions для двух найденных не�
 реальный chevron dblclick в обе стороны с последующим `page.keyboard` без
 принудительного focus; Main read, завершённый между clicks по loading detail,
 с проверкой неизменных selection/expand/document и освобождения временного места.
+
+## 21. Согласованность UI и форматов: план 17
+
+| Критерии | Реализация | Проверки |
+| --- | --- | --- |
+| Форматы | Main admission, FileService canonical guard, validators, dialogs, associations | docHandlers/validators/fileService unit, formatAdmission E2E; настоящий second-instance/drop |
+| Сохранённые данные | Read-only legacy JSON, eligibility/age/delete в per-document queue, ACK-before-drop | legacyRecovery, documentStore, documentViewMigration; formatAdmission и repair2 recovery E2E |
+| Пустая папка | Пустые папки без detail, сохранённая loading/error hit area | uiConsistency и explorer gestures/watchers E2E |
+| Геометрия | `.tabs` min-height 40 px без фиксации всего окна | 16 конфигураций 0→1→0, workspaceLayout |
+| Кнопки | Общие tool-btn tokens и compact-icon/tree-chevron | computed styles/state matrix обеих тем, screenshots; правило §11.6 |
+| Масштаб | «Показать целиком», wrap и локальный scroll preview toolbar | uiConsistency narrow preview, keyboard/pointer, unchanged Fit |
+| Сохраняемые гарантии | Сохранены document ownership, selection/gestures, shutdown | documentStore/docHandlers unit, explorer/editorFocus/repairs/shutdown E2E |
+| Документация и scope | Тексты и текущая документация, неизменяемый план/история, ограниченный scope | команды, counts, visual evidence, ограничения и независимые gates в docs18 |
+
+Это карта evidence, не независимый ACCEPTED.

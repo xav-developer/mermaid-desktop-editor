@@ -1,0 +1,357 @@
+
+> mermaid-desktop-editor@0.3.0 test:e2e
+> npm run build && playwright test
+
+
+> mermaid-desktop-editor@0.3.0 build
+> npm run typecheck && electron-vite build
+
+
+> mermaid-desktop-editor@0.3.0 typecheck
+> npm run typecheck:node && npm run typecheck:web && npm run typecheck:e2e
+
+
+> mermaid-desktop-editor@0.3.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json
+
+
+> mermaid-desktop-editor@0.3.0 typecheck:web
+> vue-tsc --noEmit -p tsconfig.web.json
+
+
+> mermaid-desktop-editor@0.3.0 typecheck:e2e
+> tsc --noEmit -p tsconfig.e2e.json
+
+vite v8.3.5 building ssr environment for production...
+transforming...
+✓ 45 modules transformed.
+rendering chunks...
+out/main/index.js  287.15 kB
+
+✓ built in 22ms
+vite v8.3.5 building ssr environment for production...
+transforming...
+✓ 5 modules transformed.
+rendering chunks...
+out/preload/render.js  0.32 kB
+out/preload/index.js   6.52 kB
+
+✓ built in 5ms
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 2222 modules transformed.
+rendering chunks...
+out/renderer/index.html                                           0.84 kB
+out/renderer/render.html                                          1.93 kB
+out/renderer/assets/index-B3_gjwpe.css                           17.88 kB
+out/renderer/assets/pie-XZMESJXO-Ddtnl9sr.js                      0.11 kB
+out/renderer/assets/info-OHQRW6UA-cT8ly2Z5.js                     0.11 kB
+out/renderer/assets/radar-ABXABTNO-CeqA4Sr2.js                    0.11 kB
+out/renderer/assets/packet-JDAUHWVQ-BKeAmKXU.js                   0.11 kB
+out/renderer/assets/cynefin-EF2NZ3EQ-C8uHNc80.js                  0.11 kB
+out/renderer/assets/treemap-SAJKECNS-WsikCobd.js                  0.11 kB
+out/renderer/assets/wardley-7MLQ67FV-CyASI4My.js                  0.11 kB
+out/renderer/assets/gitGraph-VSP46ZUC-B7OA7qOf.js                 0.12 kB
+out/renderer/assets/railroad-I3PHUGI6-DZIjIrk5.js                 0.12 kB
+out/renderer/assets/treeView-D4JQ5SDB-DAuJJk1i.js                 0.12 kB
+out/renderer/assets/railroad-peg-JR7BVNR7-Dj7oT3KL.js             0.12 kB
+out/renderer/assets/architecture-WOLXFQ4H-BeybIpvq.js             0.12 kB
+out/renderer/assets/railroad-abnf-LNEFI6M7-zasF6iRK.js            0.12 kB
+out/renderer/assets/railroad-ebnf-DWYD2UWJ-Bz22jenl.js            0.12 kB
+out/renderer/assets/eventmodeling-K75KTNOO-D3Uu27SN.js            0.12 kB
+out/renderer/assets/array-emP45I_x.js                             0.15 kB
+out/renderer/assets/channel-BLFAIkIL.js                           0.23 kB
+out/renderer/assets/init-aRagnaL2.js                              0.25 kB
+out/renderer/assets/chunk-Y2CYZVJY-dqRXGxRx.js                    0.36 kB
+out/renderer/assets/chunk-JWPE2WC7-BBHHVJtn.js                    0.40 kB
+out/renderer/assets/chunk-2Q5K7J3B-ijzxHo4g.js                    0.42 kB
+out/renderer/assets/chunk-5VM5RSS4-upBso3Gy.js                    0.50 kB
+out/renderer/assets/flowDiagram-IUGLLWBU-BLWFbi_z.js              0.51 kB
+out/renderer/assets/chunk-XXDRQBXY-BetA8UyM.js                    0.56 kB
+out/renderer/assets/swimlanesDiagram-AYQRV4AK-Bs9HoGZe.js         0.98 kB
+out/renderer/assets/infoDiagram-MVDRKAX5-G1rmkfGc.js              1.06 kB
+out/renderer/assets/chunk-VQ5W62QI-6GjYab_P.js                    1.21 kB
+out/renderer/assets/chunk-J5ZVWO5B-DU8SC7J_.js                    1.63 kB
+out/renderer/assets/sizeCapture-INFHLROL-B4JUXiqr.js              1.66 kB
+out/renderer/assets/rolldown-runtime-CxzVj0u6.js                  1.68 kB
+out/renderer/assets/line-CpyWcM9O.js                              1.85 kB
+out/renderer/assets/ordinal-ye4E1JKV.js                           2.18 kB
+out/renderer/assets/chunk-ZAUX2LTX-1UK_RzCC.js                    2.59 kB
+out/renderer/assets/railroadDiagram-Y72NRBL7-BEEiqb7g.js          2.75 kB
+out/renderer/assets/abnfDiagram-WEYOIA3C-CxwsG2bu.js              3.34 kB
+out/renderer/assets/pegDiagram-ECIUJNBX-CNhEUHNc.js               3.57 kB
+out/renderer/assets/chunk-UHW7PFBP-BoWaTzhJ.js                    3.64 kB
+out/renderer/assets/ebnfDiagram-V4P3TTPT-NQ3wDeru.js              3.64 kB
+out/renderer/assets/chunk-55XCU76K-BoqCf6JZ.js                    3.68 kB
+out/renderer/assets/path-COpmRDok.js                              3.73 kB
+out/renderer/assets/dist-Bfs6HUg_.js                              3.91 kB
+out/renderer/assets/arc-CIBvjWnK.js                               6.73 kB
+out/renderer/assets/diagram-I5XIIV2D-BPnKsZl4.js                  7.31 kB
+out/renderer/assets/defaultLocale-D8IYpv70.js                     9.60 kB
+out/renderer/assets/diagram-RJA3I4VV-Bxi46EgW.js                 11.03 kB
+out/renderer/assets/chunk-4EMNKR2T-QVrSETHE.js                   11.70 kB
+out/renderer/assets/linear-CtZTHYxH.js                           11.71 kB
+out/renderer/assets/pieDiagram-GNMPY74T-C_xnradW.js              11.87 kB
+out/renderer/assets/chunk-YZO67HFG-9Bi99iFN.js                   14.50 kB
+out/renderer/assets/diagram-ODIL2UCW-BqVC4DOj.js                 14.96 kB
+out/renderer/assets/cynefinDiagram-WF24UDRP-B9V2Nbc8.js          17.59 kB
+out/renderer/assets/diagram-PFBEJUXE-CiB6wBbi.js                 20.42 kB
+out/renderer/assets/chunk-ZCHMQSOR-DWBMws_l.js                   20.77 kB
+out/renderer/assets/chunk-2E7WHVMD-KVqtahUr.js                   28.35 kB
+out/renderer/assets/ishikawaDiagram-HPEHV2GE-VR75msR9.js         30.75 kB
+out/renderer/assets/diagram-CBK3MWTC-19HoN1vL.js                 31.00 kB
+out/renderer/assets/kanban-definition-FNSA4HC5-Bd8dGLW8.js       33.84 kB
+out/renderer/assets/mermaid-parser.core-YFQDCEmf.js              34.29 kB
+out/renderer/assets/rough.esm-BTbnf7Oz.js                        38.31 kB
+out/renderer/assets/mindmap-definition-6OY57UG3-DZPrFhZ9.js      38.99 kB
+out/renderer/assets/journeyDiagram-BOSHW7O7-CR43bnVL.js          40.11 kB
+out/renderer/assets/sankeyDiagram-SY24JHO5-1v4Aujtc.js           41.53 kB
+out/renderer/assets/wardleyDiagram-IVAIDKWA-CHlmQIK3.js          42.38 kB
+out/renderer/assets/requirementDiagram-EQYSW5RA-B8a3lvNl.js      51.55 kB
+out/renderer/assets/erDiagram-KYQIGQAA-BMz_l17l.js               52.38 kB
+out/renderer/assets/gitGraphDiagram-PDYL7XHY-BH68c8zC.js         53.80 kB
+out/renderer/assets/timeline-definition-JXYKGLGB-Ci4iMquG.js     54.55 kB
+out/renderer/assets/quadrantDiagram-D57K4MC3-wL3-D1M6.js         58.19 kB
+out/renderer/assets/chunk-7S6XSTFO-Ca8cG8cz.js                   70.44 kB
+out/renderer/assets/i18n-CzvqMUG8.js                             72.03 kB
+out/renderer/assets/stateDiagram-v2-A6IESKWZ-CuY0_1fU.js         72.15 kB
+out/renderer/assets/blockDiagram-RJAE7QA3-CHIOr4kQ.js            72.54 kB
+out/renderer/assets/chunk-AQDTSKZB-XSugVi2K.js                   75.79 kB
+out/renderer/assets/xychartDiagram-4URNHDU4-Jaz-Q1IR.js          77.56 kB
+out/renderer/assets/src-neBXuawq.js                              81.36 kB
+out/renderer/assets/classDiagram-v2-4MYWR3UA-DuOUV1EX.js         85.17 kB
+out/renderer/assets/vennDiagram-Q3Y3IDCW-B1Q0vmoV.js             89.26 kB
+out/renderer/assets/chunk-NQOKRVIF-BPiN7Ka6.js                  106.80 kB
+out/renderer/assets/c4Diagram-XDPPPE54-RLflKW-5.js              108.71 kB
+out/renderer/assets/ganttDiagram-R7GPNTJY-DNOhylYi.js           124.29 kB
+out/renderer/assets/graphlib-DcQ_snVW.js                        124.40 kB
+out/renderer/assets/dagre-NK4GIZVX-DW2xFnum.js                  141.49 kB
+out/renderer/assets/diagram-TYUNFSNR-RDzA4F4_.js                146.41 kB
+out/renderer/assets/cose-bilkent-JH36ORCC-m5BLGlhk.js           165.57 kB
+out/renderer/assets/sequenceDiagram-BLEHNHQU-CMbz1vpL.js        194.22 kB
+out/renderer/assets/chunk-HAGFOTED-QkUMhtt7.js                  231.60 kB
+out/renderer/assets/swimlanes-B3ENRKFQ-Jl9aWvuE.js              255.90 kB
+out/renderer/assets/render-Bah-O4Rp.js                          266.04 kB
+out/renderer/assets/architectureDiagram-ZHVYKT53-DtboV3_j.js    318.17 kB
+out/renderer/assets/usecaseDiagram-WPOLBNNX-DCGI3IKB.js         341.26 kB
+out/renderer/assets/chunk-DSNLSHJZ-U1_PouFg.js                  365.94 kB
+out/renderer/assets/katex-CX97VPIc.js                           499.24 kB
+out/renderer/assets/cytoscape.esm-BZBcWJUi.js                   869.87 kB
+out/renderer/assets/chunk-NGNAAXSQ-BIYIXP9p.js                1,070.76 kB
+out/renderer/assets/index-qgMp99SG.js                         1,081.07 kB
+out/renderer/assets/elk-QONTBCTQ-BZeGAVq5.js                  2,619.64 kB
+
+✓ built in 351ms
+
+Running 171 tests using 1 worker
+
+  ✓    1 tests/e2e/acceptance.spec.ts:8:5 › создание, предпросмотр, сохранение и восстановление сессии (2.7s)
+  ✓    2 tests/e2e/acceptance.spec.ts:57:5 › ошибка синтаксиса не теряет текст и восстанавливается после исправления (1.5s)
+  ✓    3 tests/e2e/acceptance.spec.ts:79:5 › быстрые правки приводят только к актуальному результату (1.7s)
+  ✓    4 tests/e2e/acceptance.spec.ts:100:5 › вкладки: создание, переключение, закрытие (1.2s)
+  ✓    5 tests/e2e/conflict.spec.ts:19:5 › чистый буфер обновляется с диска, грязный — показывает конфликт (1.9s)
+  ✓    6 tests/e2e/conflict.spec.ts:55:5 › удаление файла не теряет текст и позволяет сохранить заново (1.3s)
+  ✓    7 tests/e2e/edgecases.spec.ts:31:5 › при ошибке сохраняется последний успешный предпросмотр (1.5s)
+  ✓    8 tests/e2e/edgecases.spec.ts:50:5 › масштаб, панорамирование и вписывание (1.2s)
+  ✓    9 tests/e2e/edgecases.spec.ts:85:5 › конфликт: перезагрузка с диска применяет версию файла (1.5s)
+  ✓   10 tests/e2e/edgecases.spec.ts:111:5 › конфликт: «оставить мою версию» перезаписывает файл при сохранении (1.5s)
+  ✓   11 tests/e2e/edgecases.spec.ts:132:5 › read-only файл: сохранение отклоняется, буфер и файл сохраняются (1.1s)
+  ✓   12 tests/e2e/edgecases.spec.ts:156:5 › слишком большой файл не открывается и не создаёт вкладку (547ms)
+  ✓   13 tests/e2e/edgecases.spec.ts:179:5 › отмена Save As оставляет документ без файла и грязным (1.1s)
+  ✓   14 tests/e2e/edgecases.spec.ts:198:5 › пропавший файл сессии не открывается и даёт уведомление (2.7s)
+  ✓   15 tests/e2e/edgecases.spec.ts:224:5 › сессия восстанавливает несколько вкладок и активную (3.3s)
+  ✓   16 tests/e2e/editorFocus.spec.ts:52:5 › hidden Mermaid: plain DOM focus + native insert в одной задаче после Quit/restart (1.2s)
+  ✓   17 tests/e2e/editorFocus.spec.ts:155:5 › editor focus: mouse/drag, Tab/ShiftTab, search и смена документа сохраняют текущую selection (752ms)
+  ✓   18 tests/e2e/explorer.spec.ts:11:5 › основная строка: немедленный selection, реальные click/dblclick, dirty dedup и directory link (1.6s)
+  ✓   19 tests/e2e/explorer.spec.ts:116:5 › chevron изолирует реальный двойной gesture и сохраняет native detail=0 (651ms)
+  ✓   20 tests/e2e/explorer.spec.ts:139:7 › repair1: chevron dblclick из expanded=false сохраняет focus и последующую клавиатуру (595ms)
+  ✓   21 tests/e2e/explorer.spec.ts:139:7 › repair1: chevron dblclick из expanded=true сохраняет focus и последующую клавиатуру (629ms)
+repair1 detail clicks [
+  { detail: 1, path: 'a', loading: 'true', childPresent: false },
+  { detail: 2, path: 'a', loading: 'false', childPresent: true }
+]
+  ✓   22 tests/e2e/explorer.spec.ts:171:7 › repair1: loading detail dblclick, read завершается между clicks, ребёнок directory не активируется (1.0s)
+repair1 detail clicks [
+  {
+    detail: 1,
+    path: 'loading-file',
+    loading: 'true',
+    childPresent: false
+  },
+  {
+    detail: 2,
+    path: 'loading-file',
+    loading: 'false',
+    childPresent: true
+  }
+]
+  ✓   23 tests/e2e/explorer.spec.ts:171:7 › repair1: loading detail dblclick, read завершается между clicks, ребёнок file не активируется (1.0s)
+  ✓   24 tests/e2e/explorer.spec.ts:284:5 › геометрия SVG/header/строк, hover без сдвига, ru/en, zoom и pointer capture resize (793ms)
+  ✓   25 tests/e2e/explorer.spec.ts:358:5 › repair2: invalidation между reference и click временно сдвигает строку, selection не меняет settled geometry (780ms)
+  ✓   26 tests/e2e/explorer.spec.ts:454:5 › retry/loading detail вне activation area; двойной gesture не повторяет pending read; native Enter (948ms)
+  ✓   27 tests/e2e/explorer.spec.ts:560:5 › папка, формат, dedup, alias active marker, внешний файл и dirty root switch (694ms)
+  ✓   28 tests/e2e/explorer.spec.ts:617:5 › selected branch, collapse descendants, hide/show, resize и шесть комбинаций областей (1.0s)
+  ✓   29 tests/e2e/explorer.spec.ts:668:5 › watchers create/rename/unlink, selected removal, missing document и Save As (1.2s)
+Проводник E2E: 1000 файлов, 66 мс
+  ✓   30 tests/e2e/explorer.spec.ts:702:5 › keyboard, full path, большой каталог, минимальное окно zoom 1.5, темы и ru/en (830ms)
+  ✓   31 tests/e2e/explorer.spec.ts:754:5 › root/width/visibility и document session переживают restart; cancel/invalid candidate не меняют root (1.8s)
+  ✓   32 tests/e2e/explorer.spec.ts:811:5 › argv mixed batch выбирает первую папку; файлы продолжают открываться (1.1s)
+  ✓   33 tests/e2e/explorer.spec.ts:828:5 › collapse во время реального lazy обхода не раскрывается поздними ответами (707ms)
+  ✓   34 tests/e2e/explorer.spec.ts:852:5 › настоящий second-instance с папками и ordered batches, затем native file drop сохраняет root (1.0s)
+  ✓   35 tests/e2e/explorer.spec.ts:918:5 › исчезнувший root показывает retry; восстановление сохраняет focus дерева (1.1s)
+  ✓   36 tests/e2e/explorer.spec.ts:945:5 › repair1: collapse/re-expand до завершения Main read восстанавливает детей и watcher (882ms)
+  ✓   37 tests/e2e/export.spec.ts:6:5 › SVG: полная диаграмма независимо от zoom/pan, диалог и отмена (1.5s)
+  ✓   38 tests/e2e/export.spec.ts:45:5 › SVG foreignObject сохраняет подписи; PNG отсутствует в ru/en UI и preload (1.2s)
+  ✓   39 tests/e2e/export.spec.ts:70:5 › экспорт недоступен при ошибке в диаграмме (1.0s)
+  ✓   40 tests/e2e/export.spec.ts:81:5 › отклонённый clipboard IPC показывает error toast (1.1s)
+  ✓   41 tests/e2e/formatAdmission.spec.ts:35:5 › UI17 formats: direct IPC/menu/recent/dialog/system/drop/second-instance не принимают .md, mixed batch продолжается (1.1s)
+  ✓   42 tests/e2e/formatAdmission.spec.ts:131:5 › UI17 legacy: recovery JSON остаётся read-only после close/restart/prune; session/recent и cold argv фильтруются (1.2s)
+  ✓   43 tests/e2e/improvements.spec.ts:6:5 › A-B-A во время debounce завершает preview; вкладки и splitter доступны с клавиатуры (1.2s)
+  ✓   44 tests/e2e/improvements.spec.ts:35:5 › Mermaid сохраняет BOM/CRLF; ru/en меняет UI и меню, не текст документа (632ms)
+  ✓   45 tests/e2e/improvements.spec.ts:79:5 › cursor/scroll/manual preview переживают restart; закрытие удаляет caches (2.2s)
+  ✓   46 tests/e2e/improvements.spec.ts:141:5 › реальный rename сохраняет путь, локальные правки и Undo (982ms)
+  ✓   47 tests/e2e/lifecycle.spec.ts:17:5 › меню: новая вкладка и переключение темы (577ms)
+  ✓   48 tests/e2e/lifecycle.spec.ts:39:5 › закрытие с несохранёнными изменениями сохраняет после подтверждения (1.1s)
+  ✓   49 tests/e2e/lifecycle.spec.ts:59:5 › отмена закрытия оставляет окно и документ (2.0s)
+  ✓   50 tests/e2e/lifecycle.spec.ts:80:5 › Save As создаёт новый файл и перепривязывает документ (1.1s)
+  ✓   51 tests/e2e/nextImprovements.spec.ts:15:5 › N05/N09: cold argv, настоящий second-instance, dedup и reorder после restart (1.6s)
+  ✓   52 tests/e2e/nextImprovements.spec.ts:119:5 › N06/N07: native bulk Save/Close и настройки после restart (1.6s)
+  ✓   53 tests/e2e/nextImprovements.spec.ts:184:5 › N07/N15/N17/N18: настройки, панели, pan и однострочные tabs через UI (2.6s)
+  ✓   54 tests/e2e/nextImprovements.spec.ts:248:5 › N12: snippet fields принимают Tab, identifiers текущего buffer и Undo сохранены (596ms)
+heavy input+save ms 114
+  ✓   55 tests/e2e/nextImprovements.spec.ts:267:5 › N03: отдельный PID, heavy render не блокирует ввод/Save; cancel, crash и следующая задача (1.3s)
+  ✓   56 tests/e2e/nextImprovements.spec.ts:342:5 › N08/N09: gallery создаёт dirty документ; reorder и обычные табы работают без селектора (1.1s)
+  ✓   57 tests/e2e/nextImprovements.spec.ts:363:5 › N14: clipboard SVG roundtrip и batch skip сохраняют готовые результаты (1.1s)
+  ✓   58 tests/e2e/nextImprovements.spec.ts:406:5 › Mermaid: два document preview и cursor сохраняются после реального restart (4.5s)
+N03 parse { elapsed: 674.3999999761581, gap: 12.099999994039536, kind: 'error' }
+N03 render { elapsed: 15004.5, gap: 12.099999994039536, kind: 'timeout' }
+  ✓   59 tests/e2e/nextImprovements.spec.ts:496:5 › N03: invalid parse и настоящий render deadline измеряются отдельно от UI heartbeat (16.6s)
+  -   60 tests/e2e/packaged.spec.ts:22:5 › упакованная сборка загружает app:// и рендерит диаграмму
+  ✓   61 tests/e2e/perf.spec.ts:22:5 › производительность рендеринга: baseline для 10/100/400 узлов (2.8s)
+  ✓   62 tests/e2e/recovery.spec.ts:6:5 › восстанавливает несохранённый буфер после аварийного завершения (4.9s)
+  ✓   63 tests/e2e/recoveryWriteGuard.spec.ts:11:5 › recovery IPC: unreadable/corrupt JSON не заменяется; очередь и ENOENT остаются рабочими (588ms)
+  ✓   64 tests/e2e/recoveryWriteGuard.spec.ts:86:5 › обычный Save отвергает подменённый canonical target .MD, сохраняя buffer и bytes (557ms)
+  ✓   65 tests/e2e/repair1.spec.ts:9:5 › Mermaid >200k: session хранит только view и восстанавливает manual preview (2.2s)
+  ✓   66 tests/e2e/repair1.spec.ts:33:5 › Mermaid Save/Quit сохраняют последний текст и session без plaintext (2.6s)
+  ✓   67 tests/e2e/repair1.spec.ts:63:5 › repair1 N02/N14: wide SVG через native clipboard/batch/file без растровых ограничений (944ms)
+  ✓   68 tests/e2e/repair1.spec.ts:121:5 › repair1 RenderHost: реальный sandbox не имеет privileged preload/Node, UI продолжает Save (1.2s)
+  ✓   69 tests/e2e/repair1.spec.ts:207:5 › Mermaid: отменённый native edit не воскресает после нового ввода; Ctrl+Y (542ms)
+  ✓   70 tests/e2e/repair1.spec.ts:226:5 › Mermaid: native Undo/Redo сохраняет последовательные edits (594ms)
+  ✓   71 tests/e2e/repair1.spec.ts:246:5 › Mermaid: Undo независим между документами (665ms)
+  ✓   72 tests/e2e/repair1.spec.ts:268:5 › Mermaid: cached states применяют текущие настройки при hidden Undo/Redo (2.0s)
+  ✓   73 tests/e2e/repair2.spec.ts:46:5 › repair2: Main menu click не означает завершённый Undo; delivery barrier сохраняет точный assertion (622ms)
+  ✓   74 tests/e2e/repair2.spec.ts:82:7 › Mermaid: canceled native Redo через menu, затем Undo отменяет именно Z (583ms)
+  ✓   75 tests/e2e/repair2.spec.ts:82:7 › Mermaid: canceled native Redo через CtrlY, затем Undo отменяет именно Z (593ms)
+  ✓   76 tests/e2e/repair2.spec.ts:82:7 › Mermaid: canceled native Redo через beforeinput, затем Undo отменяет именно Z (595ms)
+  ✓   77 tests/e2e/repair2.spec.ts:112:5 › Mermaid: session + OpenRecent/OpenDialog/OS request создают одну вкладку с живым Main record (2.6s)
+  ✓   78 tests/e2e/repair2.spec.ts:165:7 › Mermaid: recovery write ACK предшествует публикации/drop; Close cancel сохраняет lifecycle (10.7s)
+  ✓   79 tests/e2e/repair2.spec.ts:165:7 › Mermaid: recovery write ACK предшествует публикации/drop; Close discard сохраняет lifecycle (866ms)
+  ✓   80 tests/e2e/repair2.spec.ts:165:7 › Mermaid: recovery write ACK предшествует публикации/drop; Close save сохраняет lifecycle (929ms)
+  ✓   81 tests/e2e/repair2.spec.ts:255:5 › repair2: пустой clipboard сохраняется и восстанавливается без ClipboardItem({}) (528ms)
+  ✓   82 tests/e2e/repair2.spec.ts:278:5 › batch IPC: длинный basename, invalid start и лимит jobs сохраняют контракт (529ms)
+  ✓   83 tests/e2e/repair3.spec.ts:25:7 › Mermaid: реальный watcher changed после session restore не теряется (1.4s)
+  ✓   84 tests/e2e/repair3.spec.ts:25:7 › Mermaid: реальный watcher missing после session restore не теряется (996ms)
+  ✓   85 tests/e2e/repair3.spec.ts:25:7 › Mermaid: реальный watcher rebound после session restore не теряется (1.7s)
+  ✓   86 tests/e2e/repair3.spec.ts:25:7 › Mermaid: реальный watcher appeared после session restore не теряется (1.7s)
+  ✓   87 tests/e2e/repair3.spec.ts:124:5 › Mermaid: native Redo принадлежит своему документу (541ms)
+  ✓   88 tests/e2e/repair3.spec.ts:148:5 › repair3: native CtrlY не выполняет macOS yank и потребляется даже без допустимого Redo (581ms)
+  ✓   89 tests/e2e/repair3.spec.ts:208:5 › repair3: native clipboard empty → SVG → restore → empty, nonempty snapshot сохраняется (1.1s)
+  ✓   90 tests/e2e/repair4.spec.ts:31:7 › Mermaid: OpenDialog [A,B,B], session dedup и watcher B changed (3.6s)
+  ✓   91 tests/e2e/repair4.spec.ts:31:7 › Mermaid: OpenDialog [A,B,B], session dedup и watcher B missing (3.5s)
+  ✓   92 tests/e2e/repair4.spec.ts:31:7 › Mermaid: OpenDialog [A,B,B], session dedup и watcher B rebound (3.5s)
+  ✓   93 tests/e2e/repair4.spec.ts:146:7 › repair4: apostrophe не блокирует identifiers/keywords/snippets: flowchart TD
+ A[User's input] --> B (696ms)
+  ✓   94 tests/e2e/repair4.spec.ts:146:7 › repair4: apostrophe не блокирует identifiers/keywords/snippets: flowchart TD
+ A[Users' input
+ X --> Ghost --> Y
+ end] --> B (596ms)
+  ✓   95 tests/e2e/repair4.spec.ts:146:7 › repair4: apostrophe не блокирует identifiers/keywords/snippets: flowchart TD
+ A -->|User's input| B (712ms)
+  ✓   96 tests/e2e/repair4.spec.ts:146:7 › repair4: apostrophe не блокирует identifiers/keywords/snippets: sequenceDiagram
+ participant A as User's client
+ participant B as Users' server (695ms)
+  ✓   97 tests/e2e/repair5.spec.ts:11:7 › repair5: completion после backslash label, snippet и Undo: flowchart TD
+ A["C:\"] --> B (1.2s)
+  ✓   98 tests/e2e/repair5.spec.ts:11:7 › repair5: completion после backslash label, snippet и Undo: flowchart TD
+ A["start
+ X --> Ghost --> Y
+ C:\"] --> B (1.3s)
+  ✓   99 tests/e2e/repair5.spec.ts:11:7 › repair5: completion после backslash label, snippet и Undo: flowchart TD
+ A -->|"C:\"| B (1.3s)
+  ✓  100 tests/e2e/repair5.spec.ts:11:7 › repair5: completion после backslash label, snippet и Undo: graph LR
+ A["#quot;Ghost#quot; #34;input#34; C:\"] --> B (1.2s)
+  ✓  101 tests/e2e/repair5.spec.ts:11:7 › repair5: completion после backslash label, snippet и Undo: flowchart TD
+ A["`\*literal\* C:\`"] --> B (1.2s)
+  ✓  102 tests/e2e/repairs.spec.ts:84:5 › preview transform oracle: CSSOM сохраняет различия координат и zoom (538ms)
+  ✓  103 tests/e2e/repairs.spec.ts:103:5 › два файла: точные cursor/scroll и manual preview после restart и переключений (5.9s)
+  ✓  104 tests/e2e/repairs.spec.ts:190:7 › actual quit отменяется при create во время session flush, новый dirty текст остаётся (2.7s)
+  ✓  105 tests/e2e/repairs.spec.ts:190:7 › actual quit отменяется при open во время session flush, новый dirty текст остаётся (2.8s)
+  ✓  106 tests/e2e/repairs.spec.ts:251:5 › Mermaid: пустой документ, ввод f/l, Undo без EOL и отдельная история документов (1.1s)
+  ✓  107 tests/e2e/repairs.spec.ts:295:5 › ошибка recovery drop при quit оставляет обе вкладки доступными для редактирования и Save (691ms)
+  ✓  108 tests/e2e/repairs.spec.ts:326:5 › restore: отказ удаления исходной копии виден, обе копии остаются, диалог не предлагает повторный restore (3.3s)
+  ✓  109 tests/e2e/repairs.spec.ts:376:5 › язык следующего native Open/Save/Close соответствует немедленному переключению (819ms)
+  ✓  110 tests/e2e/repairs.spec.ts:439:5 › скрытый editor: mouse scroll, переключение файлов, quit/restart hidden/show сохраняют offsets (6.8s)
+  ✓  111 tests/e2e/repairs.spec.ts:512:7 › Mermaid: замена файла (running), restart и Save нового текста (1.4s)
+  ✓  112 tests/e2e/repairs.spec.ts:512:7 › Mermaid: замена файла (stopped), restart и Save нового текста (1.1s)
+  ✓  113 tests/e2e/repairs.spec.ts:556:5 › Dismiss скрывает application error; повторная и новая ошибки снова видны (1.6s)
+  ✓  114 tests/e2e/repairs.spec.ts:604:7 › hidden history mmd: native Undo/show/Redo и Undo/switch/return/Redo сохраняют историю и scroll (5.1s)
+  ✓  115 tests/e2e/repairs.spec.ts:604:7 › hidden history mermaid: native Undo/show/Redo и Undo/switch/return/Redo сохраняют историю и scroll (5.1s)
+  ✓  116 tests/e2e/repairs.spec.ts:670:7 › повторный close: recovery drop EACCES после Dismiss снова показывает ошибку (1.2s)
+  ✓  117 tests/e2e/repairs.spec.ts:670:7 › повторный quit: recovery drop EACCES после Dismiss снова показывает ошибку (1.3s)
+  ✓  118 tests/e2e/repairs.spec.ts:711:5 › повторный manual rebind несовместимого формата после Dismiss снова показывает ошибку (894ms)
+  ✓  119 tests/e2e/repairs.spec.ts:745:9 › hidden cursor mmd/inline: Undo → Quit без show сохраняет selection (3.3s)
+  ✓  120 tests/e2e/repairs.spec.ts:745:9 › hidden cursor mmd/multiline-switch: Undo → Quit без show сохраняет selection (3.8s)
+  ✓  121 tests/e2e/repairs.spec.ts:745:9 › hidden cursor mermaid/inline: Undo → Quit без show сохраняет selection (3.1s)
+  ✓  122 tests/e2e/repairs.spec.ts:745:9 › hidden cursor mermaid/multiline-switch: Undo → Quit без show сохраняет selection (3.7s)
+  ✓  123 tests/e2e/saveWatcher.spec.ts:106:7 › repair1: настоящий watcher error перед own observation, external=false (841ms)
+  ✓  124 tests/e2e/saveWatcher.spec.ts:106:7 › repair1: настоящий watcher error перед own observation, external=true (1.2s)
+  ✓  125 tests/e2e/saveWatcher.spec.ts:166:5 › repair1: настоящий missing → rename сохраняет dirty текст, recovery, Undo и наблюдение нового пути (3.5s)
+  ✓  126 tests/e2e/saveWatcher.spec.ts:220:5 › repair2: rename после временной reservation повторяется; Save пишет новый путь, не воссоздавая старый (2.8s)
+  ✓  127 tests/e2e/saveWatcher.spec.ts:348:9 › save: post-rename barrier, own, конфликт и доступность UI (963ms)
+  ✓  128 tests/e2e/saveWatcher.spec.ts:348:9 › save: post-rename barrier, external, конфликт и доступность UI (2.1s)
+  ✓  129 tests/e2e/saveWatcher.spec.ts:348:9 › save: post-rename barrier, newer, конфликт и доступность UI (2.9s)
+  ✓  130 tests/e2e/saveWatcher.spec.ts:348:9 › save: post-rename barrier, failure, конфликт и доступность UI (1.2s)
+  ✓  131 tests/e2e/saveWatcher.spec.ts:348:9 › saveAll: post-rename barrier, own, конфликт и доступность UI (1.2s)
+  ✓  132 tests/e2e/saveWatcher.spec.ts:348:9 › saveAll: post-rename barrier, external, конфликт и доступность UI (1.8s)
+  ✓  133 tests/e2e/saveWatcher.spec.ts:348:9 › saveAll: post-rename barrier, newer, конфликт и доступность UI (3.1s)
+  ✓  134 tests/e2e/saveWatcher.spec.ts:348:9 › saveAll: post-rename barrier, failure, конфликт и доступность UI (1.1s)
+  ✓  135 tests/e2e/saveWatcher.spec.ts:348:9 › saveAsSame: post-rename barrier, own, конфликт и доступность UI (949ms)
+  ✓  136 tests/e2e/saveWatcher.spec.ts:348:9 › saveAsSame: post-rename barrier, external, конфликт и доступность UI (2.1s)
+  ✓  137 tests/e2e/saveWatcher.spec.ts:348:9 › saveAsSame: post-rename barrier, newer, конфликт и доступность UI (2.9s)
+  ✓  138 tests/e2e/saveWatcher.spec.ts:348:9 › saveAsSame: post-rename barrier, failure, конфликт и доступность UI (952ms)
+  ✓  139 tests/e2e/saveWatcher.spec.ts:348:9 › saveAsNew: post-rename barrier, own, конфликт и доступность UI (933ms)
+  ✓  140 tests/e2e/saveWatcher.spec.ts:348:9 › saveAsNew: post-rename barrier, external, конфликт и доступность UI (1.9s)
+  ✓  141 tests/e2e/saveWatcher.spec.ts:348:9 › saveAsNew: post-rename barrier, newer, конфликт и доступность UI (2.9s)
+  ✓  142 tests/e2e/saveWatcher.spec.ts:348:9 › saveAsNew: post-rename barrier, failure, конфликт и доступность UI (976ms)
+  ✓  143 tests/e2e/saveWatcher.spec.ts:446:5 › D1 → D2 заменяет dialog; Dismiss одной вкладки не блокирует другую (1.6s)
+  ✓  144 tests/e2e/saveWatcher.spec.ts:488:7 › Reload: async recovery, failure=false, старое действие не закрывает текущий dialog (1.3s)
+  ✓  145 tests/e2e/saveWatcher.spec.ts:488:7 › Reload: async recovery, failure=true, старое действие не закрывает текущий dialog (1.1s)
+  ✓  146 tests/e2e/saveWatcher.spec.ts:533:7 › BOM и EOL mmd: actual rename не создаёт собственный конфликт (1.2s)
+  ✓  147 tests/e2e/saveWatcher.spec.ts:533:7 › BOM и EOL mermaid: actual rename не создаёт собственный конфликт (945ms)
+  ✓  148 tests/e2e/security.spec.ts:13:5 › недоверенный Mermaid-код не исполняет JS и не создаёт внешних ссылок (1.1s)
+  ✓  149 tests/e2e/security.spec.ts:71:5 › директива init не понижает securityLevel (1.1s)
+  ✓  150 tests/e2e/security.spec.ts:99:5 › содержимое документов не попадает в логи (2.6s)
+  ✓  151 tests/e2e/security.spec.ts:115:5 › kanban ticketBaseUrl не создаёт активных внешних ссылок (1.0s)
+  ✓  152 tests/e2e/security.spec.ts:142:5 › все типы диаграмм рендерятся через матрицу фикстур (13.5s)
+  ✓  153 tests/e2e/shutdown.spec.ts:98:9 › штатный выход main + descendants (PID + start time) › save: Quit/крестик со служебным окном завершается без forced cleanup (1.3s)
+  ✓  154 tests/e2e/shutdown.spec.ts:98:9 › штатный выход main + descendants (PID + start time) › discard: Quit/крестик со служебным окном завершается без forced cleanup (1.3s)
+  ✓  155 tests/e2e/shutdown.spec.ts:122:7 › штатный выход main + descendants (PID + start time) › Cancel и repeated Quit не обходят confirmation; следующий Quit завершает процесс (1.5s)
+  ✓  156 tests/e2e/shutdown.spec.ts:145:7 › штатный выход main + descendants (PID + start time) › Quit во время render и batch сохраняет готовый файл и следующую цель (1.3s)
+  ✓  157 tests/e2e/shutdown.spec.ts:194:7 › штатный выход main + descendants (PID + start time) › macOS: настоящий fallback → session restore сохраняет recovery и watcher change/unlink (15.4s)
+  ✓  158 tests/e2e/shutdown.spec.ts:270:7 › штатный выход main + descendants (PID + start time) › macOS: close не завершает приложение, activate открывает окно, Quit завершает (2.0s)
+  ✓  159 tests/e2e/shutdown.spec.ts:293:7 › штатный выход main + descendants (PID + start time) › Quit при активном lazy обходе закрывает watchers и все процессы до cleanup (845ms)
+  ✓  160 tests/e2e/smoke.spec.ts:4:5 › запускается с изолированным renderer и строгим CSP (514ms)
+  ✓  161 tests/e2e/ui.spec.ts:9:5 › undo/redo в редакторе (1.1s)
+  ✓  162 tests/e2e/ui.spec.ts:29:5 › поиск по тексту открывает панель CodeMirror (1.1s)
+  ✓  163 tests/e2e/ui.spec.ts:48:5 › тема и раскладка сохраняются между запусками (2.7s)
+  ✓  164 tests/e2e/ui.spec.ts:96:5 › About показывает версию Mermaid (531ms)
+  ✓  165 tests/e2e/uiConsistency.spec.ts:43:5 › UI17: 0→1→0 не меняет boundaries в light/dark, ru/en, normal/min, zoom 1/1.5 (2.5s)
+  ✓  166 tests/e2e/uiConsistency.spec.ts:88:5 › UI17: пустые/unsupported-only папки без detail; watcher добавляет файл, ошибка сохраняет retry (1.0s)
+  ✓  167 tests/e2e/uiConsistency.spec.ts:179:5 › UI17: кнопки проводника используют общий variant во всех состояниях обеих тем (4.1s)
+  ✓  168 tests/e2e/uiConsistency.spec.ts:243:5 › UI17: длинный Fit и все соседние actions доступны при узком preview вплоть до 29px (1.9s)
+  ✓  169 tests/e2e/workspaceLayout.spec.ts:81:5 › layout: высота по содержимому, повторный render, resize, перенос кнопок и три режима панелей (3.9s)
+  ✓  170 tests/e2e/workspaceLayout.spec.ts:152:5 › layout: recovery alert и ошибка закрытия не вытесняют workspace и status (1.2s)
+  ✓  171 tests/e2e/workspaceLayout.spec.ts:184:5 › табы: без селектора, горизонтальный доступ, мышь, клавиатура и reorder (1.2s)
+
+  1 skipped
+  170 passed (5.4m)

@@ -1,0 +1,277 @@
+import { constants as fsConstants, promises as fs } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import path from 'node:path';
+import { AppError } from './errors.mjs';
+import { MAX_FILE_BYTES } from './constants.mjs';
+export function sha256(data) {
+    return createHash('sha256').update(data).digest('hex');
+}
+/** Определение доминирующего переноса строк. */
+export function detectEol(text) {
+    let crlf = 0;
+    let lf = 0;
+    for (let i = 0; i < text.length; i++) {
+        if (text.charCodeAt(i) === 10) {
+            if (i > 0 && text.charCodeAt(i - 1) === 13)
+                crlf++;
+            else
+                lf++;
+        }
+    }
+    return crlf > lf ? 'crlf' : 'lf';
+}
+/** Нормализация к LF для внутреннего представления. */
+export function normalizeToLf(text) {
+    return text.replace(/\r\n/g, '\n');
+}
+/** Кодирование для записи на диск. */
+export function encodeContent(content, eol, bom, format = 'mermaid') {
+    if (format !== 'mermaid')
+        throw new AppError('OPEN_UNSUPPORTED_EXT');
+    const text = eol === 'crlf' ? content.replace(/\n/g, '\r\n') : content;
+    const body = Buffer.from(text, 'utf8');
+    if (!bom)
+        return body;
+    return Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), body]);
+}
+function decodeUtf8OrThrow(buffer) {
+    try {
+        return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buffer);
+    }
+    catch {
+        throw new AppError('OPEN_NOT_UTF8');
+    }
+}
+export class FileService {
+    async assertDocumentTarget(target) {
+        if (/\.md$/i.test(target))
+            throw new AppError('OPEN_UNSUPPORTED_EXT');
+        const canonical = await this.realpathOrSelf(target);
+        if (/\.md$/i.test(canonical))
+            throw new AppError('OPEN_UNSUPPORTED_EXT');
+        return canonical;
+    }
+    async readTextFile(inputPath, format = 'mermaid') {
+        if (format !== 'mermaid')
+            throw new AppError('OPEN_UNSUPPORTED_EXT');
+        const realPath = await this.assertDocumentTarget(inputPath);
+        let stat;
+        try {
+            stat = await fs.stat(inputPath);
+        }
+        catch (error) {
+            const code = error.code;
+            if (code === 'ENOENT')
+                throw new AppError('OPEN_NOT_FOUND');
+            throw new AppError('OPEN_READ_FAILED');
+        }
+        if (!stat.isFile())
+            throw new AppError('OPEN_IS_DIRECTORY');
+        if (stat.size > MAX_FILE_BYTES)
+            throw new AppError('OPEN_TOO_LARGE');
+        let buffer;
+        try {
+            buffer = await fs.readFile(inputPath);
+        }
+        catch {
+            throw new AppError('OPEN_READ_FAILED');
+        }
+        // UTF-16 BOM — не поддерживается, не пытаемся «угадать».
+        if (buffer.length >= 2) {
+            const b0 = buffer[0];
+            const b1 = buffer[1];
+            if ((b0 === 0xff && b1 === 0xfe) || (b0 === 0xfe && b1 === 0xff)) {
+                throw new AppError('OPEN_UTF16');
+            }
+        }
+        if (buffer.subarray(0, 8192).includes(0))
+            throw new AppError('OPEN_BINARY');
+        const bom = buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf;
+        const body = bom ? buffer.subarray(3) : buffer;
+        const decoded = decodeUtf8OrThrow(Buffer.from(body));
+        const eol = detectEol(decoded);
+        const content = normalizeToLf(decoded);
+        return {
+            realPath,
+            identity: { dev: stat.dev, ino: stat.ino, nlink: stat.nlink },
+            format,
+            content,
+            eol,
+            bom,
+            hash: sha256(buffer),
+            mtimeMs: stat.mtimeMs,
+            size: stat.size,
+            readOnly: await isReadOnly(realPath)
+        };
+    }
+    /** Безопасное чтение для watcher'а: ошибки не выбрасываются наружу. */
+    async tryReadTextFile(target, format) {
+        try {
+            return await this.readTextFile(target, format);
+        }
+        catch {
+            return null;
+        }
+    }
+    /** realpath, если файл существует; иначе — realpath каталога + basename. */
+    async realpathOrSelf(target) {
+        try {
+            return await fs.realpath(target);
+        }
+        catch {
+            try {
+                const dir = await fs.realpath(path.dirname(target));
+                return path.join(dir, path.basename(target));
+            }
+            catch {
+                return target;
+            }
+        }
+    }
+    async exists(target) {
+        try {
+            await fs.access(target);
+            return true;
+        }
+        catch {
+            return false;
+        }
+    }
+    async stat(target) {
+        try {
+            const stat = await fs.stat(target);
+            return { exists: true, mtimeMs: stat.mtimeMs, size: stat.size };
+        }
+        catch {
+            return { exists: false, mtimeMs: null, size: null };
+        }
+    }
+    async hashFile(target) {
+        try {
+            await this.assertDocumentTarget(target);
+            const buffer = await fs.readFile(target);
+            return sha256(buffer);
+        }
+        catch {
+            return null;
+        }
+    }
+    /**
+     * Атомарная запись: temp + fsync + rename (+ fsync каталога на POSIX).
+     * Гарантирует, что при сбое исходный файл не будет частично перезаписан.
+     */
+    async writeAtomic(realPath, content, eol, bom, format = 'mermaid') {
+        await this.assertDocumentTarget(realPath);
+        const dir = path.dirname(realPath);
+        const base = path.basename(realPath);
+        const buffer = encodeContent(content, eol, bom, format);
+        if (buffer.byteLength > MAX_FILE_BYTES)
+            throw new AppError('SAVE_TOO_LARGE');
+        await assertWritableIfExists(realPath);
+        let mode;
+        try {
+            mode = (await fs.stat(realPath)).mode;
+        }
+        catch {
+            mode = undefined;
+        }
+        const tmp = path.join(dir, `.${base}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+        let handle;
+        let writtenStat;
+        try {
+            handle = await fs.open(tmp, 'w', mode !== undefined ? mode & 0o777 : 0o666);
+            await handle.writeFile(buffer);
+            await handle.sync();
+            writtenStat = await handle.stat();
+            await handle.close();
+            handle = undefined;
+            await fs.rename(tmp, realPath);
+        }
+        catch (error) {
+            if (handle)
+                await handle.close().catch(() => undefined);
+            await fs.rm(tmp, { force: true }).catch(() => undefined);
+            const code = error.code;
+            if (code === 'EACCES' || code === 'EPERM')
+                throw new AppError('SAVE_EACCES');
+            if (code === 'ENOSPC')
+                throw new AppError('SAVE_ENOSPC');
+            if (code === 'EROFS')
+                throw new AppError('SAVE_EROFS');
+            if (code === 'ENOENT')
+                throw new AppError('SAVE_ENOENT');
+            if (code === 'EISDIR')
+                throw new AppError('SAVE_EISDIR');
+            throw new AppError('SAVE_UNKNOWN');
+        }
+        // fsync каталога — чтобы переименование пережило сбой питания (POSIX).
+        if (process.platform !== 'win32') {
+            try {
+                const dirHandle = await fs.open(dir, 'r');
+                await dirHandle.sync();
+                await dirHandle.close();
+            }
+            catch {
+                /* best effort */
+            }
+        }
+        // Проверку доступности после rename сохраняем, но metadata принадлежит нашим bytes.
+        await fs.stat(realPath);
+        return {
+            path: realPath,
+            mtimeMs: writtenStat.mtimeMs,
+            size: writtenStat.size,
+            hash: sha256(buffer),
+            eol,
+            bom
+        };
+    }
+    async writeBinaryAtomic(realPath, data) {
+        await assertWritableIfExists(realPath);
+        const dir = path.dirname(realPath);
+        const base = path.basename(realPath);
+        const tmp = path.join(dir, `.${base}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+        try {
+            await fs.writeFile(tmp, data);
+            await fs.rename(tmp, realPath);
+        }
+        catch (error) {
+            await fs.rm(tmp, { force: true }).catch(() => undefined);
+            const code = error.code;
+            if (code === 'EACCES' || code === 'EPERM')
+                throw new AppError('SAVE_EACCES');
+            if (code === 'ENOSPC')
+                throw new AppError('SAVE_ENOSPC');
+            throw new AppError('SAVE_UNKNOWN');
+        }
+        const stat = await fs.stat(realPath);
+        return { path: realPath, size: stat.size };
+    }
+}
+/**
+ * Проверяет, что существующий файл доступен для записи. Атомарная замена через rename
+ * обошла бы режим «только чтение» (важно для ожиданий пользователя и спецификации §7.5).
+ */
+async function assertWritableIfExists(target) {
+    try {
+        await fs.access(target);
+    }
+    catch {
+        return;
+    }
+    try {
+        await fs.access(target, fsConstants.W_OK);
+    }
+    catch {
+        throw new AppError('SAVE_EACCES');
+    }
+}
+async function isReadOnly(target) {
+    try {
+        await fs.access(target, fsConstants.W_OK);
+        return false;
+    }
+    catch {
+        return true;
+    }
+}

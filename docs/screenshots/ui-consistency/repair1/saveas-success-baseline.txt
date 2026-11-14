@@ -1,0 +1,876 @@
+{
+  "source": "trace-baseline-1/49234.json",
+  "root": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+  "origin": 1841.295,
+  "rows": [
+    {
+      "t": 1830.628708,
+      "pid": 49234,
+      "kind": "realpath.start",
+      "id": 480,
+      "args": [
+        "/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "sinceRemoveMs": -10.666292000000112
+    },
+    {
+      "t": 1830.657291,
+      "pid": 49234,
+      "kind": "realpath.end",
+      "id": 480,
+      "size": 80,
+      "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+      "sinceRemoveMs": -10.637709000000086
+    },
+    {
+      "t": 1830.822666,
+      "pid": 49234,
+      "kind": "realpath.start",
+      "id": 481,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -10.472334000000046
+    },
+    {
+      "t": 1830.864791,
+      "pid": 49234,
+      "kind": "realpath.error",
+      "id": 481,
+      "code": "ENOENT",
+      "sinceRemoveMs": -10.430209000000104
+    },
+    {
+      "t": 1830.869166,
+      "pid": 49234,
+      "kind": "realpath.start",
+      "id": 482,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "sinceRemoveMs": -10.425834000000123
+    },
+    {
+      "t": 1830.890333,
+      "pid": 49234,
+      "kind": "realpath.end",
+      "id": 482,
+      "size": 80,
+      "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+      "sinceRemoveMs": -10.404667000000018
+    },
+    {
+      "t": 1830.896833,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 483,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -10.398167000000058
+    },
+    {
+      "t": 1830.912208,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 483,
+      "code": "ENOENT",
+      "sinceRemoveMs": -10.382792000000109
+    },
+    {
+      "t": 1831.032208,
+      "pid": 49234,
+      "kind": "tree.recordObserved",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+      "stat": {
+        "size": 64,
+        "mtimeMs": 1794605936585.1091,
+        "ino": 36195031
+      },
+      "trigger": "add",
+      "sinceRemoveMs": -10.26279199999999
+    },
+    {
+      "t": 1831.185083,
+      "pid": 49234,
+      "kind": "native.ready",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "args": [],
+      "sinceRemoveMs": -10.109916999999996
+    },
+    {
+      "t": 1831.190083,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 484,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -10.104917000000114
+    },
+    {
+      "t": 1831.209916,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 484,
+      "code": "ENOENT",
+      "sinceRemoveMs": -10.085084000000052
+    },
+    {
+      "t": 1831.22275,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 485,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -10.072250000000167
+    },
+    {
+      "t": 1831.237125,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 485,
+      "code": "ENOENT",
+      "sinceRemoveMs": -10.057874999999967
+    },
+    {
+      "t": 1831.242375,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 486,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -10.052625000000035
+    },
+    {
+      "t": 1831.253083,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 486,
+      "code": "ENOENT",
+      "sinceRemoveMs": -10.041917000000012
+    },
+    {
+      "t": 1831.259208,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 487,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -10.035792000000129
+    },
+    {
+      "t": 1831.286458,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 487,
+      "code": "ENOENT",
+      "sinceRemoveMs": -10.008542000000034
+    },
+    {
+      "t": 1831.290208,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 488,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -10.00479200000018
+    },
+    {
+      "t": 1831.327041,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 488,
+      "code": "ENOENT",
+      "sinceRemoveMs": -9.967959000000064
+    },
+    {
+      "t": 1831.336958,
+      "pid": 49234,
+      "kind": "access.start",
+      "id": 489,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -9.958041999999978
+    },
+    {
+      "t": 1831.35125,
+      "pid": 49234,
+      "kind": "access.error",
+      "id": 489,
+      "code": "ENOENT",
+      "sinceRemoveMs": -9.943750000000136
+    },
+    {
+      "t": 1831.354125,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 490,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -9.940875000000005
+    },
+    {
+      "t": 1831.390958,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 490,
+      "code": "ENOENT",
+      "sinceRemoveMs": -9.904042000000118
+    },
+    {
+      "t": 1832.030666,
+      "pid": 49234,
+      "kind": "native.raw",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "args": [
+        "rename",
+        ".target.mmd.49234.1ffe7db1d760.tmp",
+        {
+          "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+        }
+      ],
+      "sinceRemoveMs": -9.264333999999963
+    },
+    {
+      "t": 1832.094583,
+      "pid": 49234,
+      "kind": "tree.consumeInitialCreate",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/.target.mmd.49234.1ffe7db1d760.tmp",
+      "stat": {
+        "size": 4,
+        "mtimeMs": 1794605936586.0212,
+        "ino": 36195046
+      },
+      "trigger": {
+        "kind": "native",
+        "resource": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+        "rawEvent": "rename",
+        "relativePath": ".target.mmd.49234.1ffe7db1d760.tmp",
+        "sequence": 1,
+        "observedAt": 1832.027333
+      },
+      "sinceRemoveMs": -9.200417000000016
+    },
+    {
+      "t": 1832.141583,
+      "pid": 49234,
+      "kind": "tree.recordObserved",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/.target.mmd.49234.1ffe7db1d760.tmp",
+      "stat": {
+        "size": 4,
+        "mtimeMs": 1794605936586.0212,
+        "ino": 36195046
+      },
+      "trigger": "add",
+      "sinceRemoveMs": -9.15341699999999
+    },
+    {
+      "t": 1832.143416,
+      "pid": 49234,
+      "kind": "emitEvent.add",
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/.target.mmd.49234.1ffe7db1d760.tmp",
+        {
+          "size": 4,
+          "mtimeMs": 1794605936586.0212,
+          "ino": 36195046
+        }
+      ],
+      "sinceRemoveMs": -9.151584000000184
+    },
+    {
+      "t": 1835.973708,
+      "pid": 49234,
+      "kind": "rename.start",
+      "id": 491,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/.target.mmd.49234.1ffe7db1d760.tmp",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -5.321292000000085
+    },
+    {
+      "t": 1836.057958,
+      "pid": 49234,
+      "kind": "rename.end",
+      "id": 491,
+      "sinceRemoveMs": -5.237041999999974
+    },
+    {
+      "t": 1839.957583,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 492,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -1.3374169999999594
+    },
+    {
+      "t": 1839.981166,
+      "pid": 49234,
+      "kind": "stat.end",
+      "id": 492,
+      "size": 4,
+      "ino": 36195046,
+      "sinceRemoveMs": -1.3138340000000426
+    },
+    {
+      "t": 1840.191916,
+      "pid": 49234,
+      "kind": "tree.recordObserved",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+      "stat": {
+        "size": 96,
+        "mtimeMs": 1794605936590.5505,
+        "ino": 36195031
+      },
+      "trigger": "add",
+      "sinceRemoveMs": -1.1030840000000808
+    },
+    {
+      "t": 1840.29225,
+      "pid": 49234,
+      "kind": "tree.recordObserved",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd",
+      "stat": {
+        "size": 4,
+        "mtimeMs": 1794605936586.0212,
+        "ino": 36195046
+      },
+      "trigger": "add",
+      "sinceRemoveMs": -1.0027500000001055
+    },
+    {
+      "t": 1840.316708,
+      "pid": 49234,
+      "kind": "native.ready",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "args": [],
+      "sinceRemoveMs": -0.9782920000000104
+    },
+    {
+      "t": 1840.325666,
+      "pid": 49234,
+      "kind": "native.close.start",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "sinceRemoveMs": -0.9693340000001172
+    },
+    {
+      "t": 1840.361041,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 493,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -0.9339590000001863
+    },
+    {
+      "t": 1840.368166,
+      "pid": 49234,
+      "kind": "native.close.end",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "sinceRemoveMs": -0.926834000000099
+    },
+    {
+      "t": 1840.967458,
+      "pid": 49234,
+      "kind": "stat.end",
+      "id": 493,
+      "size": 4,
+      "ino": 36195046,
+      "sinceRemoveMs": -0.327541999999994
+    },
+    {
+      "t": 1840.970208,
+      "pid": 49234,
+      "kind": "readFile.start",
+      "id": 494,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -0.3247920000001159
+    },
+    {
+      "t": 1841.016791,
+      "pid": 49234,
+      "kind": "readFile.end",
+      "id": 494,
+      "size": 4,
+      "value": "sent",
+      "sinceRemoveMs": -0.27820900000006077
+    },
+    {
+      "t": 1841.028375,
+      "pid": 49234,
+      "kind": "realpath.start",
+      "id": 495,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -0.26662499999997635
+    },
+    {
+      "t": 1841.046583,
+      "pid": 49234,
+      "kind": "realpath.end",
+      "id": 495,
+      "size": 91,
+      "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd",
+      "sinceRemoveMs": -0.24841700000001765
+    },
+    {
+      "t": 1841.053083,
+      "pid": 49234,
+      "kind": "access.start",
+      "id": 496,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd",
+        "2"
+      ],
+      "sinceRemoveMs": -0.24191700000005767
+    },
+    {
+      "t": 1841.0685,
+      "pid": 49234,
+      "kind": "access.end",
+      "id": 496,
+      "sinceRemoveMs": -0.22649999999998727
+    },
+    {
+      "t": 1841.0885,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 497,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -0.20650000000000546
+    },
+    {
+      "t": 1841.106541,
+      "pid": 49234,
+      "kind": "stat.end",
+      "id": 497,
+      "size": 4,
+      "ino": 36195046,
+      "sinceRemoveMs": -0.18845899999996618
+    },
+    {
+      "t": 1841.107625,
+      "pid": 49234,
+      "kind": "readFile.start",
+      "id": 498,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -0.18737499999997453
+    },
+    {
+      "t": 1841.158041,
+      "pid": 49234,
+      "kind": "readFile.end",
+      "id": 498,
+      "size": 4,
+      "value": "sent",
+      "sinceRemoveMs": -0.1369590000001608
+    },
+    {
+      "t": 1841.165291,
+      "pid": 49234,
+      "kind": "realpath.start",
+      "id": 499,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": -0.12970900000004804
+    },
+    {
+      "t": 1841.200541,
+      "pid": 49234,
+      "kind": "realpath.end",
+      "id": 499,
+      "size": 91,
+      "value": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd",
+      "sinceRemoveMs": -0.09445900000014262
+    },
+    {
+      "t": 1841.20425,
+      "pid": 49234,
+      "kind": "access.start",
+      "id": 500,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd",
+        "2"
+      ],
+      "sinceRemoveMs": -0.09075000000007094
+    },
+    {
+      "t": 1841.233125,
+      "pid": 49234,
+      "kind": "access.end",
+      "id": 500,
+      "sinceRemoveMs": -0.061875000000100044
+    },
+    {
+      "t": 1841.295,
+      "pid": 49234,
+      "kind": "rm.start",
+      "id": 501,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": 0
+    },
+    {
+      "t": 1841.306375,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 502,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs/main.log"
+      ],
+      "sinceRemoveMs": 0.011374999999816282
+    },
+    {
+      "t": 1841.317791,
+      "pid": 49234,
+      "kind": "stat.end",
+      "id": 502,
+      "size": 110,
+      "ino": 36195087,
+      "sinceRemoveMs": 0.02279099999987011
+    },
+    {
+      "t": 1841.383791,
+      "pid": 49234,
+      "kind": "rm.end",
+      "id": 501,
+      "sinceRemoveMs": 0.08879099999990103
+    },
+    {
+      "t": 1841.49075,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 503,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs/main.log"
+      ],
+      "sinceRemoveMs": 0.19574999999986176
+    },
+    {
+      "t": 1841.502666,
+      "pid": 49234,
+      "kind": "stat.end",
+      "id": 503,
+      "size": 218,
+      "ino": 36195087,
+      "sinceRemoveMs": 0.20766600000001745
+    },
+    {
+      "t": 1882.275625,
+      "pid": 49234,
+      "kind": "native.raw",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "args": [
+        "rename",
+        ".target.mmd.49234.1ffe7db1d760.tmp",
+        {
+          "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+        }
+      ],
+      "sinceRemoveMs": 40.98062499999992
+    },
+    {
+      "t": 1882.334333,
+      "pid": 49234,
+      "kind": "native.raw",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "args": [
+        "rename",
+        "logs",
+        {
+          "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+        }
+      ],
+      "sinceRemoveMs": 41.03933299999994
+    },
+    {
+      "t": 1882.347625,
+      "pid": 49234,
+      "kind": "native.raw",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+      ],
+      "args": [
+        "rename",
+        "target.mmd",
+        {
+          "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9"
+        }
+      ],
+      "sinceRemoveMs": 41.052625000000035
+    },
+    {
+      "t": 1882.58325,
+      "pid": 49234,
+      "kind": "emitEvent.addDir",
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs",
+        {
+          "size": 96,
+          "mtimeMs": 1794605936595.6914,
+          "ino": 36195085
+        }
+      ],
+      "sinceRemoveMs": 41.288249999999834
+    },
+    {
+      "t": 1882.603125,
+      "pid": 49234,
+      "kind": "tree.recordObserved",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs",
+      "stat": {
+        "size": 96,
+        "mtimeMs": 1794605936595.6914,
+        "ino": 36195085
+      },
+      "trigger": "add",
+      "sinceRemoveMs": 41.30812500000002
+    },
+    {
+      "t": 1882.674458,
+      "pid": 49234,
+      "kind": "emitEvent.unlink",
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": 41.379457999999886
+    },
+    {
+      "t": 1882.827666,
+      "pid": 49234,
+      "kind": "tree.consumeInitialCreate",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs",
+      "previous": {
+        "size": 96,
+        "mtimeMs": 1794605936595.6914,
+        "ino": 36195085,
+        "kind": "directory",
+        "transition": "add",
+        "rawEvent": "rename",
+        "relativePath": ".target.mmd.49234.1ffe7db1d760.tmp",
+        "observedAt": 1882.265041,
+        "initialRecursive": false
+      },
+      "stat": {
+        "size": 96,
+        "mtimeMs": 1794605936595.6914,
+        "ino": 36195085
+      },
+      "trigger": {
+        "kind": "native",
+        "resource": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+        "rawEvent": "rename",
+        "relativePath": "logs",
+        "sequence": 3,
+        "observedAt": 1882.332416
+      },
+      "sinceRemoveMs": 41.532665999999836
+    },
+    {
+      "t": 1984.80275,
+      "pid": 49234,
+      "kind": "native.unlink",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs"
+      ],
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": 143.50775
+    },
+    {
+      "t": 1984.832208,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 504,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": 143.53720799999996
+    },
+    {
+      "t": 1984.896666,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 504,
+      "code": "ENOENT",
+      "sinceRemoveMs": 143.60166600000002
+    },
+    {
+      "t": 1984.916041,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 505,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": 143.62104099999988
+    },
+    {
+      "t": 1984.937541,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 505,
+      "code": "ENOENT",
+      "sinceRemoveMs": 143.64254099999994
+    },
+    {
+      "t": 1984.945291,
+      "pid": 49234,
+      "kind": "lstat.start",
+      "id": 506,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": 143.65029099999992
+    },
+    {
+      "t": 1984.977708,
+      "pid": 49234,
+      "kind": "lstat.error",
+      "id": 506,
+      "code": "ENOENT",
+      "sinceRemoveMs": 143.68270799999982
+    },
+    {
+      "t": 1985.0975,
+      "pid": 49234,
+      "kind": "lstat.start",
+      "id": 507,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs"
+      ],
+      "sinceRemoveMs": 143.8025
+    },
+    {
+      "t": 1985.12075,
+      "pid": 49234,
+      "kind": "lstat.end",
+      "id": 507,
+      "size": 96,
+      "ino": 36195085,
+      "sinceRemoveMs": 143.82574999999997
+    },
+    {
+      "t": 1985.342166,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 508,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs/main.log"
+      ],
+      "sinceRemoveMs": 144.04716599999983
+    },
+    {
+      "t": 1985.361875,
+      "pid": 49234,
+      "kind": "stat.end",
+      "id": 508,
+      "size": 319,
+      "ino": 36195087,
+      "sinceRemoveMs": 144.06687499999998
+    },
+    {
+      "t": 1996.145083,
+      "pid": 49234,
+      "kind": "native.close.start",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs"
+      ],
+      "sinceRemoveMs": 154.85008300000004
+    },
+    {
+      "t": 1996.277333,
+      "pid": 49234,
+      "kind": "native.close.end",
+      "roots": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/logs"
+      ],
+      "sinceRemoveMs": 154.98233299999993
+    },
+    {
+      "t": 1997.067333,
+      "pid": 49234,
+      "kind": "stat.start",
+      "id": 509,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9/target.mmd"
+      ],
+      "sinceRemoveMs": 155.7723329999999
+    },
+    {
+      "t": 1997.149625,
+      "pid": 49234,
+      "kind": "stat.error",
+      "id": 509,
+      "code": "ENOENT",
+      "sinceRemoveMs": 155.85462499999994
+    },
+    {
+      "t": 1997.189208,
+      "pid": 49234,
+      "kind": "rm.start",
+      "id": 510,
+      "args": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-doc-handlers-GP7tS9",
+        "[object Object]"
+      ],
+      "sinceRemoveMs": 155.89420799999994
+    },
+    {
+      "t": 1997.906625,
+      "pid": 49234,
+      "kind": "rm.end",
+      "id": 510,
+      "sinceRemoveMs": 156.611625
+    }
+  ]
+}

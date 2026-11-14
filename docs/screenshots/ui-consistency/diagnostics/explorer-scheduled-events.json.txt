@@ -1,0 +1,513 @@
+[
+  {
+    "run": "aged-control",
+    "t": 0.2223750000000564,
+    "kind": "begin",
+    "root": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control",
+    "age": 220
+  },
+  {
+    "run": "aged-control",
+    "t": 5.636833000000024,
+    "kind": "read.start",
+    "generation": 1,
+    "relativePath": ""
+  },
+  {
+    "run": "aged-control",
+    "t": 15.573458000000073,
+    "kind": "watch.ready",
+    "args": [],
+    "ready": true
+  },
+  {
+    "run": "aged-control",
+    "t": 15.655875000000037,
+    "kind": "list.start",
+    "attempt": 1,
+    "revision": 1
+  },
+  {
+    "run": "aged-control",
+    "t": 98.51850000000002,
+    "kind": "list.end",
+    "attempt": 1,
+    "revision": 1,
+    "currentRevision": 1,
+    "reason": "bounded-timeout"
+  },
+  {
+    "run": "aged-control",
+    "t": 98.70162500000004,
+    "kind": "read.end",
+    "result": {
+      "generation": 1,
+      "relativePath": "",
+      "revision": 1,
+      "ok": true,
+      "entries": [
+        {
+          "name": ".hidden",
+          "relativePath": ".hidden",
+          "kind": "directory",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control/.hidden"
+        },
+        {
+          "name": "a",
+          "relativePath": "a",
+          "kind": "directory",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control/a"
+        },
+        {
+          "name": "b",
+          "relativePath": "b",
+          "kind": "directory",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control/b"
+        },
+        {
+          "name": "cycle",
+          "relativePath": "cycle",
+          "kind": "directory-link",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control/cycle"
+        },
+        {
+          "name": "node_modules",
+          "relativePath": "node_modules",
+          "kind": "directory",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control/node_modules"
+        },
+        {
+          "name": "alias.mmd",
+          "relativePath": "alias.mmd",
+          "kind": "file",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control/alias.mmd",
+          "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control/top.mmd"
+        },
+        {
+          "name": "top.mmd",
+          "relativePath": "top.mmd",
+          "kind": "file",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control/top.mmd",
+          "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control/top.mmd"
+        }
+      ]
+    }
+  },
+  {
+    "run": "aged-control",
+    "t": 100.186958,
+    "kind": "renderer.settled",
+    "node": {
+      "name": "aged-control",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control",
+      "kind": "directory",
+      "loading": false,
+      "revision": 1,
+      "children": [
+        ".hidden",
+        "a",
+        "b",
+        "cycle",
+        "node_modules",
+        "alias.mmd",
+        "top.mmd"
+      ]
+    }
+  },
+  {
+    "run": "aged-control",
+    "t": 230.71783300000004,
+    "kind": "renderer.after130",
+    "node": {
+      "name": "aged-control",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control",
+      "kind": "directory",
+      "loading": false,
+      "revision": 1,
+      "children": [
+        ".hidden",
+        "a",
+        "b",
+        "cycle",
+        "node_modules",
+        "alias.mmd",
+        "top.mmd"
+      ]
+    },
+    "subscriptions": 1
+  },
+  {
+    "run": "aged-control",
+    "t": 231.30866600000002,
+    "kind": "watch.close"
+  },
+  {
+    "run": "aged-control",
+    "t": 232.0651660000001,
+    "kind": "disposed"
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 0.01104099999997743,
+    "kind": "begin",
+    "root": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled",
+    "age": 0
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 0.4540829999999687,
+    "kind": "read.start",
+    "generation": 1,
+    "relativePath": ""
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 1.8250830000000633,
+    "kind": "watch.ready",
+    "args": [],
+    "ready": true
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 1.8454580000000078,
+    "kind": "list.start",
+    "attempt": 1,
+    "revision": 1
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 11.223791000000006,
+    "kind": "watch.raw",
+    "args": [
+      "rename",
+      "top.mmd",
+      {
+        "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled"
+      }
+    ],
+    "ready": true
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 11.873249999999985,
+    "kind": "watch.raw",
+    "args": [
+      "rename",
+      "ignored.md",
+      {
+        "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled"
+      }
+    ],
+    "ready": true
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 11.920458000000053,
+    "kind": "watch.raw",
+    "args": [
+      "rename",
+      "other.txt",
+      {
+        "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled"
+      }
+    ],
+    "ready": true
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 11.963833000000022,
+    "kind": "watch.raw",
+    "args": [
+      "rename",
+      "cycle",
+      {
+        "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled"
+      }
+    ],
+    "ready": true
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 12.002375000000029,
+    "kind": "watch.raw",
+    "args": [
+      "rename",
+      "alias.mmd",
+      {
+        "watchedPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled"
+      }
+    ],
+    "ready": true
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 12.047625000000039,
+    "kind": "delay.lstat",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/top.mmd",
+    "ms": 3,
+    "stat": {
+      "size": 19,
+      "ino": 36688354,
+      "mtimeMs": 1794662588486.9539,
+      "ctimeMs": 1794662588486.9539,
+      "mode": 33188
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 16.31066599999997,
+    "kind": "watch.all",
+    "args": [
+      "change",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/top.mmd",
+      {
+        "size": 19,
+        "ino": 36688354,
+        "mtimeMs": 1794662588486.9539,
+        "ctimeMs": 1794662588486.9539,
+        "mode": 33188
+      }
+    ],
+    "ready": true
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 16.423999999999978,
+    "kind": "list.end",
+    "attempt": 1,
+    "revision": 1,
+    "currentRevision": 2,
+    "reason": "natural-all"
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 16.43937500000004,
+    "kind": "list.start",
+    "attempt": 2,
+    "revision": 2
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 16.657416000000012,
+    "kind": "delay.lstat",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/alias.mmd",
+    "ms": 3,
+    "stat": {
+      "size": 123,
+      "ino": 36688358,
+      "mtimeMs": 1794662588487.4656,
+      "ctimeMs": 1794662588487.5056,
+      "mode": 41453
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 16.670416000000046,
+    "kind": "delay.lstat",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/cycle",
+    "ms": 3,
+    "stat": {
+      "size": 115,
+      "ino": 36688357,
+      "mtimeMs": 1794662588487.3506,
+      "ctimeMs": 1794662588487.3875,
+      "mode": 41453
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 16.678457999999978,
+    "kind": "delay.lstat",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/ignored.md",
+    "ms": 3,
+    "stat": {
+      "size": 19,
+      "ino": 36688355,
+      "mtimeMs": 1794662588487.095,
+      "ctimeMs": 1794662588487.095,
+      "mode": 33188
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 16.68500000000006,
+    "kind": "delay.lstat",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/other.txt",
+    "ms": 3,
+    "stat": {
+      "size": 19,
+      "ino": 36688356,
+      "mtimeMs": 1794662588487.246,
+      "ctimeMs": 1794662588487.246,
+      "mode": 33188
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 16.68841599999996,
+    "kind": "delay.lstat",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/top.mmd",
+    "ms": 3,
+    "stat": {
+      "size": 19,
+      "ino": 36688354,
+      "mtimeMs": 1794662588486.9539,
+      "ctimeMs": 1794662588486.9539,
+      "mode": 33188
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 20.88108299999999,
+    "kind": "delay.lstat",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/top.mmd",
+    "ms": 3,
+    "stat": {
+      "size": 19,
+      "ino": 36688354,
+      "mtimeMs": 1794662588486.9539,
+      "ctimeMs": 1794662588486.9539,
+      "mode": 33188
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 25.061041000000046,
+    "kind": "delay.lstat",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/ignored.md",
+    "ms": 3,
+    "stat": {
+      "size": 19,
+      "ino": 36688355,
+      "mtimeMs": 1794662588487.095,
+      "ctimeMs": 1794662588487.095,
+      "mode": 33188
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 28.943083,
+    "kind": "watch.all",
+    "args": [
+      "change",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/ignored.md",
+      {
+        "size": 19,
+        "ino": 36688355,
+        "mtimeMs": 1794662588487.095,
+        "ctimeMs": 1794662588487.095,
+        "mode": 33188
+      }
+    ],
+    "ready": true
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 28.967291000000046,
+    "kind": "list.end",
+    "attempt": 2,
+    "revision": 2,
+    "currentRevision": 3,
+    "reason": "natural-all"
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 28.97762499999999,
+    "kind": "list.start",
+    "attempt": 3,
+    "revision": 3
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 29.06345799999997,
+    "kind": "delay.lstat",
+    "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/other.txt",
+    "ms": 3,
+    "stat": {
+      "size": 19,
+      "ino": 36688356,
+      "mtimeMs": 1794662588487.246,
+      "ctimeMs": 1794662588487.246,
+      "mode": 33188
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 33.22858299999996,
+    "kind": "watch.all",
+    "args": [
+      "change",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled/other.txt",
+      {
+        "size": 19,
+        "ino": 36688356,
+        "mtimeMs": 1794662588487.246,
+        "ctimeMs": 1794662588487.246,
+        "mode": 33188
+      }
+    ],
+    "ready": true
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 33.240833000000066,
+    "kind": "list.end",
+    "attempt": 3,
+    "revision": 3,
+    "currentRevision": 4,
+    "reason": "natural-all"
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 33.273458000000005,
+    "kind": "watch.close"
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 33.65808300000003,
+    "kind": "read.end",
+    "result": {
+      "generation": 1,
+      "relativePath": "",
+      "revision": 3,
+      "ok": false,
+      "error": "busy"
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 33.74062500000002,
+    "kind": "renderer.settled",
+    "node": {
+      "name": "fresh-controlled",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled",
+      "kind": "directory",
+      "loading": false,
+      "revision": -1,
+      "error": "busy"
+    }
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 166.24579100000005,
+    "kind": "renderer.after130",
+    "node": {
+      "name": "fresh-controlled",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled",
+      "kind": "directory",
+      "loading": false,
+      "revision": -1,
+      "error": "busy"
+    },
+    "subscriptions": 0
+  },
+  {
+    "run": "fresh-controlled",
+    "t": 166.945875,
+    "kind": "disposed"
+  }
+]

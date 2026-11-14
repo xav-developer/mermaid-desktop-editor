@@ -1,0 +1,5 @@
+{"ms":3.040959000000001,"phase":"initial-read","details":{"generation":1,"relativePath":"","revision":1,"ok":true,"entries":[{"name":"a.mmd","relativePath":"a.mmd","kind":"file","path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/symlink-PDil7v/root/a.mmd","canonicalPath":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/symlink-PDil7v/root/a.mmd"}]}}
+{"ms":3.973917,"phase":"mutation"}
+{"ms":357.79870900000003,"phase":"manual-original-read","details":{"generation":1,"relativePath":"","revision":0,"ok":false,"error":"unavailable"}}
+{"ms":1005.5038340000001,"phase":"dispose-start","details":{"subscriptions":0,"closing":1}}
+{"ms":5006.273209,"phase":"diagnostic-deadline","details":{"subscriptions":0,"closing":1}}

@@ -1,0 +1,66 @@
+ M CHANGELOG.md
+ M README.md
+ M docs/00-business.md
+ M docs/02-specification.md
+ M docs/03-traceability.md
+ M docs/mermaid-matrix.md
+ M electron-builder.yml
+ M src/main/ipc/docHandlers.ts
+ M src/main/services/DialogService.ts
+ M src/main/services/DirectoryExplorer.ts
+ M src/main/services/ExportTarget.ts
+ M src/main/services/FileService.ts
+ M src/main/services/FileWatcher.ts
+ M src/main/services/RecoveryStore.ts
+ M src/renderer/src/App.vue
+ M src/renderer/src/components/EditorPane.vue
+ M src/renderer/src/components/FileExplorer.vue
+ M src/renderer/src/components/PreviewPane.vue
+ M src/renderer/src/components/RecoveryDialog.vue
+ M src/renderer/src/editor/documentSource.ts
+ D src/renderer/src/editor/sourceFingerprint.ts
+ M src/renderer/src/stores/documentStore.ts
+ M src/renderer/src/stores/explorerStore.ts
+ M src/renderer/src/styles/app.css
+ M src/shared/constants.ts
+ M src/shared/i18n.ts
+ M src/shared/ipc.ts
+ M src/shared/settings.ts
+ M src/shared/validators.ts
+ M tests/e2e/edgecases.spec.ts
+ M tests/e2e/editorFocus.spec.ts
+ M tests/e2e/explorer.spec.ts
+ M tests/e2e/export.spec.ts
+ M tests/e2e/improvements.spec.ts
+ M tests/e2e/nextImprovements.spec.ts
+ M tests/e2e/repair1.spec.ts
+ M tests/e2e/repair2.spec.ts
+ M tests/e2e/repair3.spec.ts
+ M tests/e2e/repair4.spec.ts
+ M tests/e2e/repairs.spec.ts
+ M tests/e2e/saveWatcher.spec.ts
+ M tests/e2e/workspaceLayout.spec.ts
+ M tests/unit/docHandlers.spec.ts
+ M tests/unit/documentStore.spec.ts
+ M tests/unit/documentViewMigration.spec.ts
+ M tests/unit/exportExtras.spec.ts
+ M tests/unit/improvements.spec.ts
+ M tests/unit/nextImprovements.spec.ts
+ M tests/unit/settings.spec.ts
+ M tests/unit/validators.spec.ts
+?? docs/17-ui-consistency-plan.md
+?? docs/18-ui-consistency-verification.md
+?? docs/19-watcher-stability-plan.md
+?? docs/screenshots/ui-consistency/
+?? tests/e2e/formatAdmission.spec.ts
+?? tests/e2e/recoveryWriteGuard.spec.ts
+?? tests/e2e/uiConsistency.spec.ts
+?? tests/unit/directoryExplorerPolicy.spec.ts
+?? tests/unit/directoryMetadataPolicy.spec.ts
+?? tests/unit/directorySymlink.spec.ts
+?? tests/unit/explorerStorePolicy.spec.ts
+?? tests/unit/fileMetadataCoherence.spec.ts
+?? tests/unit/fileMetadataPolicy.spec.ts
+?? tests/unit/legacyRecovery.spec.ts
+?? tests/unit/saveAsNativeDelivery.spec.ts
+?? tests/unit/stagedFileMetadata.spec.ts

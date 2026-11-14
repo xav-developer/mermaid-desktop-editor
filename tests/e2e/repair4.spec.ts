@@ -4,7 +4,7 @@ import path from 'node:path'
 import { launchApp, activeTab, state } from './helpers'
 
 type Run = Awaited<ReturnType<typeof launchApp>>
-const raw = '```mermaid\nflowchart TD\n A-->B\n```\n'
+const raw = 'flowchart TD\n A-->B\n'
 async function open(run: Run, file: string) {
   await run.page.evaluate(
     (file) =>
@@ -26,24 +26,14 @@ async function menu(run: Run, accelerator: string) {
     )
   }, accelerator)
 }
-async function releaseHash(run: Run) {
-  await run.page.evaluate(async () => {
-    const w = window as unknown as {
-      __digest: typeof crypto.subtle.digest
-      __hashes: Array<() => Promise<void>>
-    }
-    crypto.subtle.digest = w.__digest
-    for (const release of w.__hashes.splice(0)) await release()
-  })
-}
 
 for (const event of ['changed', 'missing', 'rebound'] as const) {
-  test(`repair4: OpenDialog [A,B,B] владеет watcher B ${event}, пока session A ждёт hash`, async () => {
+  test(`Mermaid: OpenDialog [A,B,B], session dedup и watcher B ${event}`, async () => {
     const run = await launchApp()
     try {
-      const a = path.join(run.workDir, 'a.md'),
-        b = path.join(run.workDir, 'b.md'),
-        moved = path.join(run.workDir, 'moved.md')
+      const a = path.join(run.workDir, 'a.mmd'),
+        b = path.join(run.workDir, 'b.mmd'),
+        moved = path.join(run.workDir, 'moved.mmd')
       await fs.writeFile(a, raw)
       await fs.writeFile(b, raw)
       await open(run, a)
@@ -52,19 +42,12 @@ for (const event of ['changed', 'missing', 'rebound'] as const) {
         .toMatchObject({
           openPaths: [a],
           activePath: a,
-          views: [{ path: a, view: { blockIndex: 0 } }]
+          views: [{ path: a, view: { cursor: { line: 1, column: 1 } } }]
         })
-      await run.page.addInitScript(() => {
-        const digest = crypto.subtle.digest.bind(crypto.subtle)
-        const hashes: Array<() => Promise<void>> = []
-        crypto.subtle.digest = (algorithm, data) =>
-          new Promise((resolve) => hashes.push(async () => resolve(await digest(algorithm, data))))
-        Object.assign(window, { __digest: digest, __hashes: hashes })
-      })
       await run.page.reload()
-      await expect
-        .poll(() => run.page.evaluate(() => (window as unknown as { __hashes: unknown[] }).__hashes.length))
-        .toBe(1)
+      await run.page.waitForFunction(() =>
+        Boolean((window as unknown as { __MDE_TEST__?: unknown }).__MDE_TEST__)
+      )
       await run.page.evaluate(() => {
         const events: string[] = []
         window.api.doc.onChanged(() => events.push('changed'))
@@ -115,8 +98,6 @@ for (const event of ['changed', 'missing', 'rebound'] as const) {
         await fs.writeFile(moved, latest)
         await received('changed')
       }
-      await expect(run.page.getByRole('tab')).toHaveCount(0)
-      await releaseHash(run)
       await run.page.waitForFunction(() =>
         Boolean((window as unknown as { __MDE_TEST__?: unknown }).__MDE_TEST__)
       )
@@ -144,14 +125,13 @@ for (const event of ['changed', 'missing', 'rebound'] as const) {
           (window as unknown as { __MDE_TEST__: { save: () => Promise<boolean> } }).__MDE_TEST__.save()
         )
       ).toBe(true)
-      expect(await fs.readFile(target, 'utf8')).toBe(raw.replace('A-->B', 'A-->SAVED'))
+      expect(await fs.readFile(target, 'utf8')).toBe('flowchart TD\n A-->SAVED')
       await menu(run, 'CmdOrCtrl+W')
       await expect.poll(async () => (await state(run.page)).tabs.map((tab) => tab.path)).toEqual([a])
       await open(run, target)
-      expect((await activeTab(run.page)).content).toBe(raw.replace('A-->B', 'A-->SAVED'))
+      expect((await activeTab(run.page)).content).toBe('flowchart TD\n A-->SAVED')
       expect((await state(run.page)).tabs.map((tab) => tab.path)).toEqual([a, target])
     } finally {
-      await releaseHash(run).catch(() => undefined)
       await run.close()
     }
   })

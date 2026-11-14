@@ -1,0 +1,22 @@
+{
+  "head": "2ec17e2215be87a7ce7ebed55d88b71cb3975840",
+  "pathsChecked": 634,
+  "differences": [
+    {
+      "path": "src/renderer/src/editor/sourceFingerprint.ts",
+      "error": "Error: ENOENT: no such file or directory, open 'src/renderer/src/editor/sourceFingerprint.ts'"
+    }
+  ],
+  "docs17sha": "72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870",
+  "statusSameAsTester": false,
+  "diffSameAsTester": true,
+  "artifacts": {
+    "absent.jsonl": "e214fc123134ec1dc1940a5e0c304ebc3c4daf0d96fc426a6246c9bf2ac003d3",
+    "commands.txt": "54529df184af5faa59fff8ccfb03a493a76d762869fb3542e6cee81ae03ba29c",
+    "conversion-guarded.jsonl": "6f1901b6eef8f41240fdff8ec625a0b860be0958b0c5479d16ae3e0b8e852c65",
+    "conversion-unguarded.jsonl": "9ea67245591064a12ad48e55349e6011a90f0323c0d23277fcac626e1c4b8e61",
+    "plan.txt": "54b370b46ff3b3d7f86a512c59e816a04a563b296dda0829d269707da6e16303",
+    "probe.mjs": "627083addacf30b1d75ee28fc87ee7558f0c20fb1ab1c3f703a30b75a4398f99",
+    "rename-gap.jsonl": "ab2afddad5042eca6b8a01a0dca7942913d4aa75bed717e4944a57a4c32decc0"
+  }
+}

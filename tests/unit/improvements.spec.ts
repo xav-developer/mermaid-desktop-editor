@@ -95,22 +95,17 @@ describe('файловые гарантии', () => {
     expect((await recovery.read(req.docId))?.content).toBe('last')
   })
 
-  it('Markdown сохраняет BOM и mixed EOL вне выбранного блока побайтово', async () => {
+  it('Markdown с BOM и mixed EOL не открывается и не изменяется', async () => {
     const dir = await temp()
     const target = path.join(dir, 'diagram.md')
     const before = '# Заголовок\r\n\n```mermaid\r\nflowchart TD\r\n A-->B\r\n```\nfooter\r\n'
     await fs.writeFile(target, '\uFEFF' + before)
     const service = new FileService()
-    const file = await service.readTextFile(target)
-    expect(file.format).toBe('markdown')
-    expect(file.content).toBe(before)
-    const block = mermaidBlocks(file.content)[0]!
-    expect(blockSource(file.content, block)).toBe('flowchart TD\n A-->B\n')
-    const changed = replaceBlock(file.content, block, 'flowchart LR\n A-->C\n')!
-    await service.writeAtomic(target, changed, file.eol, file.bom, file.format)
-    expect(await fs.readFile(target)).toEqual(
-      Buffer.from('\uFEFF' + before.replace('flowchart TD\r\n A-->B', 'flowchart LR\r\n A-->C'))
-    )
+    await expect(service.readTextFile(target)).rejects.toMatchObject({ code: 'OPEN_UNSUPPORTED_EXT' })
+    await expect(service.writeAtomic(target, 'changed', 'lf', false)).rejects.toMatchObject({
+      code: 'OPEN_UNSUPPORTED_EXT'
+    })
+    expect(await fs.readFile(target)).toEqual(Buffer.from('\uFEFF' + before))
   })
 
   it('scanner не читает вложенные примеры и незакрытые fences', () => {
@@ -122,24 +117,24 @@ describe('файловые гарантии', () => {
     expect(replaceBlock(raw, blocks[0]!, '~~~\n# Escape')).toBeNull()
   })
 
-  it('watcher сохраняет формат и mixed EOL документа независимо от расширения realpath', async () => {
+  it('watcher сохраняет Mermaid формат независимо от расширения realpath', async () => {
     const dir = await temp()
-    const target = path.join(dir, 'backing.mmd')
+    const target = path.join(dir, 'backing.txt')
     await fs.writeFile(target, 'before')
     const service = new FileService()
-    const initial = await service.readTextFile(target, 'markdown')
+    const initial = await service.readTextFile(target)
     const emit = vi.fn()
     const watcher = new FileWatcher(service, new Logger(path.join(dir, 'logs')), emit)
     watcher.watch('document', target, initial)
     try {
-      const content = '# Title\r\n\n```mermaid\r\nflowchart TD\r\n```\n'
+      const content = 'flowchart TD\n A-->B\n'
       await fs.writeFile(target, content)
       await vi.waitFor(() =>
         expect(emit).toHaveBeenCalledWith(
           'document',
           expect.objectContaining({
             type: 'changed',
-            file: expect.objectContaining({ format: 'markdown', content })
+            file: expect.objectContaining({ format: 'mermaid', content })
           })
         )
       )

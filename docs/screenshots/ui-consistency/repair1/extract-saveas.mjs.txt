@@ -1,0 +1,57 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const base = path.dirname(new URL(import.meta.url).pathname);
+const cases = [
+  ["baseline", "49234", "mde-doc-handlers-GP7tS9"],
+  ["current", "49377", "mde-doc-handlers-vvmb68"],
+];
+for (const [variant, pid, directory] of cases) {
+  const rows = JSON.parse(
+    fs.readFileSync(path.join(base, `trace-${variant}-1`, `${pid}.json`)),
+  );
+  const rm = rows.find(
+    (row) =>
+      row.kind === "rm.start" &&
+      row.args?.[0]?.endsWith(`/${directory}/target.mmd`),
+  );
+  if (!rm) throw new Error(`Нет rm для ${variant}`);
+  const root = path.dirname(rm.args[0]);
+  const direct = (row) => JSON.stringify(row).includes(root);
+  const ids = new Set(
+    rows
+      .filter((row) => direct(row) && row.id !== undefined)
+      .map((row) => row.id),
+  );
+  const selected = rows.filter(
+    (row) => direct(row) || (row.id !== undefined && ids.has(row.id)),
+  );
+  if (
+    !selected.some((row) => row.kind === "readFile.end" && row.value === "sent")
+  ) {
+    throw new Error(`Нет подтверждения содержимого sent для ${variant}`);
+  }
+  fs.writeFileSync(
+    path.join(base, `saveas-success-${variant}.txt`),
+    JSON.stringify(
+      {
+        source: `trace-${variant}-1/${pid}.json`,
+        root,
+        origin: rm.t,
+        rows: selected.map((row) => ({ ...row, sinceRemoveMs: row.t - rm.t })),
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  for (const row of selected.filter(
+    (row) => row.t >= rm.t && row.t < rm.t + 300,
+  )) {
+    console.log(
+      variant,
+      (row.t - rm.t).toFixed(3),
+      row.kind,
+      row.code ?? row.value ?? "",
+    );
+  }
+}

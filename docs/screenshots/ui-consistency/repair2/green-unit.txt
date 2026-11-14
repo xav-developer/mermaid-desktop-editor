@@ -1,0 +1,12 @@
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ✓ tests/unit/legacyRecovery.spec.ts (21 tests) 37ms
+ ✓ tests/unit/nextImprovements.spec.ts (35 tests) 37ms
+ ✓ tests/unit/exportExtras.spec.ts (8 tests) 118ms
+
+ Test Files  3 passed (3)
+      Tests  64 passed (64)
+   Start at  03:14:53
+   Duration  261ms (tests 69%, import 16%, transform 11%, setup 2%, worker 2%)
+

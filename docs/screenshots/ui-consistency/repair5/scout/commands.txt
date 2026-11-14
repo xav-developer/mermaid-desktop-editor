@@ -1,0 +1,4 @@
+node /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/probe.mjs absent > /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/absent.jsonl 2>&1
+node /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/probe.mjs rename-gap > /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/rename-gap.jsonl 2>&1
+node /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/probe.mjs conversion-unguarded > /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/conversion-unguarded.jsonl 2>&1
+node /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/probe.mjs conversion-guarded > /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/conversion-guarded.jsonl 2>&1

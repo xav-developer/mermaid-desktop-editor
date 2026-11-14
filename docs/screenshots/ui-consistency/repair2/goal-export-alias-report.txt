@@ -1,0 +1,35 @@
+{
+  "source": "/Users/krok/Job/PHPStorm/distribute/mmd",
+  "userData": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mde-e2e-user-a6eUuw",
+  "workDir": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mde-e2e-files-HJd5B9",
+  "cases": [
+    {
+      "kind": "single",
+      "target": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mde-e2e-files-HJd5B9/single.MD",
+      "alias": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mde-e2e-files-HJd5B9/diagram.svg",
+      "result": {
+        "ok": true,
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mde-e2e-files-HJd5B9/diagram.svg",
+        "size": 64
+      },
+      "original": "﻿# User Markdown\r\n```mermaid\nA-->B\n```\n",
+      "after": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>",
+      "markdownPreserved": false,
+      "aliasStillSymlink": true
+    },
+    {
+      "kind": "batch",
+      "target": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mde-e2e-files-HJd5B9/batch.MD",
+      "alias": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mde-e2e-files-HJd5B9/diagram-block-001.svg",
+      "result": {
+        "ok": true,
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mde-e2e-files-HJd5B9/batch.MD",
+        "size": 64
+      },
+      "original": "﻿# User Markdown\r\n```mermaid\nA-->B\n```\n",
+      "after": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>",
+      "markdownPreserved": false,
+      "aliasStillSymlink": true
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "head": "2ec17e2215be87a7ce7ebed55d88b71cb3975840",
+  "planSha256": "72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870",
+  "testedBuild": {
+    "fileCount": 102,
+    "sha256": "842f02cf2ee1d476d8b59b7fdaa08caf3e75ab2072ed712ce32c1bd277c715e4",
+    "excludedBasenames": [
+      ".DS_Store"
+    ],
+    "entrypoints": {
+      "main/index.js": "8900308b34116b517c9263efe6c137cf4a89f6987e47b0bb9fc8bfa9bd970435",
+      "preload/index.js": "ac285857de5711b3f1e5cbbdaabb1d9cd11f56399d06fed46ec5d5794d61f294",
+      "preload/render.js": "85a4c16cd0eac81f5cd8b2ad65145b3487b4b271a92401dfa73add1901296a45",
+      "renderer/assets/index-B3_gjwpe.css": "d854e4154975f08955a3c86750467163bcf08822cfa8414df4e22f10c6752634",
+      "renderer/assets/index-CiLqFsdm.js": "6d613b382692a84b4efb9daecaae38d7fcb9fb64d0e3a41a8e84324c0f1afdb0",
+      "renderer/index.html": "ca67eb33c7e20c09cbbd79ea443e3099231d647a96cfa09297f53f1233bdb88c",
+      "renderer/render.html": "0de13eef868e7db279e74061baffe9604e39c8290238f8443632b2a0e1c90b73"
+    }
+  },
+  "currentCaptureManifest": "repair3/capture-manifest.txt",
+  "sourceFiles": {
+    "src/main/services/FileWatcher.ts": "a2ece41251231cf5f32571bbe357e2222413899f2c759d17da82cd28bcc7347e",
+    "src/main/services/DirectoryExplorer.ts": "9cfb46fbcdcd29ec9c2030ff97cdd9bcecd41dc2a2f69d26572b5ce6be5d63db",
+    "src/renderer/src/stores/explorerStore.ts": "0d8e473bd6593d7f0359dcece9622ffed96f8293709d5f20d477f8eff988630c"
+  }
+}

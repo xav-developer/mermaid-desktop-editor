@@ -1,0 +1,88 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 tests/e2e/export.spec.ts:7:5 › single export IPC: .svg alias не меняет закрытый .md/.MD/.Md; non-md alias разрешён (692ms)
+  ✘  2 tests/e2e/export.spec.ts:51:5 › batch export IPC: canonical Markdown — EXPORT_FAILED даже при skip; следующий index работает (556ms)
+
+
+  1) tests/e2e/export.spec.ts:7:5 › single export IPC: .svg alias не меняет закрытый .md/.MD/.Md; non-md alias разрешён 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 3
+
+      Object {
+    -   "code": "EXPORT_WRITE_FAILED",
+    -   "message": "Не удалось записать файл экспорта.",
+    -   "ok": false,
+    +   "ok": true,
+    +   "path": "/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-e2e-files-xGYohI/single-md.svg",
+    +   "size": 64,
+      }
+
+      21 |           name
+      22 |         })
+    > 23 |       ).toEqual({
+         |         ^
+      24 |         ok: false,
+      25 |         code: 'EXPORT_WRITE_FAILED',
+      26 |         message: ERROR_MESSAGES.EXPORT_WRITE_FAILED
+        at /Users/krok/Job/PHPStorm/distribute/mmd/tests/e2e/export.spec.ts:23:9
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/export-single-export-IPC-s-4b05b-MD-Md-non-md-alias-разрешён/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/export-single-export-IPC-s-4b05b-MD-Md-non-md-alias-разрешён/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/export-single-export-IPC-s-4b05b-MD-Md-non-md-alias-разрешён/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/export-single-export-IPC-s-4b05b-MD-Md-non-md-alias-разрешён/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) tests/e2e/export.spec.ts:51:5 › batch export IPC: canonical Markdown — EXPORT_FAILED даже при skip; следующий index работает 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 3
+
+      Object {
+    -   "code": "EXPORT_FAILED",
+    -   "message": "Не удалось записать файл экспорта.",
+    -   "ok": false,
+    +   "ok": true,
+    +   "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-e2e-files-9oafHC/closed.md",
+    +   "size": 64,
+      }
+
+      74 |             { token, index, image }
+      75 |           )
+    > 76 |         ).toEqual({
+         |           ^
+      77 |           ok: false,
+      78 |           code: 'EXPORT_FAILED',
+      79 |           message: ERROR_MESSAGES.EXPORT_WRITE_FAILED
+        at /Users/krok/Job/PHPStorm/distribute/mmd/tests/e2e/export.spec.ts:76:11
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/export-batch-export-IPC-ca-a4104-ip-следующий-index-работает/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/export-batch-export-IPC-ca-a4104-ip-следующий-index-работает/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/export-batch-export-IPC-ca-a4104-ip-следующий-index-работает/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/export-batch-export-IPC-ca-a4104-ip-следующий-index-работает/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    tests/e2e/export.spec.ts:7:5 › single export IPC: .svg alias не меняет закрытый .md/.MD/.Md; non-md alias разрешён 
+    tests/e2e/export.spec.ts:51:5 › batch export IPC: canonical Markdown — EXPORT_FAILED даже при skip; следующий index работает 

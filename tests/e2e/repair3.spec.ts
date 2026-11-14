@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { createHash } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { launchApp, activeTab, state, waitForRender } from './helpers'
@@ -9,7 +8,7 @@ import { defaultBlockView } from '../../src/shared/documentView'
 import { preserveClipboard, restoreClipboard, readNativeSvg } from './nativeClipboard'
 
 type Run = Awaited<ReturnType<typeof launchApp>>
-const raw = '```mermaid\nflowchart TD\n A-->B\n```\n'
+const raw = 'flowchart TD\n A-->B\n'
 const exec = promisify(execFile)
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
 async function open(run: Run, file: string) {
@@ -21,56 +20,25 @@ async function open(run: Run, file: string) {
     file
   )
 }
-async function releaseHash(run: Run) {
-  await run.page.evaluate(async () => {
-    const w = window as unknown as {
-      __digest: typeof crypto.subtle.digest
-      __hashes: Array<() => Promise<void>>
-    }
-    crypto.subtle.digest = w.__digest
-    for (const release of w.__hashes.splice(0)) await release()
-  })
-}
 
 for (const event of ['changed', 'missing', 'rebound', 'appeared'] as const) {
-  test(`repair3: реальный watcher ${event} во время admission hash не теряется`, async () => {
+  test(`Mermaid: реальный watcher ${event} после session restore не теряется`, async () => {
     const run = await launchApp()
     try {
-      const file = path.join(run.workDir, 'watch.md'),
-        moved = path.join(run.workDir, 'moved.md')
+      const file = path.join(run.workDir, 'watch.mmd'),
+        moved = path.join(run.workDir, 'moved.mmd')
       await fs.writeFile(file, raw)
-      const view = {
-        ...defaultBlockView(),
-        blockIndex: 0,
-        blocks: {
-          version: 1 as const,
-          sourceHash: createHash('sha256').update(raw).digest('hex'),
-          sourceBytes: Buffer.byteLength(raw),
-          blockCount: 1,
-          entries: [
-            {
-              index: 0,
-              view: { ...defaultBlockView(), preview: { mode: 'manual' as const, zoom: 2, x: 4, y: 5 } }
-            }
-          ]
-        }
-      }
+      const view = defaultBlockView()
       await run.page.evaluate(
         ({ file, view }) =>
           window.api.app.setSession({ openPaths: [file], activePath: file, views: [{ path: file, view }] }),
         { file, view }
       )
-      await run.page.addInitScript(() => {
-        const digest = crypto.subtle.digest.bind(crypto.subtle)
-        const pending: Array<() => Promise<void>> = []
-        crypto.subtle.digest = (algorithm, data) =>
-          new Promise((resolve) => pending.push(async () => resolve(await digest(algorithm, data))))
-        Object.assign(window, { __digest: digest, __hashes: pending })
-      })
       await run.page.reload()
-      await expect
-        .poll(() => run.page.evaluate(() => (window as unknown as { __hashes: unknown[] }).__hashes.length))
-        .toBe(1)
+      await run.page.waitForFunction(() =>
+        Boolean((window as unknown as { __MDE_TEST__?: unknown }).__MDE_TEST__)
+      )
+      await expect.poll(async () => (await activeTab(run.page)).path).toBe(file)
       await run.page.evaluate(() => {
         const events: string[] = []
         window.api.doc.onChanged(() => events.push('changed'))
@@ -108,7 +76,6 @@ for (const event of ['changed', 'missing', 'rebound', 'appeared'] as const) {
             .find((win) => win.webContents.getURL().endsWith('/index.html'))!
             .webContents.send('app:openPaths', [target])
         }, target)
-      await releaseHash(run)
       await run.page.waitForFunction(() =>
         Boolean((window as unknown as { __MDE_TEST__?: unknown }).__MDE_TEST__)
       )
@@ -120,19 +87,19 @@ for (const event of ['changed', 'missing', 'rebound', 'appeared'] as const) {
       expect(tab.diskState).toBe(event === 'missing' ? 'deleted' : 'ok')
       expect(tab.saveState).toBe('clean')
       if (event !== 'missing') {
-        const zoom = await run.page.evaluate(
+        const mode = await run.page.evaluate(
           () =>
             (
               window as unknown as {
                 __MDE_TEST__: {
-                  getState: () => { tabs: Array<{ path: string; view: { preview: { zoom: number } } }> }
+                  getState: () => { tabs: Array<{ path: string; view: { preview: { mode: string } } }> }
                 }
               }
             ).__MDE_TEST__
               .getState()
-              .tabs.find((tab) => tab.path)?.view.preview.zoom
+              .tabs.find((tab) => tab.path)?.view.preview.mode
         )
-        expect(zoom).toBe(1)
+        expect(mode).toBe('fit')
         expect(await run.page.evaluate((id) => window.api.doc.readDisk(id), tab.docId)).toMatchObject({
           content: changed,
           path: await fs.realpath(target)
@@ -149,29 +116,30 @@ for (const event of ['changed', 'missing', 'rebound', 'appeared'] as const) {
         expect((await activeTab(run.page)).diskState).toBe('external-change')
       }
     } finally {
-      await releaseHash(run).catch(() => undefined)
       await run.close()
     }
   })
 }
 
-test('repair3: до первой structure native Redo принадлежит своему блоку', async () => {
+test('Mermaid: native Redo принадлежит своему документу', async () => {
   const run = await launchApp()
   try {
-    const file = path.join(run.workDir, 'independent.md')
-    await fs.writeFile(file, raw + raw)
+    const file = path.join(run.workDir, 'independent.mmd')
+    const other = path.join(run.workDir, 'other.mmd')
+    await fs.writeFile(file, raw)
+    await fs.writeFile(other, raw)
     await open(run, file)
     await run.page.locator('.cm-content').fill('flowchart TD\n A-->X')
     await run.page.keyboard.press(`${mod}+z`)
-    await expect.poll(async () => (await activeTab(run.page)).content).toBe(raw + raw)
-    await run.page.locator('.pane--editor select').selectOption('1')
+    await expect.poll(async () => (await activeTab(run.page)).content).toBe(raw)
+    await open(run, other)
     await run.page.locator('.cm-content').fill('flowchart TD\n A-->Y')
-    await run.page.locator('.pane--editor select').selectOption('0')
+    await open(run, file)
     await run.page.locator('.cm-content').focus()
     await run.page.keyboard.press(`${mod}+Shift+z`)
-    await expect
-      .poll(async () => (await activeTab(run.page)).content)
-      .toBe(raw.replace('A-->B', 'A-->X') + raw.replace('A-->B', 'A-->Y'))
+    await expect.poll(async () => (await activeTab(run.page)).content).toBe('flowchart TD\n A-->X')
+    await open(run, other)
+    expect((await activeTab(run.page)).content).toBe('flowchart TD\n A-->Y')
   } finally {
     await run.close()
   }

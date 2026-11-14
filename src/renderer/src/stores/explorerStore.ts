@@ -39,6 +39,11 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
   let preferenceQueue = Promise.resolve()
   const readers = new Map<string, { id: symbol; promise: Promise<boolean> }>()
   const dirty = new Set<string>()
+  const refreshes = new Map<string, ReturnType<typeof setTimeout>>()
+  function cancelRefresh(key: string): void {
+    clearTimeout(refreshes.get(key))
+    refreshes.delete(key)
+  }
   const rows = computed(() => {
     const output: Array<{ node: ExplorerNode; depth: number; position: number; size: number }> = []
     const root = state.nodes.get('')
@@ -82,6 +87,11 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
   function sync(): Promise<void> {
     const generation = state.generation
     const paths = displayed()
+    for (const key of refreshes.keys()) {
+      if (paths.includes(key)) continue
+      cancelRefresh(key)
+      dirty.delete(key)
+    }
     for (const key of readers.keys()) {
       if (paths.includes(key)) continue
       readers.delete(key)
@@ -103,6 +113,8 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
   function removeBranch(key: string): void {
     for (const candidate of state.nodes.keys()) {
       if (!inExplorerBranch(candidate, key)) continue
+      cancelRefresh(candidate)
+      dirty.delete(candidate)
       state.nodes.delete(candidate)
       state.expanded.delete(candidate)
     }
@@ -116,6 +128,7 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
   }
   async function load(key: string): Promise<boolean> {
     if (disposed || !state.visible || !displayed().includes(key)) return false
+    cancelRefresh(key)
     const existing = readers.get(key)
     if (existing) return existing.promise
     const id = Symbol()
@@ -139,7 +152,9 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
           dirty.delete(key)
           const result = await api.read({ generation, relativePath: key })
           if (!valid() || result.generation !== generation) return false
+          if (node.error && node.error !== 'busy') return false
           if (!result.ok) {
+            if (result.error !== 'busy') dirty.delete(key)
             if (result.error !== 'canceled') node.error = result.error
             return false
           }
@@ -165,13 +180,35 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
         if (valid()) node.error = 'busy'
         return false
       } catch {
+        if (valid()) dirty.delete(key)
         if (valid()) node.error = displayed().length > EXPLORER_MAX_WATCHERS ? 'limit' : 'unavailable'
         return false
       } finally {
         // Освобождаем reader до settle: invalidation не наследует уже завершённый Promise.
         if (readers.get(key)?.id === id) {
+          const refresh = valid() && dirty.has(key) && (!node.error || node.error === 'busy')
           readers.delete(key)
           node.loading = false
+          if (refresh) {
+            const timer = setTimeout(() => {
+              if (refreshes.get(key) !== timer) return
+              refreshes.delete(key)
+              if (
+                disposed ||
+                current !== epoch ||
+                generation !== state.generation ||
+                state.nodes.get(key) !== node ||
+                readers.has(key) ||
+                !state.visible ||
+                !displayed().includes(key) ||
+                !dirty.has(key) ||
+                (node.error && node.error !== 'busy')
+              )
+                return
+              void load(key)
+            }, 75)
+            refreshes.set(key, timer)
+          }
         }
       }
     })()
@@ -193,6 +230,7 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
       state.processed = 0
       epoch++
       readers.clear()
+      for (const key of refreshes.keys()) cancelRefresh(key)
       dirty.clear()
       state.nodes.clear()
       state.expanded.clear()
@@ -237,6 +275,8 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
     cancel()
     epoch++
     readers.clear()
+    for (const key of refreshes.keys()) cancelRefresh(key)
+    dirty.clear()
     for (const node of state.nodes.values()) node.loading = false
     const current = epoch
     try {
@@ -313,12 +353,15 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
     const node = state.nodes.get(event.relativePath)
     if (!node || !displayed().includes(event.relativePath)) return
     if (event.error) {
+      cancelRefresh(event.relativePath)
+      dirty.delete(event.relativePath)
       node.error = event.error
       return
     }
     if (event.revision <= node.revision) return
     node.revision = event.revision
     dirty.add(event.relativePath)
+    if (refreshes.has(event.relativePath)) return
     void load(event.relativePath)
   }
   const unsubscribe = api.onChanged(changed)
@@ -326,6 +369,8 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
     disposed = true
     cancel()
     epoch++
+    for (const key of refreshes.keys()) cancelRefresh(key)
+    dirty.clear()
     unsubscribe()
   }
   return {

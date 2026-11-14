@@ -28,9 +28,18 @@ function formatTime(timestamp: number): string {
             <strong>{{ entry.displayName }}</strong>
           </div>
           <div class="meta">{{ entry.path ?? t('withoutFile') }} · {{ formatTime(entry.savedAt) }}</div>
+          <template v-if="entry.restorable === false">
+            <p>{{ t('recoveryUnsupported') }}</p>
+            <code class="recovery-path">{{ entry.recoveryPath }}</code>
+          </template>
         </div>
         <div style="display: flex; gap: 8px; flex: none">
-          <button class="btn btn--primary" type="button" @click="emit('restore', entry)">
+          <button
+            class="btn btn--primary"
+            type="button"
+            :disabled="entry.restorable === false"
+            @click="emit('restore', entry)"
+          >
             {{ t('restore') }}
           </button>
           <button class="btn" type="button" @click="emit('discard', entry)">{{ t('delete') }}</button>
@@ -39,3 +48,13 @@ function formatTime(timestamp: number): string {
     </ul>
   </BaseDialog>
 </template>
+
+<style scoped>
+.recovery-path {
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.dialog__list-item > div:first-child {
+  min-width: 0;
+}
+</style>

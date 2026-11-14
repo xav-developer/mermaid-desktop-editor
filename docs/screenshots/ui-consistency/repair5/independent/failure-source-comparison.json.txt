@@ -1,0 +1,12 @@
+{
+  "changedProduction": [
+    "src/main/services/FileWatcher.ts"
+  ],
+  "unchangedDirectorySymlinkRuntimeLocalClosure": [
+    "src/main/services/DirectoryExplorer.ts",
+    "src/shared/explorer.ts",
+    "tests/unit/directorySymlink.spec.ts"
+  ],
+  "packageLockUnchanged": true,
+  "note": "Доказывает отсутствие FileWatcher в local runtime import closure упавшего test; не реконструирует потерянный native callback и не доказывает historical failure."
+}

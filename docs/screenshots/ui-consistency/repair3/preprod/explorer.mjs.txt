@@ -1,0 +1,17 @@
+export const EXPLORER_MIN_WIDTH = 140;
+export const EXPLORER_MAX_WIDTH = 480;
+export const EXPLORER_MAX_WATCHERS = 512;
+export const EXPLORER_MAX_TRAVERSAL = 5000;
+export function isExplorerRelativePath(value, platform) {
+    return (typeof value === 'string' &&
+        value.length <= 4096 &&
+        !value.includes('\0') &&
+        (platform !== 'win32' || (!value.includes('\\') && !value.includes(':'))) &&
+        (value === '' || value.split('/').every((part) => part !== '' && part !== '.' && part !== '..')));
+}
+export function isExplorerGeneration(value) {
+    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+export function inExplorerBranch(candidate, parent) {
+    return parent === '' || candidate === parent || candidate.startsWith(`${parent}/`);
+}

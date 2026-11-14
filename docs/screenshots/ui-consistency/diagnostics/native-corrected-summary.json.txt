@@ -1,0 +1,26 @@
+{
+  "native-immediate": [
+    8,
+    8
+  ],
+  "native-settled": [
+    8,
+    8
+  ],
+  "native-close-other": [
+    8,
+    8
+  ],
+  "native-open-other": [
+    8,
+    8
+  ],
+  "chokidar-ready": [
+    8,
+    8
+  ],
+  "chokidar-close-other": [
+    8,
+    8
+  ]
+}

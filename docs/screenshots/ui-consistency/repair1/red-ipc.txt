@@ -1,0 +1,46 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 tests/e2e/recoveryWriteGuard.spec.ts:11:5 › recovery IPC: unreadable/corrupt JSON не заменяется; очередь и ENOENT остаются рабочими (737ms)
+  ✓  2 tests/e2e/recoveryWriteGuard.spec.ts:73:5 › обычный Save отвергает подменённый canonical target .MD, сохраняя buffer и bytes (648ms)
+
+
+  1) tests/e2e/recoveryWriteGuard.spec.ts:11:5 › recovery IPC: unreadable/corrupt JSON не заменяется; очередь и ENOENT остаются рабочими 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 1
+
+      Object {
+    -   "code": "WRITE_FAILED",
+    -   "ok": false,
+    +   "ok": true,
+      }
+
+      43 |       await expect(fs.readFile(file)).rejects.toMatchObject({ code: 'EACCES' })
+      44 |       expect(await run.page.evaluate((id) => window.api.recovery.read(id), id)).toBeNull()
+    > 45 |       expect(await write()).toEqual({ ok: false, code: 'WRITE_FAILED' })
+         |                             ^
+      46 |       expect((await fs.stat(file)).mode & 0o777).toBe(0o200)
+      47 |     } finally {
+      48 |       await fs.chmod(file, 0o600)
+        at /Users/krok/Job/PHPStorm/distribute/mmd/tests/e2e/recoveryWriteGuard.spec.ts:45:29
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/recoveryWriteGuard-recover-4ef52--и-ENOENT-остаются-рабочими/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/recoveryWriteGuard-recover-4ef52--и-ENOENT-остаются-рабочими/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/recoveryWriteGuard-recover-4ef52--и-ENOENT-остаются-рабочими/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/recoveryWriteGuard-recover-4ef52--и-ENOENT-остаются-рабочими/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests/e2e/recoveryWriteGuard.spec.ts:11:5 › recovery IPC: unreadable/corrupt JSON не заменяется; очередь и ENOENT остаются рабочими 
+  1 passed (1.9s)

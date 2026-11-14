@@ -7,12 +7,12 @@ import { SerialQueue } from '@shared/SerialQueue'
 import type { RecoveryEntry, RecoveryEntryMeta, RecoveryWriteRequest } from '@shared/ipc'
 import type { Logger } from './Logger'
 import { basenameOf } from './DocumentRegistry'
-import { validateDocumentView } from '@shared/validators'
+import { isRestorableRecovery, validateDocumentView, validateRecoveryWrite } from '@shared/validators'
 import { migrateDocumentView } from './migrateDocumentView'
 
 const DOC_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-type RecoveryEnvelope = RecoveryEntry
+type RecoveryEnvelope = Partial<RecoveryEntry> & Pick<RecoveryEntry, 'docId' | 'content' | 'eol'>
 
 /**
  * Crash-safe снимки грязных буферов в userData/recovery.
@@ -36,9 +36,14 @@ export class RecoveryStore {
 
   private async writeSnapshot(req: RecoveryWriteRequest): Promise<void> {
     if (Buffer.byteLength(req.content, 'utf8') > MAX_RECOVERY_BYTES) throw new Error('TOO_LARGE')
+    if (!validateRecoveryWrite(req).ok) throw new Error('INVALID_REQUEST')
+    // Для overwrite нужна подтверждённая eligibility, не UI fallback null.
+    const previous = await this.readEnvelope(req.docId)
+    if (previous && !isRestorableRecovery({ ...previous, path: previous.path ?? null }))
+      throw new Error('INVALID_REQUEST')
     const target = this.fileFor(req.docId)
     await fs.mkdir(this.dir, { recursive: true })
-    const entry: RecoveryEnvelope = {
+    const entry: RecoveryEntry = {
       docId: req.docId,
       path: req.path,
       displayName: req.path ? basenameOf(req.path) : t('untitled'),
@@ -74,18 +79,34 @@ export class RecoveryStore {
     return this.queue.run(docId, () => this.readSnapshot(docId))
   }
 
+  private async readEnvelope(docId: string): Promise<RecoveryEnvelope | null> {
+    let raw: string
+    try {
+      raw = await fs.readFile(this.fileFor(docId), 'utf8')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+      throw error
+    }
+    const parsed = JSON.parse(raw) as Partial<RecoveryEntry> | null
+    if (
+      !parsed ||
+      parsed.docId !== docId ||
+      typeof parsed.content !== 'string' ||
+      (parsed.eol !== 'lf' && parsed.eol !== 'crlf') ||
+      (parsed.path !== undefined && parsed.path !== null && typeof parsed.path !== 'string') ||
+      (parsed.format !== undefined && typeof parsed.format !== 'string')
+    )
+      throw new Error('INVALID_REQUEST')
+    return { ...parsed, docId, content: parsed.content, eol: parsed.eol }
+  }
+
   private async readSnapshot(docId: string): Promise<RecoveryEntry | null> {
     try {
-      const raw = await fs.readFile(this.fileFor(docId), 'utf8')
-      const parsed = JSON.parse(raw) as Partial<RecoveryEntry>
-      if (
-        parsed.docId !== docId ||
-        typeof parsed.content !== 'string' ||
-        (parsed.eol !== 'lf' && parsed.eol !== 'crlf')
-      ) {
-        return null
-      }
-      const migration = migrateDocumentView(parsed.view)
+      const parsed = await this.readEnvelope(docId)
+      if (!parsed) return null
+      const restorable = isRestorableRecovery({ ...parsed, path: parsed.path ?? null })
+      // Не переписываем ни bytes, ни legacy metadata неподдерживаемого снимка.
+      const migration = restorable ? migrateDocumentView(parsed.view) : { changed: false, value: parsed.view }
       if (migration.changed) {
         parsed.view = validateDocumentView(migration.value) ?? undefined
         const target = this.fileFor(docId),
@@ -107,12 +128,14 @@ export class RecoveryStore {
         }
       }
       return {
+        restorable,
+        recoveryPath: this.fileFor(docId),
         docId,
         path: typeof parsed.path === 'string' ? parsed.path : null,
         displayName: typeof parsed.path === 'string' ? basenameOf(parsed.path) : t('untitled'),
         content: parsed.content,
         ...(validateDocumentView(parsed.view) ? { view: validateDocumentView(parsed.view)! } : {}),
-        format: parsed.format === 'markdown' ? 'markdown' : 'mermaid',
+        format: parsed.format ?? 'mermaid',
         baseHash: typeof parsed.baseHash === 'string' ? parsed.baseHash : null,
         mtimeMs: typeof parsed.mtimeMs === 'number' ? parsed.mtimeMs : null,
         eol: parsed.eol,
@@ -141,6 +164,8 @@ export class RecoveryStore {
       const entry = await this.read(docId)
       if (!entry) continue
       entries.push({
+        restorable: entry.restorable,
+        recoveryPath: entry.recoveryPath,
         docId: entry.docId,
         path: entry.path,
         displayName: entry.displayName,
@@ -155,12 +180,17 @@ export class RecoveryStore {
     return this.queue.run(docId, () => fs.rm(this.fileFor(docId), { force: true }))
   }
 
-  /** Удаляет снимки старше указанного количества дней. */
+  /** Legacy unsupported не имеют live restore: срок хранения к ним неприменим. */
   async prune(days = 7): Promise<void> {
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
     const entries = await this.list()
     for (const entry of entries) {
-      if (entry.savedAt < cutoff) await this.drop(entry.docId)
+      await this.queue.run(entry.docId, async () => {
+        // Eligibility и удаление принадлежат одной очереди, list мог уже устареть.
+        const latest = await this.readSnapshot(entry.docId)
+        if (latest && isRestorableRecovery(latest) && latest.savedAt < cutoff)
+          await fs.rm(this.fileFor(entry.docId), { force: true })
+      })
     }
   }
 }

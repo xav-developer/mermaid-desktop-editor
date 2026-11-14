@@ -1,0 +1,60 @@
+[
+  {
+    "name": "aged-control",
+    "metadataChanges": [],
+    "attempts": 1,
+    "node": {
+      "name": "aged-control",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/aged-control",
+      "kind": "directory",
+      "loading": false,
+      "revision": 1,
+      "children": [
+        ".hidden",
+        "a",
+        "b",
+        "cycle",
+        "node_modules",
+        "alias.mmd",
+        "top.mmd"
+      ]
+    },
+    "raws": 0,
+    "events": [],
+    "publishes": 0
+  },
+  {
+    "name": "fresh-controlled",
+    "metadataChanges": [],
+    "attempts": 3,
+    "node": {
+      "name": "fresh-controlled",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-schedule-3OpjxA/fresh-controlled",
+      "kind": "directory",
+      "loading": false,
+      "revision": -1,
+      "error": "busy"
+    },
+    "raws": 5,
+    "events": [
+      {
+        "t": 16.31066599999997,
+        "event": "change",
+        "path": "top.mmd"
+      },
+      {
+        "t": 28.943083,
+        "event": "change",
+        "path": "ignored.md"
+      },
+      {
+        "t": 33.22858299999996,
+        "event": "change",
+        "path": "other.txt"
+      }
+    ],
+    "publishes": 0
+  }
+]

@@ -1,0 +1,806 @@
+[
+  {
+    "name": "fresh",
+    "root": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh",
+    "attempts": 1,
+    "metadataChanges": [],
+    "node": {
+      "name": "fresh",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh",
+      "kind": "directory",
+      "loading": false,
+      "revision": 1,
+      "children": [
+        ".hidden",
+        "a",
+        "b",
+        "cycle",
+        "node_modules",
+        "alias.mmd",
+        "top.mmd"
+      ]
+    },
+    "events": [],
+    "reads": [
+      {
+        "run": "fresh",
+        "t": 12.53841599999987,
+        "kind": "api.read.end",
+        "result": {
+          "generation": 1,
+          "relativePath": "",
+          "revision": 1,
+          "ok": true,
+          "entries": [
+            {
+              "name": ".hidden",
+              "relativePath": ".hidden",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh/.hidden"
+            },
+            {
+              "name": "a",
+              "relativePath": "a",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh/a"
+            },
+            {
+              "name": "b",
+              "relativePath": "b",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh/b"
+            },
+            {
+              "name": "cycle",
+              "relativePath": "cycle",
+              "kind": "directory-link",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh/cycle"
+            },
+            {
+              "name": "node_modules",
+              "relativePath": "node_modules",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh/node_modules"
+            },
+            {
+              "name": "alias.mmd",
+              "relativePath": "alias.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh/alias.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh/top.mmd"
+            },
+            {
+              "name": "top.mmd",
+              "relativePath": "top.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh/top.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh/top.mmd"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "fresh-2",
+    "root": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2",
+    "attempts": 2,
+    "metadataChanges": [],
+    "node": {
+      "name": "fresh-2",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2",
+      "kind": "directory",
+      "loading": false,
+      "revision": 6,
+      "children": [
+        ".hidden",
+        "a",
+        "b",
+        "cycle",
+        "node_modules",
+        "alias.mmd",
+        "top.mmd"
+      ]
+    },
+    "events": [
+      {
+        "run": "fresh-2",
+        "t": 9.30883300000005,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/top.mmd",
+          {
+            "size": 19,
+            "ino": 36682559,
+            "mtimeMs": 1794662094948.333,
+            "ctimeMs": 1794662094948.333,
+            "atimeMs": 1794662094948.242,
+            "mode": 33188
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      },
+      {
+        "run": "fresh-2",
+        "t": 10.306042000000161,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/ignored.md",
+          {
+            "size": 19,
+            "ino": 36682560,
+            "mtimeMs": 1794662094948.5479,
+            "ctimeMs": 1794662094948.5479,
+            "atimeMs": 1794662094948.4583,
+            "mode": 33188
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      },
+      {
+        "run": "fresh-2",
+        "t": 10.407750000000306,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/other.txt",
+          {
+            "size": 19,
+            "ino": 36682561,
+            "mtimeMs": 1794662094948.752,
+            "ctimeMs": 1794662094948.752,
+            "atimeMs": 1794662094948.6663,
+            "mode": 33188
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      },
+      {
+        "run": "fresh-2",
+        "t": 10.526875000000018,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/cycle",
+          {
+            "size": 104,
+            "ino": 36682562,
+            "mtimeMs": 1794662094948.871,
+            "ctimeMs": 1794662094948.916,
+            "atimeMs": 1794662094948.871,
+            "mode": 41453
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      },
+      {
+        "run": "fresh-2",
+        "t": 10.668375000000196,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/alias.mmd",
+          {
+            "size": 112,
+            "ino": 36682563,
+            "mtimeMs": 1794662094949.0088,
+            "ctimeMs": 1794662094949.0513,
+            "atimeMs": 1794662094949.0088,
+            "mode": 41453
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      }
+    ],
+    "reads": [
+      {
+        "run": "fresh-2",
+        "t": 3.114875000000211,
+        "kind": "api.read.end",
+        "result": {
+          "generation": 1,
+          "relativePath": "",
+          "revision": 1,
+          "ok": true,
+          "entries": [
+            {
+              "name": ".hidden",
+              "relativePath": ".hidden",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/.hidden"
+            },
+            {
+              "name": "a",
+              "relativePath": "a",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/a"
+            },
+            {
+              "name": "b",
+              "relativePath": "b",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/b"
+            },
+            {
+              "name": "cycle",
+              "relativePath": "cycle",
+              "kind": "directory-link",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/cycle"
+            },
+            {
+              "name": "node_modules",
+              "relativePath": "node_modules",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/node_modules"
+            },
+            {
+              "name": "alias.mmd",
+              "relativePath": "alias.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/alias.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/top.mmd"
+            },
+            {
+              "name": "top.mmd",
+              "relativePath": "top.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/top.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/top.mmd"
+            }
+          ]
+        }
+      },
+      {
+        "run": "fresh-2",
+        "t": 87.4597920000001,
+        "kind": "api.read.end",
+        "result": {
+          "generation": 1,
+          "relativePath": "",
+          "revision": 6,
+          "ok": true,
+          "entries": [
+            {
+              "name": ".hidden",
+              "relativePath": ".hidden",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/.hidden"
+            },
+            {
+              "name": "a",
+              "relativePath": "a",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/a"
+            },
+            {
+              "name": "b",
+              "relativePath": "b",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/b"
+            },
+            {
+              "name": "cycle",
+              "relativePath": "cycle",
+              "kind": "directory-link",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/cycle"
+            },
+            {
+              "name": "node_modules",
+              "relativePath": "node_modules",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/node_modules"
+            },
+            {
+              "name": "alias.mmd",
+              "relativePath": "alias.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/alias.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/top.mmd"
+            },
+            {
+              "name": "top.mmd",
+              "relativePath": "top.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/top.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-2/top.mmd"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "aged-200",
+    "root": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200",
+    "attempts": 1,
+    "metadataChanges": [],
+    "node": {
+      "name": "aged-200",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200",
+      "kind": "directory",
+      "loading": false,
+      "revision": 1,
+      "children": [
+        ".hidden",
+        "a",
+        "b",
+        "cycle",
+        "node_modules",
+        "alias.mmd",
+        "top.mmd"
+      ]
+    },
+    "events": [],
+    "reads": [
+      {
+        "run": "aged-200",
+        "t": 3.014292000000296,
+        "kind": "api.read.end",
+        "result": {
+          "generation": 1,
+          "relativePath": "",
+          "revision": 1,
+          "ok": true,
+          "entries": [
+            {
+              "name": ".hidden",
+              "relativePath": ".hidden",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200/.hidden"
+            },
+            {
+              "name": "a",
+              "relativePath": "a",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200/a"
+            },
+            {
+              "name": "b",
+              "relativePath": "b",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200/b"
+            },
+            {
+              "name": "cycle",
+              "relativePath": "cycle",
+              "kind": "directory-link",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200/cycle"
+            },
+            {
+              "name": "node_modules",
+              "relativePath": "node_modules",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200/node_modules"
+            },
+            {
+              "name": "alias.mmd",
+              "relativePath": "alias.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200/alias.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200/top.mmd"
+            },
+            {
+              "name": "top.mmd",
+              "relativePath": "top.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200/top.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/aged-200/top.mmd"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "stable",
+    "root": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable",
+    "attempts": 1,
+    "metadataChanges": [],
+    "node": {
+      "name": "stable",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable",
+      "kind": "directory",
+      "loading": false,
+      "revision": 1,
+      "children": [
+        ".hidden",
+        "a",
+        "b",
+        "cycle",
+        "node_modules",
+        "alias.mmd",
+        "top.mmd"
+      ]
+    },
+    "events": [],
+    "reads": [
+      {
+        "run": "stable",
+        "t": 3.0647909999997864,
+        "kind": "api.read.end",
+        "result": {
+          "generation": 1,
+          "relativePath": "",
+          "revision": 1,
+          "ok": true,
+          "entries": [
+            {
+              "name": ".hidden",
+              "relativePath": ".hidden",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/.hidden"
+            },
+            {
+              "name": "a",
+              "relativePath": "a",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/a"
+            },
+            {
+              "name": "b",
+              "relativePath": "b",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/b"
+            },
+            {
+              "name": "cycle",
+              "relativePath": "cycle",
+              "kind": "directory-link",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/cycle"
+            },
+            {
+              "name": "node_modules",
+              "relativePath": "node_modules",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/node_modules"
+            },
+            {
+              "name": "alias.mmd",
+              "relativePath": "alias.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/alias.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/top.mmd"
+            },
+            {
+              "name": "top.mmd",
+              "relativePath": "top.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/top.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/top.mmd"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "fresh-3",
+    "root": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3",
+    "attempts": 2,
+    "metadataChanges": [],
+    "node": {
+      "name": "fresh-3",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3",
+      "kind": "directory",
+      "loading": false,
+      "revision": 6,
+      "children": [
+        ".hidden",
+        "a",
+        "b",
+        "cycle",
+        "node_modules",
+        "alias.mmd",
+        "top.mmd"
+      ]
+    },
+    "events": [
+      {
+        "run": "fresh-3",
+        "t": 8.136707999999999,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/top.mmd",
+          {
+            "size": 19,
+            "ino": 36682585,
+            "mtimeMs": 1794662096228.1504,
+            "ctimeMs": 1794662096228.1504,
+            "atimeMs": 1794662096228.0518,
+            "mode": 33188
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      },
+      {
+        "run": "fresh-3",
+        "t": 8.909875000000284,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/ignored.md",
+          {
+            "size": 19,
+            "ino": 36682586,
+            "mtimeMs": 1794662096228.3193,
+            "ctimeMs": 1794662096228.3193,
+            "atimeMs": 1794662096228.2556,
+            "mode": 33188
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      },
+      {
+        "run": "fresh-3",
+        "t": 8.995499999999993,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/other.txt",
+          {
+            "size": 19,
+            "ino": 36682587,
+            "mtimeMs": 1794662096228.501,
+            "ctimeMs": 1794662096228.501,
+            "atimeMs": 1794662096228.4146,
+            "mode": 33188
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      },
+      {
+        "run": "fresh-3",
+        "t": 9.107957999999599,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/cycle",
+          {
+            "size": 104,
+            "ino": 36682588,
+            "mtimeMs": 1794662096228.614,
+            "ctimeMs": 1794662096228.648,
+            "atimeMs": 1794662096228.614,
+            "mode": 41453
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      },
+      {
+        "run": "fresh-3",
+        "t": 9.244958000000224,
+        "kind": "watch.all",
+        "args": [
+          "change",
+          "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/alias.mmd",
+          {
+            "size": 112,
+            "ino": 36682589,
+            "mtimeMs": 1794662096228.7395,
+            "ctimeMs": 1794662096228.7695,
+            "atimeMs": 1794662096228.7395,
+            "mode": 41453
+          }
+        ],
+        "ready": true,
+        "backend": "native-per-directory"
+      }
+    ],
+    "reads": [
+      {
+        "run": "fresh-3",
+        "t": 1.8155420000002778,
+        "kind": "api.read.end",
+        "result": {
+          "generation": 1,
+          "relativePath": "",
+          "revision": 1,
+          "ok": true,
+          "entries": [
+            {
+              "name": ".hidden",
+              "relativePath": ".hidden",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/.hidden"
+            },
+            {
+              "name": "a",
+              "relativePath": "a",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/a"
+            },
+            {
+              "name": "b",
+              "relativePath": "b",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/b"
+            },
+            {
+              "name": "cycle",
+              "relativePath": "cycle",
+              "kind": "directory-link",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/cycle"
+            },
+            {
+              "name": "node_modules",
+              "relativePath": "node_modules",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/node_modules"
+            },
+            {
+              "name": "alias.mmd",
+              "relativePath": "alias.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/alias.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/top.mmd"
+            },
+            {
+              "name": "top.mmd",
+              "relativePath": "top.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/top.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/top.mmd"
+            }
+          ]
+        }
+      },
+      {
+        "run": "fresh-3",
+        "t": 85.76975000000039,
+        "kind": "api.read.end",
+        "result": {
+          "generation": 1,
+          "relativePath": "",
+          "revision": 6,
+          "ok": true,
+          "entries": [
+            {
+              "name": ".hidden",
+              "relativePath": ".hidden",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/.hidden"
+            },
+            {
+              "name": "a",
+              "relativePath": "a",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/a"
+            },
+            {
+              "name": "b",
+              "relativePath": "b",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/b"
+            },
+            {
+              "name": "cycle",
+              "relativePath": "cycle",
+              "kind": "directory-link",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/cycle"
+            },
+            {
+              "name": "node_modules",
+              "relativePath": "node_modules",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/node_modules"
+            },
+            {
+              "name": "alias.mmd",
+              "relativePath": "alias.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/alias.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/top.mmd"
+            },
+            {
+              "name": "top.mmd",
+              "relativePath": "top.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/top.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/fresh-3/top.mmd"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "stable-restart",
+    "root": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable",
+    "attempts": 1,
+    "metadataChanges": [],
+    "node": {
+      "name": "stable",
+      "relativePath": "",
+      "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable",
+      "kind": "directory",
+      "loading": false,
+      "revision": 1,
+      "children": [
+        ".hidden",
+        "a",
+        "b",
+        "cycle",
+        "node_modules",
+        "alias.mmd",
+        "top.mmd"
+      ]
+    },
+    "events": [],
+    "reads": [
+      {
+        "run": "stable-restart",
+        "t": 2.6635419999993246,
+        "kind": "api.read.end",
+        "result": {
+          "generation": 1,
+          "relativePath": "",
+          "revision": 1,
+          "ok": true,
+          "entries": [
+            {
+              "name": ".hidden",
+              "relativePath": ".hidden",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/.hidden"
+            },
+            {
+              "name": "a",
+              "relativePath": "a",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/a"
+            },
+            {
+              "name": "b",
+              "relativePath": "b",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/b"
+            },
+            {
+              "name": "cycle",
+              "relativePath": "cycle",
+              "kind": "directory-link",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/cycle"
+            },
+            {
+              "name": "node_modules",
+              "relativePath": "node_modules",
+              "kind": "directory",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/node_modules"
+            },
+            {
+              "name": "alias.mmd",
+              "relativePath": "alias.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/alias.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/top.mmd"
+            },
+            {
+              "name": "top.mmd",
+              "relativePath": "top.mmd",
+              "kind": "file",
+              "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/top.mmd",
+              "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-startup-causal-cBHTJn/stable/top.mmd"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

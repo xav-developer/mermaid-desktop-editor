@@ -1,0 +1,32 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {syncBuiltinESMExports} from 'node:module';
+import {pathToFileURL} from 'node:url';
+const base=process.argv[2], cwd=process.cwd(), logs=[], summaries=[];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));let run;const record=(kind,data={})=>logs.push({run:run?.name,t:performance.now()-(run?.start??0),kind,...data});
+const plain=s=>s?{size:s.size,ino:s.ino,mtimeMs:s.mtimeMs,ctimeMs:s.ctimeMs,mode:s.mode}:undefined;
+const lstat=fs.promises.lstat;
+fs.promises.lstat=async function(p,...args){const result=await lstat.call(this,p,...args);if(run?.active&&run.rawPaths.has(String(p))){record('delay.lstat',{path:String(p),ms:3,stat:plain(result)});await wait(3)}return result};
+syncBuiltinESMExports();
+const {DirectoryExplorer}=await import(pathToFileURL(path.join(cwd,'src/main/services/DirectoryExplorer.ts')));
+const {createExplorerStore}=await import(pathToFileURL(path.join(cwd,'src/renderer/src/stores/explorerStore.ts')));
+const {FSWatcher}=await import(pathToFileURL(path.join(cwd,'node_modules/chokidar/index.js')));
+const {TreeState}=await import(pathToFileURL(path.join(cwd,'node_modules/chokidar/tree.js')));
+const treeRecord=TreeState.prototype.recordObserved;
+TreeState.prototype.recordObserved=function(p,s,...args){if(run?.active&&!run.initial.has(p))run.initial.set(p,plain(s));return treeRecord.call(this,p,s,...args)};
+const emit=FSWatcher.prototype.emit;
+FSWatcher.prototype.emit=function(event,...args){if(['ready','raw','all','error'].includes(event)){record('watch.'+event,{args:args.map(a=>a?.isFile?plain(a):a),ready:this.readyEmitted});if(event==='raw'&&this.readyEmitted&&args[1])run.rawPaths.add(path.join(args[2].watchedPath,String(args[1])))}const result=emit.call(this,event,...args);if(event==='all'){for(const done of run.gates)done('natural-all');run.gates.clear()}return result};
+const close=FSWatcher.prototype.close;
+FSWatcher.prototype.close=function(...args){record('watch.close');return close.apply(this,args)};
+const list=DirectoryExplorer.prototype.list;
+DirectoryExplorer.prototype.list=async function(key,...args){const sub=this.subscriptions.get(key),revision=sub.revision,attempt=++run.attempt;record('list.start',{attempt,revision});let timer,resolve;const gate=new Promise(r=>resolve=r);run.gates.add(resolve);timer=setTimeout(()=>{run.gates.delete(resolve);resolve('bounded-timeout')},80);const [entries,reason]=await Promise.all([list.call(this,key,...args),gate]);clearTimeout(timer);run.gates.delete(resolve);record('list.end',{attempt,revision,currentRevision:sub.revision,reason});return entries};
+async function fixture(name){const root=path.join(base,name);await fs.promises.mkdir(path.join(root,'a','deep'),{recursive:true});for(const n of ['b','.hidden','node_modules'])await fs.promises.mkdir(path.join(root,n));for(const n of ['a/inside.MMD','a/deep/nested.mermaid','top.mmd','ignored.md','other.txt'])await fs.promises.writeFile(path.join(root,n),'flowchart TD\n A-->B');await fs.promises.symlink(root,path.join(root,'cycle'),'dir');await fs.promises.symlink(path.join(root,'top.mmd'),path.join(root,'alias.mmd'));return root}
+for(const [name,age] of [['aged-control',220],['fresh-controlled',0],['fresh-controlled-2',0]]){
+ const root=await fixture(name);if(age)await wait(age);run={name,root,start:performance.now(),active:true,rawPaths:new Set(),initial:new Map(),gates:new Set(),attempt:0};record('begin',{root,age});let notify;
+ const explorer=new DirectoryExplorer({rootPath:null,visible:false,width:240},e=>{record('publish',e);notify?.(e)},async()=>{});
+ const store=createExplorerStore({choose:()=>explorer.choose(root),state:async()=>explorer.snapshot(),subscribe:async r=>explorer.setDisplayed(r.generation,r.paths),read:async r=>{record('read.start',r);const result=await explorer.read(r);record('read.end',{result});return result},preferences:p=>explorer.preferences(p),onChanged:cb=>{notify=cb;return()=>notify=undefined}});
+ await store.choose();record('renderer.settled',{node:{...store.state.nodes.get('')}});await wait(130);record('renderer.after130',{node:{...store.state.nodes.get('')},subscriptions:explorer.subscriptions.size});run.active=false;
+ const metadataChanges=[];for(const [p,before] of run.initial){const after=plain(await lstat(p));for(const key of Object.keys(before))if(before[key]!==after[key])metadataChanges.push({p,key,before:before[key],after:after[key]})}
+ const summary={name,metadataChanges,attempts:run.attempt,node:{...store.state.nodes.get('')},raws:logs.filter(e=>e.run===name&&e.kind==='watch.raw').length,events:logs.filter(e=>e.run===name&&e.kind==='watch.all').map(e=>({t:e.t,event:e.args[0],path:path.basename(e.args[1])})),publishes:logs.filter(e=>e.run===name&&e.kind==='publish').length};summaries.push(summary);store.dispose();await explorer.dispose();record('disposed');if(summary.node.error==='busy')break;
+}
+await fs.promises.writeFile(path.join(base,'events.json'),JSON.stringify(logs,null,2));await fs.promises.writeFile(path.join(base,'summary.json'),JSON.stringify(summaries,null,2));console.log(JSON.stringify(summaries,null,2));console.log(JSON.stringify(logs.filter(e=>['list.start','list.end','read.end','watch.close'].includes(e.kind)),null,2));

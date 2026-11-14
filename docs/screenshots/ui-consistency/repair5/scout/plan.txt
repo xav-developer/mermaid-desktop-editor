@@ -1,0 +1,1 @@
+Four predeclared single-shot controls; no suite reruns. Each oracle deadline=1000ms from rename start. Native notifications deliberately suppressed; controlled calls only at fs.watch callback boundary. No application event/reconciliation injection. Modes: absent, rename-gap, conversion-unguarded, conversion-guarded.

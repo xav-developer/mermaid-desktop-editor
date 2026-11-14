@@ -1,0 +1,3 @@
+{"kind":"delayed-queue","blocked":{"queued":1,"skipped":5,"reads":0,"maxQueued":1},"contents":["changed"],"maxQueued":1}
+{"kind":"close-inflight-real-stat","entered":true,"events":0,"queued":0}
+{"kind":"mutation-after-read-before-processed-stamp","injected":true,"contents":["first","second"]}

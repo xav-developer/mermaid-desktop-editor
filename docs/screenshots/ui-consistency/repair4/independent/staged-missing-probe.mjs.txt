@@ -1,0 +1,70 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { createRequire, registerHooks, syncBuiltinESMExports } from 'node:module';
+import { setTimeout as delay } from 'node:timers/promises';
+import assert from 'node:assert/strict';
+const root=process.cwd();
+const require=createRequire(path.join(root,'package.json'));
+const ts=require('typescript');
+registerHooks({
+  resolve(specifier,context,next){
+    if(specifier.startsWith('@shared/')) return next(pathToFileURL(path.join(root,'src/shared',specifier.slice(8)+'.ts')).href,context);
+    if(specifier.startsWith('.')&&context.parentURL?.startsWith(pathToFileURL(root+'/src/').href)&&!path.extname(specifier)) return next(new URL(specifier+'.ts',context.parentURL).href,context);
+    return next(specifier,context);
+  },
+  load(url,context,next){
+    if(url.startsWith(pathToFileURL(root+'/src/').href)&&url.endsWith('.ts')) return {format:'module',shortCircuit:true,source:ts.transpileModule(fs.readFileSync(fileURLToPath(url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText};
+    return next(url,context);
+  }
+});
+const originalWatch=fs.watch;
+let callbacks=0; const handles=new Set();
+fs.watch=function(target,options,listener){
+  const wrapped=()=>{callbacks++};
+  const handle=typeof options==='function'?originalWatch(target,wrapped):originalWatch(target,options??null,wrapped);
+  handles.add(handle); handle.once('close',()=>handles.delete(handle)); return handle;
+};
+syncBuiltinESMExports();
+const {FileWatcher}=await import(pathToFileURL(root+'/src/main/services/FileWatcher.ts'));
+const {FileService,sha256}=await import(pathToFileURL(root+'/src/main/services/FileService.ts'));
+const {FSWatcher}=require('chokidar');
+const actualClose=FSWatcher.prototype.close; let closePromises=[];
+FSWatcher.prototype.close=function(){const promise=actualClose.call(this);closePromises.push(promise);return promise;};
+const probeRoot=path.dirname(fileURLToPath(import.meta.url)); const reports=[];
+try {
+  for(const stagedDelayMs of [0,600]){
+    const dir=await fs.promises.mkdtemp(path.join(probeRoot,'staged-'));
+    const target=path.join(dir,'target.mmd'); const files=new FileService();
+    const events=[]; const reads=[]; const stats=[]; const started=performance.now();
+    const recordTime=()=>+(performance.now()-started).toFixed(3);
+    const actualRead=files.tryReadTextFile.bind(files);
+    files.tryReadTextFile=(...args)=>{reads.push({ms:recordTime(),path:args[0]});return actualRead(...args);};
+    const actualStat=fs.promises.stat;
+    fs.promises.stat=(...args)=>{if(String(args[0])===target)stats.push({ms:recordTime(),sampler:new Error().stack.includes('sampleMetadata')||new Error().stack.includes('FileWatcher.ts:')});return actualStat(...args);};
+    const watcher=new FileWatcher(files,{debug(){},info(){},warn(){},error(){}},(docId,event)=>events.push({ms:recordTime(),docId,...event}));
+    const previousCallbacks=callbacks; const readAtStart=reads.length;
+    try{
+      const token=await watcher.beginWrite('probe',target,{hash:null,mtimeMs:null,size:null,format:'mermaid'},sha256(Buffer.from('saved')));
+      assert.equal(token.staged,true);assert.equal(token.created,true);
+      if(stagedDelayMs)await delay(stagedDelayMs);
+      const beforeWrite={ms:recordTime(),reads:reads.length-readAtStart,stats:stats.length};
+      await files.writeAtomic(target,'saved','lf',false,'mermaid');
+      const result=await watcher.finishWrite(token,true);
+      assert.equal(await fs.promises.readFile(target,'utf8'),'saved');
+      const finishMs=recordTime();
+      await fs.promises.unlink(target);
+      const deleteMs=recordTime(); const readsAtDelete=reads.length; const statsAtDelete=stats.length;
+      await delay(1050);
+      const missing=events.filter(e=>e.type==='missing');
+      const report={stagedDelayMs,beforeWrite,finishMs,deleteMs,observedForMs:recordTime()-deleteMs,readsAfterDelete:reads.length-readsAtDelete,statsAfterDelete:stats.length-statsAtDelete,nativeCallbacksSuppressed:callbacks-previousCallbacks,savedObservation:result.observation,events,missingCount:missing.length,oracle:missing.length===1?'PASS':'FAIL: expected one missing publication <=1000ms; still absent after1050ms'};
+      reports.push(report); console.log(JSON.stringify(report));
+    }finally{
+      await watcher.dispose();await Promise.all(closePromises);await delay(0);fs.promises.stat=actualStat;
+      await fs.promises.rm(dir,{recursive:true,force:true});
+    }
+  }
+  assert.equal(handles.size,0); console.log('CLEANUP: actual watcher.close promises settled, native handles=0');
+  assert.equal(reports[0].missingCount,1,'control without staged delay');
+  assert.equal(reports[1].missingCount,1,'staged missing -> successful write -> immediate delete must be observed');
+}finally{fs.watch=originalWatch;syncBuiltinESMExports();FSWatcher.prototype.close=actualClose;}

@@ -1,0 +1,36 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import assert from 'node:assert/strict'
+
+const root = 'docs/screenshots/ui-consistency'
+const hash = (file) => fs.existsSync(file)
+  ? createHash('sha256').update(fs.readFileSync(file)).digest('hex') : null
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
+const previous = read(`${root}/repair5/source-repair4.txt`)
+const tested = read(`${root}/repair5/build-identity.txt`)
+assert.equal(tested.buildSha256, previous.testedBuild.sha256)
+for (const [file, expected] of Object.entries(previous.sourceFiles))
+  if (file.startsWith('src/')) assert.equal(hash(file), expected, file)
+const files = (dir, relative = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  if (entry.name === '.DS_Store') return []
+  const name = path.join(relative, entry.name)
+  return entry.isDirectory() ? files(path.join(dir, entry.name), name) : [name]
+})
+const sourcePaths = [...new Set([
+  ...Object.keys(previous.sourceFiles), ...files('tests').map((file) => `tests/${file}`)
+])].sort()
+const excluded = ['repair5/final-evidence.txt', 'repair5/final-format-evidence.txt']
+const portable = files(root).filter((file) => file.endsWith('.txt') && !excluded.includes(file)).sort()
+const manifest = {
+  ...previous,
+  environment: { ...previous.environment, ...tested.environment },
+  description: 'Repair 5/5 test-only: sourceFiles обновляет symlink test/helper, весь production и testedBuild byte-identical Repair 4. Новых captures нет: 99 PNG исторические; currentCaptureManifest остаётся Repair 3. Предыдущий manifest — repair5/source-repair4.txt.',
+  testedBuildManifest: 'repair5/build-identity.txt',
+  captureBuildNote: previous.captureBuildNote + ' Repair 5 не меняет production/build Repair 4; проверена полная identity, captures не повторялись.',
+  sourceFiles: Object.fromEntries(sourcePaths.map((file) => [file, hash(file)])),
+  portableEvidenceFiles: Object.fromEntries(portable.map((file) => [file, hash(`${root}/${file}`)])),
+  finalVerificationLogsExcluded: excluded
+}
+fs.writeFileSync(`${root}/source.json`, JSON.stringify(manifest, null, 2) + '\n')
+console.log(`Manifest: ${sourcePaths.length} source, ${portable.length} portable; production/build/captures unchanged`)

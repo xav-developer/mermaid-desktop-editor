@@ -1,0 +1,161 @@
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ❯ tests/unit/fileMetadataCoherence.spec.ts (8 tests | 7 failed) 12ms
+   ❯ metadata coherence после подтверждённого I/O (8)
+     × native подтверждает файл между missing samples; следующее удаление не теряется 6ms
+     × readSnapshot подтверждает файл между missing samples; следующее удаление не теряется 1ms
+     × noteFileState подтверждает файл между missing samples; следующее удаление не теряется 1ms
+     × подтверждённое отсутствие отменяет cached existing даже при восстановлении того же fingerprint 1ms
+     × stat ENOENT, затем успешный read: error stamp не скрывает следующее missing 1ms
+     × stat EACCES, затем успешный read: error stamp не скрывает следующее missing 0ms
+     ✓ нечитаемый существующий файл не сбрасывает successful stat на каждом sample 1ms
+     × противоречащий candidate не переносит время подтверждения через native read 1ms
+stdout | tests/unit/stagedFileMetadata.spec.ts > real FS: staged missing metadata > staged delay 0 ms → successful write → delete, без native delivery
+STAGED_METADATA_TRACE {"stagedDelayMs":0,"deleted":14.278416000000007,"saved":{"binding":1,"version":1},"events":[{"ms":504.32950000000005,"docId":"doc","event":{"type":"missing","reason":"deleted","path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-staged-metadata-KT3pvX/target.mmd","observation":{"binding":1,"version":2}}}],"readsAfterDelete":1,"nativeCallbacksSuppressed":5,"closeCount":2,"latePublications":0}
+
+stdout | tests/unit/stagedFileMetadata.spec.ts > real FS: staged missing metadata > staged delay 600 ms → successful write → delete, без native delivery
+STAGED_METADATA_TRACE {"stagedDelayMs":600,"deleted":620.9962079999998,"saved":{"binding":1,"version":1},"events":[],"readsAfterDelete":0,"nativeCallbacksSuppressed":5,"closeCount":2,"latePublications":0}
+
+ ❯ tests/unit/stagedFileMetadata.spec.ts (2 tests | 1 failed) 3294ms
+   ❯ real FS: staged missing metadata (2)
+     ✓ staged delay 0 ms → successful write → delete, без native delivery 1349ms
+     × staged delay 600 ms → successful write → delete, без native delivery 1943ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/fileMetadataCoherence.spec.ts > metadata coherence после подтверждённого I/O > native подтверждает файл между missing samples; следующее удаление не теряется
+ FAIL  tests/unit/fileMetadataCoherence.spec.ts > metadata coherence после подтверждённого I/O > readSnapshot подтверждает файл между missing samples; следующее удаление не теряется
+ FAIL  tests/unit/fileMetadataCoherence.spec.ts > metadata coherence после подтверждённого I/O > noteFileState подтверждает файл между missing samples; следующее удаление не теряется
+AssertionError: expected [] to match object [ { type: 'missing', …(1) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "path": "/policy/coherence.mmd",
+-     "type": "missing",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/fileMetadataCoherence.spec.ts:102:22
+    100|       expect(events).toEqual([])
+    101|       await vi.advanceTimersByTimeAsync(250)
+    102|       expect(events).toMatchObject([{ type: 'missing', path: target }])
+       |                      ^
+    103|       await vi.advanceTimersByTimeAsync(1500)
+    104|       expect(events).toHaveLength(1)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  tests/unit/fileMetadataCoherence.spec.ts > metadata coherence после подтверждённого I/O > подтверждённое отсутствие отменяет cached existing даже при восстановлении того же fingerprint
+AssertionError: expected [ { type: 'missing', …(3) } ] to match object [ { type: 'missing' }, …(1) ]
+
+- Expected
++ Received
+
+  [
+    {
++     "observation": {
++       "binding": 1,
++       "version": 2,
++     },
++     "path": "/policy/coherence.mmd",
++     "reason": "deleted",
+      "type": "missing",
+-   },
+-   {
+-     "type": "appeared",
+    },
+  ]
+
+ ❯ tests/unit/fileMetadataCoherence.spec.ts:118:20
+    116|     present()
+    117|     await vi.advanceTimersByTimeAsync(500)
+    118|     expect(events).toMatchObject([{ type: 'missing' }, { type: 'appear…
+       |                    ^
+    119|     vi.mocked(files.tryReadTextFile).mockClear()
+    120|     await vi.advanceTimersByTimeAsync(1500)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  tests/unit/fileMetadataCoherence.spec.ts > metadata coherence после подтверждённого I/O > stat ENOENT, затем успешный read: error stamp не скрывает следующее missing
+ FAIL  tests/unit/fileMetadataCoherence.spec.ts > metadata coherence после подтверждённого I/O > stat EACCES, затем успешный read: error stamp не скрывает следующее missing
+AssertionError: expected [] to match object [ { type: 'missing' } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "type": "missing",
+-   },
+- ]
++ []
+
+ ❯ tests/unit/fileMetadataCoherence.spec.ts:134:22
+    132|       vi.mocked(files.stat).mockResolvedValue({ exists: false, size: n…
+    133|       await vi.advanceTimersByTimeAsync(500)
+    134|       expect(events).toMatchObject([{ type: 'missing' }])
+       |                      ^
+    135|       vi.mocked(files.tryReadTextFile).mockClear()
+    136|       await vi.advanceTimersByTimeAsync(1500)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  tests/unit/fileMetadataCoherence.spec.ts > metadata coherence после подтверждённого I/O > противоречащий candidate не переносит время подтверждения через native read
+AssertionError: expected [ { type: 'missing', …(3) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "observation": {
++       "binding": 1,
++       "version": 2,
++     },
++     "path": "/policy/coherence.mmd",
++     "reason": "deleted",
++     "type": "missing",
++   },
++ ]
+
+ ❯ tests/unit/fileMetadataCoherence.spec.ts:165:20
+    163|     missing()
+    164|     await vi.advanceTimersByTimeAsync(250)
+    165|     expect(events).toEqual([])
+       |                    ^
+    166|     await vi.advanceTimersByTimeAsync(250)
+    167|     expect(events).toMatchObject([{ type: 'missing' }])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  tests/unit/stagedFileMetadata.spec.ts > real FS: staged missing metadata > staged delay 600 ms → successful write → delete, без native delivery
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/unit/stagedFileMetadata.spec.ts:87:47
+     85|       read.mockClear()
+     86|       try {
+     87|         await vi.waitFor(() => expect(events).toHaveLength(1))
+       |                                               ^
+     88|         expect(events[0]).toMatchObject({
+     89|           docId: 'doc',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  8 failed | 2 passed (10)
+   Start at  23:10:04
+   Duration  3.45s (tests 98%, transform 1%, import 1%)
+

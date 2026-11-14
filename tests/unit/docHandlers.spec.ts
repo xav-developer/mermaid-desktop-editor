@@ -49,6 +49,8 @@ beforeEach(async () => {
     files: new FileService(),
     registry: new DocumentRegistry(),
     dialogs: {
+      showError: vi.fn(async () => undefined),
+      openDocuments: vi.fn(async () => []),
       saveDocument: vi.fn(async () => path.join(dir, 'target.mmd')),
       confirmOverwrite: vi.fn(async () => true)
     },
@@ -65,6 +67,92 @@ beforeEach(async () => {
       .catch((error: unknown) => publicationErrors.push(error))
   })
   registerDocHandlers(ctx)
+})
+
+it.each(['md', 'MD', 'mD'])(
+  'общая admission отклоняет .%s до read/registry/watch/recent',
+  async (extension) => {
+    const target = path.join(dir, `unsupported.${extension}`)
+    await fs.writeFile(target, '# user text')
+    const read = vi.spyOn(ctx.files, 'readTextFile')
+    const watch = vi.spyOn(ctx.watcher, 'watch')
+    expect(await openDocument(ctx, target, false)).toBeNull()
+    expect(await handlers.get(IPC.docOpenPath)!(event, { path: target, silent: true })).toBeNull()
+    expect(ctx.dialogs.showError).toHaveBeenCalledTimes(1)
+    expect(ctx.dialogs.showError).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        message: expect.stringContaining('.mmd')
+      })
+    )
+    expect(read).not.toHaveBeenCalled()
+    expect(watch).not.toHaveBeenCalled()
+    expect(ctx.registry.all()).toEqual([])
+    expect(ctx.settings.addRecentFile).not.toHaveBeenCalled()
+    expect(await fs.readFile(target, 'utf8')).toBe('# user text')
+  }
+)
+
+it('mixed OpenDialog продолжает допустимые файлы после Markdown', async () => {
+  const paths = ['a.mmd', 'old.MD', 'b.mermaid'].map((name) => path.join(dir, name))
+  for (const target of paths) await fs.writeFile(target, 'flowchart LR')
+  vi.mocked(ctx.dialogs.openDocuments).mockResolvedValue(paths)
+  expect(await handlers.get(IPC.docOpenDialog)!(event, {})).toMatchObject([
+    { path: paths[0] },
+    { path: paths[2] }
+  ])
+  expect(ctx.registry.all()).toHaveLength(2)
+  expect(ctx.settings.addRecentFile).toHaveBeenCalledTimes(2)
+})
+
+it.each(['markdown', 'unknown', null])('docNew format=%s отклоняется до registry', (format) => {
+  expect(() => handlers.get(IPC.docNew)!(event, { format, content: 'text' })).toThrow()
+  expect(ctx.registry.all()).toEqual([])
+})
+
+it('canonical .MD закрыт для open/SaveAs/rebind/read/write, другие aliases допустимы', async () => {
+  const markdown = path.join(dir, 'original.MD')
+  const alias = path.join(dir, 'alias.mmd')
+  const bytes = Buffer.from('\uFEFF# user\r\n```mermaid\nA-->B\n```\n')
+  await fs.writeFile(markdown, bytes)
+  await fs.symlink(markdown, alias)
+  const reading = vi.spyOn(fs, 'readFile')
+  expect(await openDocument(ctx, alias, true)).toBeNull()
+  expect(reading).not.toHaveBeenCalled()
+  const record = ctx.registry.createRecord()
+  vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(alias)
+  expect(
+    await handlers.get(IPC.docSaveAs)!(event, {
+      docId: record.docId,
+      content: 'changed',
+      eol: 'lf',
+      bom: false
+    })
+  ).toMatchObject({ ok: false })
+  vi.mocked(ctx.dialogs.openDocuments).mockResolvedValue([alias])
+  expect(await handlers.get(IPC.docRebind)!(event, { docId: record.docId })).toBeNull()
+  await expect(ctx.files.writeAtomic(alias, 'changed', 'lf', false)).rejects.toThrow()
+  expect(await ctx.files.tryReadTextFile(alias)).toBeNull()
+  expect(await fs.readFile(markdown)).toEqual(bytes)
+  expect(record.path).toBeNull()
+  const backing = path.join(dir, 'backing.txt'),
+    allowed = path.join(dir, 'allowed.mermaid')
+  await fs.writeFile(backing, 'flowchart LR')
+  await fs.symlink(backing, allowed)
+  expect(await openDocument(ctx, allowed, true)).toMatchObject({ content: 'flowchart LR', path: allowed })
+})
+
+it('SaveAs отвергает явный .md до ensureExtension; bare name получает .mmd', async () => {
+  const record = ctx.registry.createRecord()
+  const request = { docId: record.docId, content: 'flowchart LR', eol: 'lf', bom: false }
+  vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(path.join(dir, 'name.MD'))
+  expect(await handlers.get(IPC.docSaveAs)!(event, request)).toMatchObject({ ok: false })
+  expect(await fs.readdir(dir)).not.toContain('name.MD.mmd')
+  vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(path.join(dir, 'bare'))
+  expect(await handlers.get(IPC.docSaveAs)!(event, request)).toMatchObject({
+    ok: true,
+    path: path.join(dir, 'bare.mmd')
+  })
 })
 afterEach(async () => {
   const records = ctx.registry.all()
@@ -281,14 +369,14 @@ it('открытие цели во время Save As не создаёт вто
   expect(ctx.registry.all()).toHaveLength(1)
 })
 
-it('чтение конфликта использует формат документа, а не расширение canonical target', async () => {
-  const target = path.join(dir, 'backing.mmd')
-  const content = '# Title\r\n\n```mermaid\r\nflowchart TD\r\n```\n'
+it('чтение конфликта поддерживает canonical target без Mermaid расширения', async () => {
+  const target = path.join(dir, 'backing.txt')
+  const content = 'flowchart TD\n A-->B\n'
   await fs.writeFile(target, content)
-  const file = await ctx.files.readTextFile(target, 'markdown')
-  const record = ctx.registry.createRecord('markdown')
-  ctx.registry.updateFromFile(record.docId, file, path.join(dir, 'alias.md'))
-  expect(await readDisk(ctx, record.docId)).toMatchObject({ format: 'markdown', content })
+  const file = await ctx.files.readTextFile(target)
+  const record = ctx.registry.createRecord()
+  ctx.registry.updateFromFile(record.docId, file, path.join(dir, 'alias.mmd'))
+  expect(await readDisk(ctx, record.docId)).toMatchObject({ format: 'mermaid', content })
 })
 
 it('IPC отклоняет другой renderer и subframe до файловых операций', () => {

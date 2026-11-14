@@ -1,0 +1,88 @@
+
+> mermaid-desktop-editor@0.3.0 test:unit
+> vitest run
+
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ✓ tests/unit/signing.spec.ts (3 tests) 127ms
+ ✓ tests/unit/explorerStore.spec.ts (12 tests) 317ms
+ ✓ tests/unit/exportExtras.spec.ts (5 tests) 125ms
+ ✓ tests/unit/improvements.spec.ts (11 tests) 412ms
+   ✓ файловые гарантии (7)
+     ✓ watcher сообщает missing → appeared при восстановлении тех же bytes, но подавляет свой Save 334ms
+ ✓ tests/unit/explorerHandlers.spec.ts (5 tests) 66ms
+ ✓ tests/unit/settingsStore.spec.ts (4 tests) 409ms
+   ✓ renderer settingsStore (4)
+     ✓ переключает тему и отправляет в Main обычный объект 404ms
+ ✓ tests/unit/editorFocus.spec.ts (3 tests) 109ms
+ ✓ tests/unit/editorRedo.spec.ts (3 tests) 79ms
+ ✓ tests/unit/fileService.spec.ts (9 tests) 47ms
+ ✓ tests/unit/documentViewMigration.spec.ts (7 tests) 54ms
+ ✓ tests/unit/nextImprovements.spec.ts (25 tests) 52ms
+ ✓ tests/unit/documentStore.spec.ts (57 tests) 62ms
+ ✓ tests/unit/mermaidMatrix.spec.ts (23 tests) 519ms
+   ✓ Mermaid matrix (mermaid@12.2.0) (23)
+     ✓ parses every fixture into the expected diagram id 443ms
+ ✓ tests/unit/legacyRecovery.spec.ts (9 tests) 25ms
+ ✓ tests/unit/releasePreflight.spec.ts (28 tests) 24ms
+ ✓ tests/unit/settings.spec.ts (7 tests) 26ms
+ ✓ tests/unit/validators.spec.ts (13 tests) 3ms
+ ✓ tests/unit/windowClose.spec.ts (3 tests) 5ms
+ ✓ tests/unit/renderHost.spec.ts (7 tests) 12ms
+ ✓ tests/unit/explorerSettings.spec.ts (2 tests) 2ms
+ ✓ tests/unit/sanitizeSvg.spec.ts (7 tests) 18ms
+ ✓ tests/unit/exportMath.spec.ts (3 tests) 12ms
+ ✓ tests/unit/mermaidScheduling.spec.ts (2 tests) 3ms
+stdout | tests/unit/directoryExplorer.spec.ts > большой каталог не обрезается; глубокий путь не использует рекурсивный JS обход
+Проводник: 1200 файлов + глубина 40, 15 мс
+
+ ✓ tests/unit/directoryExplorer.spec.ts (22 tests) 1958ms
+ ✓ tests/unit/quit.spec.ts (24 tests) 2862ms
+ ❯ tests/unit/fileWatcher.spec.ts (11 tests | 1 failed) 3384ms
+   ✓ shutdown ждёт pending native close после unwatch 15ms
+   ✓ shutdown ждёт pending native close после replace 5ms
+   ✓ shutdown ждёт pending native close после finishWrite 22ms
+   ✓ repair1: watcher error unpublished, physical rename, own 220ms
+   × repair1: watcher error unpublished, physical rename, external 1016ms
+   ✓ repair1: watcher error unpublished, physical rename, failure 261ms
+   ✓ repair1: watcher error pending, physical rename, own 267ms
+   ✓ repair1: watcher error pending, physical rename, external 487ms
+   ✓ repair1: watcher error pending, physical rename, failure 271ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 590ms
+   ✓ repair2: in-flight rename один; завершение старой попытки не снимает новый marker или binding 230ms
+ ✓ tests/unit/docHandlers.spec.ts (40 tests) 7241ms
+   ✓ repair2: отклонённый rename (reserved) повторяется без изменения candidate 424ms
+   ✓ repair2: отклонённый rename (throw) повторяется без изменения candidate 420ms
+   ✓ реальное appeared после own rename не теряется при ошибке/успехе Save 634ms
+   ✓ реальное rebound после own rename не теряется при ошибке/успехе Save 436ms
+   ✓ save: реальные rename/read до завершения Save, external 699ms
+   ✓ saveAsSame: реальные rename/read до завершения Save, external 691ms
+   ✓ saveAsNew: реальные rename/read до завершения Save, external 647ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/fileWatcher.spec.ts > repair1: watcher error unpublished, physical rename, external
+AssertionError: expected "info" to be called with arguments: [ 'watch.changed', …(1) ]
+
+Number of calls: 0
+
+ ❯ tests/unit/fileWatcher.spec.ts:148:23
+    146|         await reached.promise
+    147|         await vi.waitFor(() =>
+    148|           expect(log).toHaveBeenCalledWith('watch.changed', { docId: '…
+       |                       ^
+    149|         )
+    150|         if (scenario === 'external') {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 26 passed (27)
+      Tests  1 failed | 344 passed (345)
+   Start at  01:58:36
+   Duration  7.46s (tests 85%, environment 10%, import 4%, transform 1%)
+
+    Isolate  27 workers spawned · ~213ms startup each (spawn + environment, per file)
+             at least ~426ms faster with isolate: false — reuses workers across files instead of one per file
+

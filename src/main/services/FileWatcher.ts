@@ -52,10 +52,17 @@ interface WatchEntry {
   lastMtimeMs: number | null
   lastSize: number | null
   poll: NodeJS.Timeout
+  metadataPoll?: NodeJS.Timeout
+  sampleQueued: boolean
+  sample?: Promise<void>
+  processedMetadata?: { stamp: string; exists: boolean }
+  candidateMetadata?: { stamp: string; exists: boolean }
+  candidateSince: number
   closed: boolean
 }
 
 const POLL_INTERVAL_MS = 30_000
+const METADATA_INTERVAL_MS = 250
 
 /**
  * Отслеживание внешних изменений открытых файлов.
@@ -97,10 +104,16 @@ export class FileWatcher {
       lastMtimeMs: known.mtimeMs,
       lastSize: known.size,
       poll: setInterval(() => this.check(entry, true), POLL_INTERVAL_MS),
+      sampleQueued: false,
+      candidateSince: 0,
       closed: false
     }
     this.connect(entry)
     entry.poll.unref?.()
+    if (process.platform === 'darwin') {
+      entry.metadataPoll = setInterval(() => this.sampleMetadata(entry), METADATA_INTERVAL_MS)
+      entry.metadataPoll.unref?.()
+    }
     this.logger.debug('watch.start', { docId: docId.slice(0, 8) })
     return entry
   }
@@ -132,6 +145,63 @@ export class FileWatcher {
         await this.handleChange(entry)
       })
       .catch(() => this.publish(entry, { type: 'error', message: t('watchFailed') }))
+  }
+
+  private sampleMetadata(entry: WatchEntry): void {
+    if (entry.closed || entry.sampleQueued) return
+    // Флаг до enqueue: медленное I/O не накапливает sampler jobs в document queue.
+    entry.sampleQueued = true
+    entry.sample = this.queue
+      .run(entry.docId, async () => {
+        if (entry.closed) return
+        let stamp: string
+        let exists = false
+        try {
+          const stat = await nodeFs.stat(entry.realPath)
+          exists = true
+          stamp = JSON.stringify([
+            stat.dev,
+            stat.ino,
+            stat.mode,
+            stat.nlink,
+            stat.size,
+            stat.mtimeMs,
+            stat.ctimeMs
+          ])
+        } catch (error) {
+          stamp = JSON.stringify(['error', (error as NodeJS.ErrnoException).code ?? String(error)])
+        }
+        if (entry.closed) return
+        if (stamp === entry.processedMetadata?.stamp) {
+          entry.candidateMetadata = undefined
+          return
+        }
+        if (stamp !== entry.candidateMetadata?.stamp) {
+          entry.candidateMetadata = { stamp, exists }
+          entry.candidateSince = performance.now()
+          return
+        }
+        if (performance.now() - entry.candidateSince < (exists ? 150 : 100)) return
+        // Включая первый sample. Stamp до read сохраняет видимость изменения во время read.
+        entry.processedMetadata = { stamp, exists }
+        entry.candidateMetadata = undefined
+        await this.handleChange(entry)
+      })
+      .catch(() => {
+        this.publish(entry, { type: 'error', message: t('watchFailed') })
+      })
+      .finally(() => {
+        entry.sampleQueued = false
+      })
+  }
+
+  private confirmExistence(entry: WatchEntry, exists: boolean): void {
+    // Read/native/write может подтвердить переход между ticks, даже при уже обновлённом missing.
+    // Не заменяем pre-read stamp: инвалидируем только противоречащий cache.
+    if (entry.processedMetadata && entry.processedMetadata.exists !== exists)
+      entry.processedMetadata = undefined
+    if (entry.candidateMetadata && entry.candidateMetadata.exists !== exists)
+      entry.candidateMetadata = undefined
   }
 
   private connect(entry: WatchEntry): void {
@@ -239,6 +309,7 @@ export class FileWatcher {
       entry.knownHash = disk.hash
       entry.lastMtimeMs = disk.mtimeMs
       entry.lastSize = disk.size
+      this.confirmExistence(entry, disk.exists)
       entry.missing = !disk.exists || disk.content === null
       await this.handleChange(entry)
       return { ...disk, observation }
@@ -278,6 +349,7 @@ export class FileWatcher {
       entry.knownHash = state.hash
       entry.lastMtimeMs = state.mtimeMs
       entry.lastSize = state.size
+      this.confirmExistence(entry, true)
       entry.missing = false
       await this.handleChange(entry)
     })
@@ -294,6 +366,12 @@ export class FileWatcher {
   private closeEntry(entry: WatchEntry): void {
     entry.closed = true
     clearInterval(entry.poll)
+    clearInterval(entry.metadataPoll)
+    if (entry.sample) {
+      const pending = entry.sample
+      this.closing.add(pending)
+      void pending.finally(() => this.closing.delete(pending)).catch(() => undefined)
+    }
     this.closeWatcher(entry.watcher)
   }
 
@@ -316,7 +394,10 @@ export class FileWatcher {
     const file = await this.fs.tryReadTextFile(entry.realPath, entry.format)
     if (entry.closed) return
     if (!file) {
-      if (!(await this.fs.stat(entry.realPath)).exists) {
+      const stat = await this.fs.stat(entry.realPath)
+      if (entry.closed) return
+      this.confirmExistence(entry, stat.exists)
+      if (!stat.exists) {
         const moved = await findRenamedFile(entry.realPath, entry.identity)
         if (entry.closed) return
         const candidate = moved ? await this.fs.tryReadTextFile(moved) : null
@@ -354,6 +435,7 @@ export class FileWatcher {
       this.handleMissing(entry)
       return
     }
+    this.confirmExistence(entry, true)
     entry.renamed = undefined
     entry.identity = file.identity
     const appeared = entry.missing

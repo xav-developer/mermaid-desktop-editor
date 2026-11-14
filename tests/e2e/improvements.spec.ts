@@ -32,13 +32,12 @@ test('A-B-A во время debounce завершает preview; вкладки 
   }
 })
 
-test('Markdown блок сохраняется без изменения окружающих bytes; ru/en меняет UI и меню', async () => {
+test('Mermaid сохраняет BOM/CRLF; ru/en меняет UI и меню, не текст документа', async () => {
   const launched = await launchApp()
   const { page, app, workDir } = launched
   try {
-    const target = path.join(workDir, 'diagram.md')
-    const source =
-      '\uFEFF# Заголовок\r\n\n```mermaid\r\nflowchart TD\r\n A-->B\r\n```\n~~~mermaid\nsequenceDiagram\n A->>B: hello\n~~~\r\nfooter'
+    const target = path.join(workDir, 'diagram.mmd')
+    const source = '\uFEFFsequenceDiagram\r\n A->>B: Заголовок\r\n'
     await fs.writeFile(target, source)
     // Открытие через публичный renderer workflow, чтобы создать вкладку.
     await page.evaluate(
@@ -48,15 +47,14 @@ test('Markdown блок сохраняется без изменения окр�
         ).__MDE_TEST__.openPath(file),
       target
     )
-    await page.getByRole('combobox', { name: 'Mermaid-блок' }).selectOption('1')
     const editor = page.locator('.cm-content')
     await editor.click()
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a')
-    await page.keyboard.insertText('sequenceDiagram\n A->>C: changed\n')
+    await page.keyboard.insertText('sequenceDiagram\n A->>C: Заголовок\n')
     await page.evaluate(() =>
       (window as unknown as { __MDE_TEST__: { save: () => Promise<boolean> } }).__MDE_TEST__.save()
     )
-    expect(await fs.readFile(target, 'utf8')).toBe(source.replace(' A->>B: hello', ' A->>C: changed'))
+    expect(await fs.readFile(target, 'utf8')).toBe(source.replace(' A->>B', ' A->>C'))
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()
         .find((win) => win.webContents.getURL().endsWith('/index.html'))

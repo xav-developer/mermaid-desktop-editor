@@ -1,0 +1,20 @@
+[
+  {
+    "mode": "native-sync",
+    "total": 128,
+    "lost": 122,
+    "lostButHealthy": 122
+  },
+  {
+    "mode": "native-close-burst",
+    "total": 128,
+    "lost": 125,
+    "lostButHealthy": 61
+  },
+  {
+    "mode": "chokidar-ready-burst",
+    "total": 128,
+    "lost": 32,
+    "lostButHealthy": 32
+  }
+]

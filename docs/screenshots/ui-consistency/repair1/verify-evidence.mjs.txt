@@ -1,0 +1,95 @@
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { execFileSync, spawnSync } from "node:child_process";
+
+const root = "docs/screenshots/ui-consistency";
+const hash = (file) =>
+  createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+const assert = (ok, message) => {
+  if (!ok) throw new Error(message);
+};
+const manifest = JSON.parse(fs.readFileSync(`${root}/source.json`));
+const capture = JSON.parse(
+  fs.readFileSync(`${root}/${manifest.captureSourceManifest}`),
+);
+assert(
+  execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim() ===
+    manifest.head,
+  "HEAD",
+);
+assert(
+  hash("docs/17-ui-consistency-plan.md") === manifest.planSha256,
+  "docs17",
+);
+for (const [file, expected] of Object.entries(manifest.sourceFiles)) {
+  assert(
+    (fs.existsSync(file) ? hash(file) : null) === expected,
+    `Source: ${file}`,
+  );
+}
+for (const [file, expected] of Object.entries(manifest.evidenceFiles)) {
+  assert(hash(`${root}/${file}`) === expected, `Evidence: ${file}`);
+}
+for (const [file, expected] of Object.entries(manifest.portableEvidenceFiles)) {
+  assert(hash(`${root}/${file}`) === expected, `Portable: ${file}`);
+  assert(
+    spawnSync("git", ["check-ignore", `${root}/${file}`]).status === 1,
+    `Ignored: ${file}`,
+  );
+}
+for (const [file, expected] of Object.entries(capture.sourceFiles)) {
+  if (/^src\/(renderer|preload|shared)\//.test(file)) {
+    assert(manifest.sourceFiles[file] === expected, `UI: ${file}`);
+  }
+}
+for (const [file, expected] of Object.entries(capture.evidenceFiles)) {
+  assert(manifest.evidenceFiles[file] === expected, `Capture: ${file}`);
+}
+const files = (dir, relative = "") =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === ".DS_Store") return [];
+    const child = path.join(relative, entry.name);
+    return entry.isDirectory()
+      ? files(path.join(dir, entry.name), child)
+      : [child];
+  });
+const buildFiles = files("out").sort();
+const buildHash = createHash("sha256")
+  .update(
+    buildFiles.map((file) => `${file}\0${hash(`out/${file}`)}\n`).join(""),
+  )
+  .digest("hex");
+assert(buildFiles.length === manifest.testedBuild.fileCount, "Build count");
+assert(buildHash === manifest.testedBuild.sha256, "Build hash");
+for (const [file, expected] of Object.entries(capture.after.entrypoints)) {
+  if (file.startsWith("renderer/") || file.startsWith("preload/")) {
+    assert(hash(`out/${file}`) === expected, `Capture build UI: ${file}`);
+  }
+}
+for (const file of fs
+  .readdirSync(`${root}/checks`)
+  .filter((file) => file.endsWith(".log"))) {
+  assert(
+    hash(`${root}/checks/${file}`) ===
+      hash(`${root}/checks/${file.slice(0, -4)}.txt`),
+    `Copy: ${file}`,
+  );
+}
+for (const file of [
+  "docs/18-ui-consistency-verification.md",
+  `${root}/README.md`,
+]) {
+  const text = fs.readFileSync(file, "utf8");
+  for (const [, link] of text.matchAll(/\]\(([^)]+)\)/g)) {
+    if (/^(https?:|#)/.test(link)) continue;
+    assert(
+      fs.existsSync(path.resolve(path.dirname(file), link.split("#")[0])),
+      `Link: ${link}`,
+    );
+  }
+}
+execFileSync("git", ["diff", "--check"]);
+console.log(
+  `PASS: ${Object.keys(manifest.sourceFiles).length} source entries; ${Object.keys(manifest.evidenceFiles).length} capture evidence; ${Object.keys(manifest.portableEvidenceFiles).length} portable files; ${buildFiles.length} build files; UI/capture identity, log copies, links, HEAD/docs17, git diff --check`,
+);

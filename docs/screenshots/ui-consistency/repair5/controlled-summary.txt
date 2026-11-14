@@ -1,0 +1,47 @@
+{
+  "source": "final-unit.txt",
+  "note": "Извлечено из raw stdout subprocess текущего test harness; не новый execution. Unguarded exit1 ожидается parent regression, actual close FAIL. Historical schedule UNKNOWN.",
+  "summaries": [
+    {
+      "kind": "summary",
+      "guard": true,
+      "stage": "complete",
+      "nestedObserved": false,
+      "closeSettled": true,
+      "states": [
+        "CLOSED"
+      ],
+      "tasks": [
+        0
+      ],
+      "openHandles": 0,
+      "raw": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-HL5yJe/root"
+      ],
+      "rejected": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-HL5yJe/root",
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-HL5yJe/root"
+      ],
+      "error": null
+    },
+    {
+      "kind": "summary",
+      "guard": false,
+      "stage": "actual close",
+      "nestedObserved": true,
+      "closeSettled": false,
+      "states": [
+        "CLOSING"
+      ],
+      "tasks": [
+        3
+      ],
+      "openHandles": 1,
+      "raw": [
+        "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-conversion-v96IO0/root"
+      ],
+      "rejected": [],
+      "error": "Error: actual close: pending after 1000 ms"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+(node:82484) [DEP0180] DeprecationWarning: fs.Stats constructor is deprecated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ✓ tests/unit/directoryMetadataPolicy.spec.ts (11 tests) 17ms
+ ✓ tests/unit/fileMetadataPolicy.spec.ts (17 tests) 15ms
+stdout | tests/unit/directorySymlink.spec.ts > real backend: target → symlink > root / native: unavailable, actual close, retry и child links
+TARGET_SYMLINK_TRACE {"mode":"native","relativePath":"","unavailableAndClosedMs":155.73875,"callbacks":[{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-3nMvAO/root","delivered":true},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-3nMvAO/root","delivered":true}],"raw":["/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-3nMvAO/root","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-3nMvAO/root"],"rejected":["/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-3nMvAO/root","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-3nMvAO/root"],"closes":[true]}
+
+stdout | tests/unit/directorySymlink.spec.ts > real backend: target → symlink > root / suppressed: unavailable, actual close, retry и child links
+TARGET_SYMLINK_TRACE {"mode":"suppressed","relativePath":"","unavailableAndClosedMs":410.955666,"callbacks":[{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-qe7Rza/root","delivered":false},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-qe7Rza/root","delivered":false}],"raw":[],"rejected":[],"closes":[true]}
+
+stdout | tests/unit/directorySymlink.spec.ts > real backend: target → symlink > branch / native: unavailable, actual close, retry и child links
+TARGET_SYMLINK_TRACE {"mode":"native","relativePath":"branch","unavailableAndClosedMs":156.21600000000012,"callbacks":[{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root/branch","delivered":true},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root/branch","delivered":true},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root/branch","delivered":true},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root","delivered":true},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root","delivered":true}],"raw":["/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root/branch","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root/branch","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root/branch","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root"],"rejected":["/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root/branch","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-bhwRnS/root/branch"],"closes":[true]}
+
+stdout | tests/unit/directorySymlink.spec.ts > real backend: target → symlink > branch / suppressed: unavailable, actual close, retry и child links
+TARGET_SYMLINK_TRACE {"mode":"suppressed","relativePath":"branch","unavailableAndClosedMs":409.157459,"callbacks":[{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-z2QqLA/root/branch","delivered":false},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-z2QqLA/root/branch","delivered":false},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-z2QqLA/root","delivered":false},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-z2QqLA/root","delivered":false}],"raw":[],"rejected":[],"closes":[true]}
+
+ ✓ tests/unit/directorySymlink.spec.ts (4 tests) 2340ms
+   ✓ real backend: target → symlink (4)
+     ✓ root / native: unavailable, actual close, retry и child links 329ms
+     ✓ root / suppressed: unavailable, actual close, retry и child links 838ms
+     ✓ branch / native: unavailable, actual close, retry и child links 328ms
+     ✓ branch / suppressed: unavailable, actual close, retry и child links 845ms
+
+ Test Files  3 passed (3)
+      Tests  32 passed (32)
+   Start at  22:42:17
+   Duration  2.51s (tests 95%, transform 4%, import 1%)
+

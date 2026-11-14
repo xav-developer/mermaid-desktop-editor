@@ -82,6 +82,7 @@ svg {
 
 .tabs {
   flex: 1;
+  min-height: 40px;
   min-width: 0;
   flex-wrap: nowrap;
   display: flex;
@@ -138,10 +139,6 @@ svg {
   gap: 4px;
   padding: 4px 8px;
   border-bottom: 1px solid var(--border);
-}
-.workspace-toolbar [aria-pressed='true'] {
-  background: var(--bg-elev);
-  color: var(--accent);
 }
 
 .tab__title {
@@ -277,33 +274,6 @@ svg {
   text-transform: uppercase;
   letter-spacing: 0.3px;
 }
-.explorer__header button,
-.explorer__label button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--explorer-muted);
-  cursor: pointer;
-}
-.explorer__header button {
-  width: 24px;
-  height: 24px;
-}
-.explorer button:hover:not(:disabled) {
-  background: var(--explorer-hover);
-}
-.explorer__header button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.explorer button:focus-visible {
-  outline: 1px solid var(--explorer-focus);
-  outline-offset: -1px;
-}
 .explorer__tree {
   overflow: auto;
   flex: 1;
@@ -348,7 +318,6 @@ svg {
   background: var(--explorer-selection-focused);
   box-shadow: inset 2px 0 var(--explorer-focus);
 }
-.explorer__label button,
 .explorer__chevron-space {
   width: 20px;
   flex: 0 0 20px;
@@ -384,13 +353,10 @@ svg {
 }
 .explorer__detail button,
 .explorer__choose {
-  border: 1px solid var(--explorer-muted);
-  border-radius: 3px;
-  padding: 2px 5px;
-  background: transparent;
-  color: var(--explorer-fg);
+  height: auto;
+  min-height: 26px;
   white-space: normal;
-  cursor: pointer;
+  overflow-wrap: anywhere;
 }
 .explorer__detail button {
   display: block;
@@ -496,12 +462,36 @@ svg {
 }
 
 .preview__toolbar {
+  overflow: auto;
+  max-height: 50%;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.preview__toolbar-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-elev);
+  min-width: 64px;
+}
+
+.preview__toolbar .tool-btn {
+  flex: 0 0 auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 26px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.preview__toolbar .tool-btn--icon {
+  height: 26px;
+}
+
+.preview__toolbar svg {
   flex: none;
 }
 
@@ -531,6 +521,35 @@ svg {
 .tool-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.tool-btn:active:not(:disabled),
+.tool-btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tool-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tool-btn--compact-icon,
+.tool-btn--tree-chevron {
+  flex: none;
+  padding: 0;
+  justify-content: center;
+}
+
+.tool-btn--compact-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.tool-btn--tree-chevron {
+  width: 20px;
+  height: 22px;
 }
 
 .tool-btn--icon {

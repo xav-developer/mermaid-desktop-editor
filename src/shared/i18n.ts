@@ -8,7 +8,6 @@ export const messages = {
   collapseBranch: ['Свернуть ветку', 'Collapse branch'],
   expandFolder: ['Развернуть папку', 'Expand folder'],
   collapseFolder: ['Свернуть папку', 'Collapse folder'],
-  explorerEmpty: ['Папка пуста', 'Empty folder'],
   explorerLoading: ['Загрузка каталогов: {count}', 'Loading directories: {count}'],
   explorerPartial: [
     'Обход остановлен или завершён с ошибками; повторите загрузку.',
@@ -54,14 +53,6 @@ export const messages = {
   clipboardFailed: ['Не удалось записать clipboard.', 'Could not write to clipboard.'],
   copiedDiagram: ['Диаграмма скопирована', 'Diagram copied'],
   copySvg: ['Копировать SVG', 'Copy SVG'],
-  batchExport: ['Экспорт блоков', 'Export blocks'],
-  skipExisting: ['Существующие файлы пропускаются', 'Existing files are skipped'],
-  batchOverwrite: ['Подтверждать перезапись существующих файлов', 'Confirm overwriting existing files'],
-  batchSkipped: ['Пропущено', 'Skipped'],
-  batchWritten: ['Записано', 'Written'],
-  addBlock: ['Добавить блок', 'Add block'],
-  duplicateBlock: ['Дублировать блок', 'Duplicate block'],
-  deleteBlock: ['Удалить блок', 'Delete block'],
   settings: ['Настройки', 'Settings'],
   settingsMigrationFailed: [
     'Не удалось удалить legacy source из settings.json. Исходный файл сохранён; проверьте права доступа и журнал приложения.',
@@ -121,8 +112,8 @@ export const messages = {
   zoomIn: ['Увеличить', 'Zoom in'],
   zoomOut: ['Уменьшить', 'Zoom out'],
   zoomReset: ['Сбросить масштаб', 'Reset zoom'],
-  fit: ['Вписать', 'Fit'],
-  fitScreen: ['Вписать в экран', 'Fit to screen'],
+  fit: ['Показать целиком', 'Fit'],
+  fitScreen: ['Показать целиком', 'Fit to screen'],
   theme: ['Переключить тему', 'Toggle theme'],
   showEditor: ['Показать редактор', 'Show editor'],
   showPreview: ['Показать предпросмотр', 'Show preview'],
@@ -152,13 +143,13 @@ export const messages = {
   ],
   discardChanges: ['Удалить несохранённые изменения «{name}»?', 'Discard unsaved changes to “{name}”?'],
   irreversible: ['Это действие нельзя отменить.', 'This action cannot be undone.'],
-  openTitle: ['Открыть Mermaid / Markdown', 'Open Mermaid / Markdown'],
+  openTitle: ['Открыть Mermaid', 'Open Mermaid'],
   saveTitle: ['Сохранить диаграмму', 'Save diagram'],
   allFiles: ['Все файлы', 'All files'],
   openFailed: ['Не удалось открыть файл', 'Could not open file'],
   formatMismatch: [
-    'Выберите расширение исходного формата: .md для Markdown, .mmd или .mermaid для Mermaid.',
-    'Choose the original format: .md for Markdown, .mmd or .mermaid for Mermaid.'
+    'Поддерживаются только .mmd и .mermaid. Выберите одно из этих расширений.',
+    'Only .mmd and .mermaid are supported. Choose one of these extensions.'
   ],
   targetBusy: [
     'Этот файл уже открыт в другой вкладке. Закройте её или выберите другое имя.',
@@ -200,6 +191,10 @@ export const messages = {
   ],
   recoveryDropFailed: ['Не удалось удалить recovery.', 'Could not delete recovery.'],
   recoveryCorrupt: ['Резервная копия повреждена', 'Recovery copy is damaged'],
+  recoveryUnsupported: [
+    'Формат больше не поддерживается. Полный исходный текст сохранён в поле content JSON-файла по указанному пути. Копия не удаляется автоматически.',
+    'This format is no longer supported. The complete original text is preserved in the JSON content field at the path below. This copy is not deleted automatically.'
+  ],
   restored: ['Документ восстановлен', 'Document restored'],
   recoveryTitle: ['Восстановление несохранённых документов', 'Recover unsaved documents'],
   recoveryIntro: [
@@ -256,19 +251,10 @@ export const messages = {
   ],
   editor: ['Редактор Mermaid', 'Mermaid editor'],
   editorPlaceholder: ['Введите Mermaid-код…', 'Enter Mermaid code…'],
-  block: ['Mermaid-блок', 'Mermaid block'],
-  noBlocks: [
-    'Закрытые Mermaid-блоки не найдены. Markdown не изменяется.',
-    'No closed Mermaid blocks found. Markdown is unchanged.'
-  ],
-  fenceRejected: [
-    'Закрывающий Markdown fence нельзя вставить в Mermaid-блок.',
-    'A closing Markdown fence cannot be inserted into a Mermaid block.'
-  ],
   noDocuments: ['Нет открытых документов', 'No open documents'],
   createOrOpen: [
-    'Создайте документ (⌘/Ctrl+N) или откройте .mmd / .mermaid / .md (⌘/Ctrl+O).',
-    'Create a document (⌘/Ctrl+N) or open .mmd / .mermaid / .md (⌘/Ctrl+O).'
+    'Создайте документ (⌘/Ctrl+N) или откройте .mmd / .mermaid (⌘/Ctrl+O).',
+    'Create a document (⌘/Ctrl+N) or open .mmd / .mermaid (⌘/Ctrl+O).'
   ],
   openDocuments: ['Открытые документы', 'Open documents'],
   splitter: ['Изменить ширину панелей', 'Resize panes'],
@@ -285,7 +271,7 @@ export const messages = {
     'Рендеринг занимает слишком много времени. Попробуйте упростить диаграмму.',
     'Rendering is taking too long. Try simplifying the diagram.'
   ],
-  simplify: ['Упростите диаграмму или нажмите «Вписать».', 'Simplify the diagram or choose Fit.'],
+  simplify: ['Упростите диаграмму или нажмите «Показать целиком».', 'Simplify the diagram or choose Fit.'],
   rendering: ['Рендеринг…', 'Rendering…'],
   pleaseWait: ['Подождите немного.', 'Please wait.'],
   diagram: ['Диаграмма', 'Diagram'],
@@ -330,8 +316,8 @@ export const messages = {
   OPEN_NOT_FOUND: ['Файл не найден.', 'File not found.'],
   OPEN_IS_DIRECTORY: ['Это каталог, а не файл.', 'This is a directory, not a file.'],
   OPEN_UNSUPPORTED_EXT: [
-    'Поддерживаются файлы .mmd, .mermaid и .md.',
-    'Supported files: .mmd, .mermaid and .md.'
+    'Поддерживаются только файлы .mmd и .mermaid.',
+    'Only .mmd and .mermaid files are supported.'
   ],
   OPEN_TOO_LARGE: [
     'Файл больше 10 MiB — редактирование не поддерживается.',

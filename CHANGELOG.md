@@ -9,6 +9,18 @@
 
 ### Changed
 
+- Документы ограничены `.mmd` / `.mermaid` на общей Main admission, включая
+  canonical aliases. Markdown удалён из Open/Save As, live IPC, UI блоков и новых
+  package associations; старые recent/session paths фильтруются независимо.
+- Legacy unsupported recovery сохраняется побайтово в JSON без автоматической
+  конвертации, migration rewrite или age prune. Диалог показывает точный путь
+  к исходному тексту и недоступность restore; Mermaid ACK-before-drop сохранён.
+- Пустая раскрытая папка не показывает placeholder; loading/error/retry и watcher
+  сохраняются. Кнопки проводника используют общие compact-icon/tree-chevron варианты.
+- «Вписать» переименовано в «Показать целиком»; узкий preview переносит actions
+  и предоставляет локальную прокрутку без изменения Fit.
+- Переход 0→1→0 вкладок не сдвигает toolbar/workspace: общая минимальная высота
+  TabBar 40 px, штатные overflow и toolbar wrap сохранены.
 - Компактный проводник в стиле VS Code: локальные SVG, направляющие вложенности,
   icon header, раздельные состояния selection/focus/active document в обеих темах.
 - Одинарное нажатие только выбирает строку. Двойное открывает/активирует файл либо

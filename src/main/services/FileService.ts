@@ -57,7 +57,8 @@ export function encodeContent(
   bom: boolean,
   format: DocumentFormat = 'mermaid'
 ): Buffer {
-  const text = format === 'markdown' ? content : eol === 'crlf' ? content.replace(/\n/g, '\r\n') : content
+  if (format !== 'mermaid') throw new AppError('OPEN_UNSUPPORTED_EXT')
+  const text = eol === 'crlf' ? content.replace(/\n/g, '\r\n') : content
   const body = Buffer.from(text, 'utf8')
   if (!bom) return body
   return Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), body])
@@ -72,10 +73,16 @@ function decodeUtf8OrThrow(buffer: Buffer): string {
 }
 
 export class FileService {
-  async readTextFile(
-    inputPath: string,
-    format: DocumentFormat = path.extname(inputPath).toLowerCase() === '.md' ? 'markdown' : 'mermaid'
-  ): Promise<TextFileData> {
+  async assertDocumentTarget(target: string): Promise<string> {
+    if (/\.md$/i.test(target)) throw new AppError('OPEN_UNSUPPORTED_EXT')
+    const canonical = await this.realpathOrSelf(target)
+    if (/\.md$/i.test(canonical)) throw new AppError('OPEN_UNSUPPORTED_EXT')
+    return canonical
+  }
+
+  async readTextFile(inputPath: string, format: DocumentFormat = 'mermaid'): Promise<TextFileData> {
+    if (format !== 'mermaid') throw new AppError('OPEN_UNSUPPORTED_EXT')
+    const realPath = await this.assertDocumentTarget(inputPath)
     let stat
     try {
       stat = await fs.stat(inputPath)
@@ -108,14 +115,7 @@ export class FileService {
     const body = bom ? buffer.subarray(3) : buffer
     const decoded = decodeUtf8OrThrow(Buffer.from(body))
     const eol = detectEol(decoded)
-    const content = format === 'markdown' ? decoded : normalizeToLf(decoded)
-
-    let realPath: string
-    try {
-      realPath = await fs.realpath(inputPath)
-    } catch {
-      realPath = inputPath
-    }
+    const content = normalizeToLf(decoded)
 
     return {
       realPath,
@@ -174,6 +174,7 @@ export class FileService {
 
   async hashFile(target: string): Promise<string | null> {
     try {
+      await this.assertDocumentTarget(target)
       const buffer = await fs.readFile(target)
       return sha256(buffer)
     } catch {
@@ -192,6 +193,7 @@ export class FileService {
     bom: boolean,
     format: DocumentFormat = 'mermaid'
   ): Promise<WriteResult> {
+    await this.assertDocumentTarget(realPath)
     const dir = path.dirname(realPath)
     const base = path.basename(realPath)
     const buffer = encodeContent(content, eol, bom, format)

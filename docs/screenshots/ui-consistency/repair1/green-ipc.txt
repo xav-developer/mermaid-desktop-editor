@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ✓  1 tests/e2e/formatAdmission.spec.ts:35:5 › UI17 formats: direct IPC/menu/recent/dialog/system/drop/second-instance не принимают .md, mixed batch продолжается (1.0s)
+  ✓  2 tests/e2e/formatAdmission.spec.ts:131:5 › UI17 legacy: recovery JSON остаётся read-only после close/restart/prune; session/recent и cold argv фильтруются (1.2s)
+  ✓  3 tests/e2e/recoveryWriteGuard.spec.ts:11:5 › recovery IPC: unreadable/corrupt JSON не заменяется; очередь и ENOENT остаются рабочими (539ms)
+  ✓  4 tests/e2e/recoveryWriteGuard.spec.ts:86:5 › обычный Save отвергает подменённый canonical target .MD, сохраняя buffer и bytes (581ms)
+
+  4 passed (3.6s)

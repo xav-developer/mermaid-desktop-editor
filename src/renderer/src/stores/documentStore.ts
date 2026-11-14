@@ -2,9 +2,8 @@ import { computed, reactive, type ComputedRef } from 'vue'
 import { MAX_RECOVERY_BYTES, RECOVERY_DEBOUNCE_MS, RECOVERY_THROTTLE_MS } from '@shared/constants'
 import { SerialQueue } from '@shared/SerialQueue'
 import { t } from '../i18n'
-import { blockSource, mermaidBlocks, replaceBlock } from '@shared/markdown'
-import { copyBlockView, defaultBlockView, isDefaultBlockView } from '@shared/documentView'
-import { sourceFingerprint } from '../editor/sourceFingerprint'
+import { copyBlockView } from '@shared/documentView'
+import { isRestorableRecovery } from '@shared/validators'
 import type { DocumentFormat } from '@shared/ipc'
 import type {
   DiskSnapshot,
@@ -44,11 +43,8 @@ export interface RenderState {
 }
 
 export interface DocumentTab {
-  blockIds: string[]
-  blockViews: Record<string, DocumentViewState>
   editorRevision: number
   format: DocumentFormat
-  selectedBlock: number
   docId: string
   path: string | null
   displayName: string
@@ -88,7 +84,6 @@ export interface DocumentStore {
   openPath: (path: string, silent?: boolean, view?: DocumentViewState) => Promise<DocumentTab | null>
   setContent: (docId: string, content: string) => void
   setSource: (docId: string, source: string) => void
-  selectBlock: (docId: string, index: number) => void
   setCursor: (docId: string, cursor: { line: number; column: number }) => void
   save: (docId: string) => Promise<boolean>
   saveAs: (docId: string) => Promise<boolean>
@@ -144,12 +139,8 @@ function tabFromSnapshot(snapshot: {
   readOnly: boolean
 }): DocumentTab {
   return {
-    blockIds:
-      snapshot.format === 'markdown' ? mermaidBlocks(snapshot.content).map(() => crypto.randomUUID()) : [],
-    blockViews: {},
     editorRevision: 0,
     format: snapshot.format ?? 'mermaid',
-    selectedBlock: 0,
     docId: snapshot.docId,
     path: snapshot.path,
     displayName: snapshot.displayName,
@@ -175,7 +166,6 @@ function tabFromSnapshot(snapshot: {
     render: emptyRender(),
     cursor: { line: 1, column: 1 },
     view: {
-      ...(snapshot.format === 'markdown' ? { blockIndex: 0 } : {}),
       cursor: { line: 1, column: 1 },
       scroll: { top: 0, left: 0 },
       preview: { mode: 'fit', zoom: 1, x: 0, y: 0 }
@@ -191,41 +181,8 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   const failures = new Map<string, BulkReason>()
   const pendingEvents = new Map<string, FileObservation[]>()
   const recoveryOperations = new SerialQueue()
-  const fingerprints = new Map<string, { source: string; value: ReturnType<typeof sourceFingerprint> }>()
-  const fingerprint = (tab: DocumentTab): ReturnType<typeof sourceFingerprint> => {
-    const cached = fingerprints.get(tab.docId)
-    if (cached?.source === tab.content) return cached.value
-    const value = sourceFingerprint(tab.content)
-    fingerprints.set(tab.docId, { source: tab.content, value })
-    return value
-  }
   const restoreView = async (tab: DocumentTab, view: DocumentViewState): Promise<void> => {
-    if (tab.format !== 'markdown') {
-      tab.view = view
-      tab.cursor = view.cursor
-      return
-    }
-    const provenance = view.blocks
-    const source = tab.content,
-      revision = tab.editorRevision
-    const hash = await fingerprint(tab)
-    if (tab.content !== source || tab.editorRevision !== revision) return
-    if (
-      !provenance ||
-      provenance.sourceHash !== hash.sourceHash ||
-      provenance.sourceBytes !== hash.sourceBytes ||
-      provenance.blockCount !== tab.blockIds.length
-    )
-      return
-    for (const entry of provenance.entries) {
-      const id = tab.blockIds[entry.index]
-      if (id) tab.blockViews[id] = copyBlockView(entry.view)
-    }
-    tab.selectedBlock = Math.min(view.blockIndex ?? 0, Math.max(0, tab.blockIds.length - 1))
-    tab.view = {
-      ...copyBlockView(tab.blockViews[tab.blockIds[tab.selectedBlock] ?? ''] ?? defaultBlockView()),
-      blockIndex: tab.selectedBlock
-    }
+    tab.view = copyBlockView(view)
     tab.cursor = tab.view.cursor
   }
   let admissions = 0
@@ -292,7 +249,6 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
         if (view) await restoreView(tab, view)
         return pushTab(tab)
       } catch (error) {
-        fingerprints.delete(tab.docId)
         await api.doc.close({ docId: tab.docId, discard: true })
         throw error
       } finally {
@@ -415,40 +371,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   }
 
   const setSource = (docId: string, source: string): void => {
-    const tab = findTab(docId)
-    if (!tab) return
-    if (tab.format === 'mermaid') {
-      setContent(docId, source)
-      return
-    }
-    const block = mermaidBlocks(tab.content)[tab.selectedBlock]
-    if (!block || blockSource(tab.content, block) === source) return
-    const updated = replaceBlock(tab.content, block, source)
-    if (updated === null) {
-      reportError(tab, t('fenceRejected'))
-      return
-    }
-    setContent(docId, updated)
-  }
-
-  const selectBlock = (docId: string, index: number): void => {
-    const tab = findTab(docId)
-    if (!tab || !tab.blockIds[index]) return
-    const previous = tab.blockIds[tab.selectedBlock]
-    if (previous)
-      tab.blockViews[previous] = {
-        cursor: { ...tab.view.cursor },
-        scroll: { ...tab.view.scroll },
-        preview: { ...tab.view.preview }
-      }
-    const view = tab.blockViews[tab.blockIds[index]!] ?? {
-      cursor: { line: 1, column: 1 },
-      scroll: { top: 0, left: 0 },
-      preview: { mode: 'fit' as const, zoom: 1, x: 0, y: 0 }
-    }
-    tab.selectedBlock = index
-    tab.view = { ...view, blockIndex: index }
-    tab.cursor = tab.view.cursor
+    setContent(docId, source)
   }
 
   const applySaveSuccess = (
@@ -627,7 +550,6 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     }
     const index = state.tabs.findIndex((item) => item.docId === tab.docId)
     if (index >= 0) state.tabs.splice(index, 1)
-    fingerprints.delete(tab.docId)
     if (state.activeId === tab.docId) {
       const next = state.tabs[index] ?? state.tabs[index - 1] ?? null
       state.activeId = next ? next.docId : null
@@ -715,18 +637,8 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     if (!tab || disk.content === null) return
     cancelRecoveryTimer(tab)
     tab.editorRevision++
-    tab.blockIds = tab.format === 'markdown' ? mermaidBlocks(disk.content).map(() => crypto.randomUUID()) : []
-    tab.blockViews = {}
-    if (tab.format === 'markdown')
-      tab.view = {
-        cursor: { line: 1, column: 1 },
-        scroll: { top: 0, left: 0 },
-        preview: { mode: 'fit', zoom: 1, x: 0, y: 0 }
-      }
     tab.confirmedDisk = null
     tab.content = disk.content
-    tab.selectedBlock = 0
-    if (tab.format === 'markdown') tab.view.blockIndex = 0
     tab.savedContent = disk.content
     tab.eol = disk.eol
     tab.bom = disk.bom
@@ -915,7 +827,8 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
 
   const restoreRecovery = (entry: RecoveryEntry): Promise<DocumentTab> =>
     admit(async () => {
-      const snapshot = await api.doc.create({ content: entry.content, format: entry.format ?? 'mermaid' })
+      if (!isRestorableRecovery(entry)) throw new Error(t('recoveryUnsupported'))
+      const snapshot = await api.doc.create({ content: entry.content, format: 'mermaid' })
       const tab = tabFromSnapshot(snapshot)
       if (entry.path) tab.path = null
       tab.displayName = entry.displayName
@@ -932,7 +845,6 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
         if (entry.view) await restoreView(tab, entry.view)
         await api.doc.setDirty(tab.docId, true)
       } catch (error) {
-        fingerprints.delete(tab.docId)
         await api.doc.close({ docId: tab.docId, discard: true })
         throw error
       }
@@ -947,18 +859,7 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     })
 
   const persistedView = async (tab: DocumentTab): Promise<DocumentViewState> => {
-    const view = copyBlockView(tab.view)
-    if (tab.format !== 'markdown') return view
-    // Весь metadata snapshot принадлежит source до первого await.
-    const blockIndex = tab.selectedBlock,
-      blockCount = tab.blockIds.length
-    const entries: NonNullable<DocumentViewState['blocks']>['entries'] = []
-    tab.blockIds.forEach((id, index) => {
-      const blockView = index === blockIndex ? view : tab.blockViews[id]
-      if (blockView && !isDefaultBlockView(blockView)) entries.push({ index, view: copyBlockView(blockView) })
-    })
-    const provenance = await fingerprint(tab)
-    return { ...view, blockIndex, blocks: { version: 1, ...provenance, blockCount, entries } }
+    return copyBlockView(tab.view)
   }
 
   const sessionPaths = async (): Promise<SessionState> => {
@@ -989,7 +890,6 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
     openPath,
     setContent,
     setSource,
-    selectBlock,
     setCursor,
     save,
     saveAs,

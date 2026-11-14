@@ -1,0 +1,46 @@
+[
+  {
+    "kind": "unchanged-original-probe",
+    "delay": 0,
+    "latencyMs": 492.239,
+    "contentReads": 1,
+    "missing": 1
+  },
+  {
+    "kind": "unchanged-original-probe",
+    "delay": 600,
+    "latencyMs": 388.34899999999993,
+    "contentReads": 1,
+    "missing": 1
+  },
+  {
+    "kind": "actual-Main-SaveAs",
+    "mode": "native",
+    "latencyMs": 145.45,
+    "latePublications": 0,
+    "nativeHandles": []
+  },
+  {
+    "kind": "actual-Main-SaveAs",
+    "mode": "suppressed",
+    "latencyMs": 493.337,
+    "latePublications": 0,
+    "nativeHandles": []
+  },
+  {
+    "kind": "realFS-regression",
+    "delay": 0,
+    "latencyMs": 481.06291699999997,
+    "contentReads": 1,
+    "latePublications": 0,
+    "closeCount": 2
+  },
+  {
+    "kind": "realFS-regression",
+    "delay": 600,
+    "latencyMs": 391.40875000000005,
+    "contentReads": 1,
+    "latePublications": 0,
+    "closeCount": 2
+  }
+]

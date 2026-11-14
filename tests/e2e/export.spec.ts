@@ -2,6 +2,106 @@ import { expect, test } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { launchApp, setContent, waitForRender } from './helpers'
+import { ERROR_MESSAGES } from '../../src/shared/errors'
+
+test('single export IPC: .svg alias не меняет закрытый .md/.MD/.Md; non-md alias разрешён', async () => {
+  const run = await launchApp()
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'
+  const bytes = Buffer.from('\uFEFF# User Markdown\r\n```mermaid\r\nA-->B\r\n```\r\n')
+  try {
+    for (const extension of ['md', 'MD', 'Md']) {
+      const target = path.join(await fs.realpath(run.workDir), `closed.${extension}`)
+      const name = `single-${extension}.svg`
+      const alias = path.join(run.workDir, name)
+      await fs.writeFile(target, bytes)
+      await fs.symlink(target, alias)
+      expect(
+        await run.page.evaluate(({ svg, name }) => window.api.export.svg({ svg, suggestedName: name }), {
+          svg,
+          name
+        })
+      ).toEqual({
+        ok: false,
+        code: 'EXPORT_WRITE_FAILED',
+        message: ERROR_MESSAGES.EXPORT_WRITE_FAILED
+      })
+      expect(await fs.readFile(target)).toEqual(bytes)
+      expect(await fs.readlink(alias)).toBe(target)
+      await fs.unlink(alias)
+      await fs.unlink(target)
+      expect(await fs.readdir(run.workDir)).toEqual([])
+    }
+    const target = path.join(await fs.realpath(run.workDir), 'allowed.svg')
+    const alias = path.join(run.workDir, 'single.svg')
+    await fs.writeFile(target, 'old SVG')
+    await fs.symlink(target, alias)
+    expect(
+      await run.page.evaluate((svg) => window.api.export.svg({ svg, suggestedName: 'single.svg' }), svg)
+    ).toMatchObject({
+      ok: true,
+      size: Buffer.byteLength(svg)
+    })
+    expect(await fs.readFile(target, 'utf8')).toBe(svg)
+    expect(await fs.readlink(alias)).toBe(target)
+  } finally {
+    await run.close()
+  }
+})
+
+test('batch export IPC: canonical Markdown — EXPORT_FAILED даже при skip; следующий index работает', async () => {
+  const run = await launchApp()
+  const image = { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' }
+  const bytes = Buffer.from('\uFEFF# User Markdown\r\n```mermaid\r\nA-->B\r\n```\r\n')
+  try {
+    await run.app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] })
+    }, run.workDir)
+    for (const overwrite of [true, false]) {
+      const token = await run.page.evaluate(
+        (overwrite) => window.api.export.batchStart({ name: 'diagram.mmd', overwrite }),
+        overwrite
+      )
+      expect(token).not.toBeNull()
+      for (const [offset, extension] of ['md', 'MD', 'Md'].entries()) {
+        const index = offset + 1
+        const target = path.join(await fs.realpath(run.workDir), `closed.${extension}`)
+        const alias = path.join(run.workDir, `diagram-block-00${index}.svg`)
+        await fs.writeFile(target, bytes)
+        await fs.symlink(target, alias)
+        expect(
+          await run.page.evaluate(
+            ({ token, index, image }) => window.api.export.batchWrite(token!, index, image),
+            { token, index, image }
+          )
+        ).toEqual({
+          ok: false,
+          code: 'EXPORT_FAILED',
+          message: ERROR_MESSAGES.EXPORT_WRITE_FAILED
+        })
+        expect(await fs.readFile(target)).toEqual(bytes)
+        expect(await fs.readlink(alias)).toBe(target)
+        await fs.unlink(alias)
+        await fs.unlink(target)
+        expect(await fs.readdir(run.workDir)).toEqual([])
+      }
+      expect(
+        await run.page.evaluate(({ token, image }) => window.api.export.batchWrite(token!, 4, image), {
+          token,
+          image
+        })
+      ).toMatchObject({
+        ok: true,
+        size: Buffer.byteLength(image.svg)
+      })
+      const next = path.join(run.workDir, 'diagram-block-004.svg')
+      expect(await fs.readFile(next, 'utf8')).toBe(image.svg)
+      await fs.unlink(next)
+      await run.page.evaluate((token) => window.api.export.batchEnd(token!), token)
+    }
+  } finally {
+    await run.close()
+  }
+})
 
 test('SVG: полная диаграмма независимо от zoom/pan, диалог и отмена', async () => {
   const run = await launchApp()

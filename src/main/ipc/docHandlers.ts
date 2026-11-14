@@ -190,8 +190,9 @@ async function openDocument(
   silent: boolean
 ): Promise<DocumentSnapshot | null> {
   const owner = ctx.getWindow()?.webContents
-  const absolute = path.resolve(requestedPath)
   try {
+    if (!validateOpenPath(requestedPath, process.platform).ok) throw new AppError('OPEN_UNSUPPORTED_EXT')
+    const absolute = path.resolve(requestedPath)
     const file = await ctx.files.readTextFile(absolute)
     if (!ctx.canMutate(owner)) return null
     if (ctx.registry.isReserved(file.realPath) || ctx.registry.isReservedIdentity(file.identity)) {
@@ -251,18 +252,25 @@ async function saveAsFlow(
     suggestedName ??
     (record.displayPath ? record.displayPath : path.join(app.getPath('documents'), 'diagram.mmd'))
 
-  const chosen = await ctx.dialogs.saveDocument(win, defaultName, record.format)
+  const chosen = await ctx.dialogs.saveDocument(win, defaultName)
   if (!chosen || !ctx.canMutate(owner)) return { ok: false, canceled: true }
 
-  const finalPath = ensureExtension(chosen, record.format === 'markdown' ? '.md' : '.mmd')
-  if ((path.extname(finalPath).toLowerCase() === '.md') !== (record.format === 'markdown')) {
+  if (/\.md$/i.test(chosen)) {
     return {
       ok: false,
       code: 'UNKNOWN',
       message: t('formatMismatch')
     }
   }
-  const realTarget = await ctx.files.realpathOrSelf(finalPath)
+  const finalPath = ensureExtension(chosen, '.mmd')
+  if (!validateOpenPath(finalPath, process.platform).ok)
+    return { ok: false, code: 'UNKNOWN', message: t('formatMismatch') }
+  let realTarget: string
+  try {
+    realTarget = await ctx.files.assertDocumentTarget(finalPath)
+  } catch {
+    return { ok: false, code: 'UNKNOWN', message: t('formatMismatch') }
+  }
 
   const other = ctx.registry.findByPath(realTarget)
   const release = ctx.registry.reserve(realTarget, docId)
@@ -361,8 +369,16 @@ export function registerDocHandlers(ctx: AppContext): void {
     const content =
       raw && typeof raw === 'object' && 'content' in raw ? (raw as { content?: unknown }).content : ''
     const parsed = content === undefined ? { ok: true as const, value: '' } : validateContent(content)
-    const format =
-      raw && typeof raw === 'object' && 'format' in raw && raw.format === 'markdown' ? 'markdown' : 'mermaid'
+    if (
+      raw &&
+      typeof raw === 'object' &&
+      'format' in raw &&
+      raw.format !== undefined &&
+      raw.format !== 'mermaid'
+    )
+      throw new AppError('OPEN_UNSUPPORTED_EXT')
+    if (!parsed.ok) throw new AppError('INVALID_REQUEST')
+    const format = 'mermaid'
     const record = ctx.registry.createRecord(format)
     const snapshot: DocumentSnapshot = {
       docId: record.docId,
@@ -406,15 +422,7 @@ export function registerDocHandlers(ctx: AppContext): void {
   ipcMain.handle(IPC.docOpenPath, async (_event, raw: unknown) => {
     if (!raw || typeof raw !== 'object') return null
     const request = raw as Partial<OpenPathRequest>
-    const validated = validateOpenPath(request.path, process.platform)
-    if (!validated.ok) {
-      await ctx.dialogs.showError(ctx.getWindow(), {
-        title: t('openFailed'),
-        message: ERROR_MESSAGES.OPEN_UNSUPPORTED_EXT
-      })
-      return null
-    }
-    return openDocument(ctx, validated.value, request.silent === true)
+    return openDocument(ctx, request.path as string, request.silent === true)
   })
 
   handleSerialized(IPC.docSave, async (_event, raw: unknown): Promise<SaveResult> => {
@@ -429,6 +437,12 @@ export function registerDocHandlers(ctx: AppContext): void {
 
     if (!record.path) {
       return saveAsFlow(ctx, request.docId, request.content, request.eol, request.bom)
+    }
+
+    try {
+      await ctx.files.assertDocumentTarget(record.path)
+    } catch {
+      return { ok: false, code: 'UNKNOWN', message: t('formatMismatch') }
     }
 
     {
@@ -586,11 +600,17 @@ export async function rebindDocument(
   const owner = ctx.getWindow()?.webContents
   const record = ctx.registry.get(docId)
   if (!record) return null
+  if (!validateOpenPath(target, process.platform).ok) return null
+  try {
+    await ctx.files.assertDocumentTarget(target)
+  } catch {
+    return null
+  }
   const current = await ctx.files.tryReadTextFile(target)
   if (!ctx.canMutate(owner)) return null
   const file = observed ?? current
   if (!file || file.format !== record.format) return null
-  if (!validateOpenPath(target, process.platform).ok) return null
+  if (/\.md$/i.test(file.realPath)) return null
   if (
     identity &&
     (!current ||

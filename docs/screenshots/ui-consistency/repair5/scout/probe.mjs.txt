@@ -1,0 +1,65 @@
+import fs, {promises as fsp} from 'node:fs';
+import path from 'node:path';
+import {syncBuiltinESMExports, createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {AsyncLocalStorage} from 'node:async_hooks';
+import {createHash} from 'node:crypto';
+const repo=process.cwd(), mode=process.argv[2], guard=mode!=='conversion-unguarded';
+const require=createRequire(path.join(repo,'package.json')), ts=require('typescript');
+const t=performance.now(), trace=[], handles=[], watchers=[], rejected=[], events=[];
+const log=(kind,fields={})=>{const r={ms:+(performance.now()-t).toFixed(3),kind,...fields};trace.push(r);console.log(JSON.stringify(r));};
+const hash=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+log('identity',{mode,guard,node:process.version,platform:process.platform,sources:Object.fromEntries(['src/main/services/DirectoryExplorer.ts','src/shared/explorer.ts','src/main/services/FileWatcher.ts','tests/unit/directorySymlink.spec.ts','package-lock.json',...['index','backend','reconcile','tree','runtime'].map(n=>`node_modules/chokidar/${n}.js`)].map(p=>[p,hash(path.join(repo,p))]))});
+const base=await fsp.mkdtemp(path.join(path.dirname(new URL(import.meta.url).pathname),'fixture-'));
+const root=path.join(base,'root'), moved=path.join(base,'old');
+const originalWatch=fs.watch;
+fs.watch=function(target,options,listener){
+ const callback=typeof options==='function'?options:listener;
+ const h={target:String(target),callback,closed:false};handles.push(h);
+ const wrapped=(event,name)=>log('os.callback.suppressed',{target:h.target,event,name:String(name)});
+ h.native=typeof options==='function'?originalWatch(target,wrapped):originalWatch(target,options,wrapped);
+ const close=h.native.close;h.native.close=function(){h.closed=true;log('os.close',{target:h.target});return close.call(this);};
+ log('os.open',{target:h.target});return h.native;
+};syncBuiltinESMExports();
+const actual=await import(pathToFileURL(path.join(repo,'node_modules/chokidar/index.js')));
+let nestedResolve;const nested=new Promise(r=>nestedResolve=r);const owner=new AsyncLocalStorage();let serial=0;
+globalThis.__causalWatch=(target,options)=>{
+ const ignored=options.ignored;
+ const watcher=actual.watch(target,{...options,ignored:(candidate,stats)=>{const original=ignored(candidate,stats),result=guard&&original;if(original)log('guard.consulted',{candidate,symlink:stats?.isSymbolicLink(),original,result});if(result)rejected.push(candidate);return result;}});
+ watchers.push(watcher);watcher.on('raw',(event,name)=>log('chokidar.raw',{target,event,name}));watcher.on('all',(event,candidate)=>log('chokidar.all',{event,candidate}));watcher.on('error',e=>log('chokidar.error',{message:String(e)}));
+ const enqueue=watcher.reconciliation.enqueue;
+ watcher.reconciliation.enqueue=function(scope,work,coalesce){const id=++serial,parent=owner.getStore();log('queue.enqueue',{id,scope,parent:parent?.id,sameScope:parent?.scope===scope});const result=enqueue.call(this,scope,()=>owner.run({id,scope},async()=>{log('queue.begin',{id,scope});try{return await work();}finally{log('queue.end',{id,scope});}}),coalesce);if(parent?.scope===scope)nestedResolve({id,parent:parent.id,scope});return result;};
+ const close=watcher.close;watcher.close=function(){log('chokidar.close.begin',{tasks:watcher.lifecycle.tasks.size});const p=close.call(this);p.then(()=>log('chokidar.close.done',{tasks:watcher.lifecycle.tasks.size}));return p;};
+ return watcher;
+};
+const data=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+const transpile=p=>ts.transpileModule(fs.readFileSync(path.join(repo,p),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const shared=data(transpile('src/shared/explorer.ts')), wrapper=data('export const watch=(...args)=>globalThis.__causalWatch(...args)');
+const service=transpile('src/main/services/DirectoryExplorer.ts').replace(/(['"])@shared\/explorer\1/g,JSON.stringify(shared)).replace(/(['"])chokidar\1/g,JSON.stringify(wrapper));
+const {DirectoryExplorer}=await import(data(service));
+const explorer=new DirectoryExplorer({rootPath:null,visible:false,width:240},e=>{events.push(e);log('app.publish',e);},async()=>{});
+await fsp.mkdir(root);await fsp.writeFile(path.join(root,'a.mmd'),'base');
+await fsp.symlink(path.join(root,'a.mmd'),path.join(root,'alias.mmd'));await fsp.symlink(root,path.join(root,'cycle'),'dir');
+log('choose',{result:await explorer.choose(root)});const request={generation:explorer.snapshot().generation,relativePath:''};explorer.setDisplayed(request.generation,['']);log('initial.read',{result:await explorer.read(request)});
+const targetHandle=handles.find(h=>h.target===root&&!h.closed);if(!targetHandle)throw Error('No target fs.watch boundary');
+const start=performance.now();let timer;const deadline=new Promise(r=>{timer=setTimeout(()=>r('DEADLINE'),1000)});
+const bounded=p=>Promise.race([p,deadline]);
+const deliver=()=>{log('controlled.native.boundary',{event:'change',name:'a.mmd',closed:targetHandle.closed});targetHandle.callback('change','a.mmd');};
+await fsp.rename(root,moved);log('fs.renamed');
+if(mode==='rename-gap') {deliver();log('gap.drain',{result:await bounded(watchers[0].lifecycle.drain().then(()=> 'drained'))});}
+await fsp.symlink(moved,root,'dir');log('fs.symlink.created');await fsp.writeFile(path.join(moved,'a.mmd'),'native conversion probe');
+if(mode.startsWith('conversion')){
+ deliver();
+ if(!guard)log('nested.gate',{result:await bounded(nested)});
+ else log('conversion.drain',{result:await bounded(watchers[0].lifecycle.drain().then(()=> 'drained'))});
+ log('app.read.unavailable',{result:await explorer.read(request)});
+ const closed=await bounded(explorer.dispose().then(()=>true));
+ log('conversion.summary',{closed,elapsedMs:performance.now()-start,rejected,events,tasks:watchers.map(w=>w.lifecycle.tasks.size),states:watchers.map(w=>w.lifecycle.state),openHandles:handles.filter(h=>!h.closed).length});
+}else{
+ await deadline;
+ log('original.oracle.summary',{rejected,events,elapsedMs:performance.now()-start,closedBeforeRead:handles.filter(h=>h.closed).map(h=>h.target),subscriptions:explorer.subscriptions.size,needsReplacement:[...explorer.subscriptions.values()].map(s=>s.needsReplacement),tasks:watchers.map(w=>w.lifecycle.tasks.size)});
+ log('postOracle.read',{result:await explorer.read(request)});await explorer.dispose();log('postOracle.disposed',{openHandles:handles.filter(h=>!h.closed).length});
+}
+clearTimeout(timer);
+await fsp.rm(base,{recursive:true,force:true});
+log('diagnostic.complete',{mode,warning:'Controlled backend schedule, not historical failed trace; unguarded DEADLINE is RED, process exit is not PASS.'});process.exit(0);

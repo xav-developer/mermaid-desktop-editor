@@ -25,6 +25,7 @@ import type {
   DialogErrorRequest,
   Eol,
   RecoveryWriteRequest,
+  RecoveryEntry,
   SaveAsRequest,
   SaveRequest,
   Settings,
@@ -45,6 +46,14 @@ const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function isRestorableRecovery(entry: Pick<RecoveryEntry, 'format' | 'path' | 'restorable'>): boolean {
+  return (
+    entry.restorable !== false &&
+    (entry.format === undefined || entry.format === 'mermaid') &&
+    !(typeof entry.path === 'string' && /\.md$/i.test(entry.path))
+  )
 }
 
 export function isUuid(value: unknown): value is string {
@@ -125,8 +134,7 @@ export function validateSuggestedName(
 
 export function validateSaveRequest(value: unknown): ValidationResult<SaveRequest> {
   if (!isRecord(value)) return invalid()
-  if (value.format !== undefined && value.format !== 'mermaid' && value.format !== 'markdown')
-    return invalid()
+  if (value.format !== undefined && value.format !== 'mermaid') return invalid()
   const docId = validateDocId(value.docId)
   if (!docId.ok) return docId
   const content = validateContent(value.content)
@@ -162,8 +170,7 @@ export function validateSaveRequest(value: unknown): ValidationResult<SaveReques
 
 export function validateSaveAsRequest(value: unknown): ValidationResult<SaveAsRequest> {
   if (!isRecord(value)) return invalid()
-  if (value.format !== undefined && value.format !== 'mermaid' && value.format !== 'markdown')
-    return invalid()
+  if (value.format !== undefined && value.format !== 'mermaid') return invalid()
   const docId = validateDocId(value.docId)
   if (!docId.ok) return docId
   const content = validateContent(value.content)
@@ -195,8 +202,7 @@ export function validateSaveAsRequest(value: unknown): ValidationResult<SaveAsRe
 
 export function validateRecoveryWrite(value: unknown): ValidationResult<RecoveryWriteRequest> {
   if (!isRecord(value)) return invalid()
-  if (value.format !== undefined && value.format !== 'mermaid' && value.format !== 'markdown')
-    return invalid()
+  if (value.format !== undefined && value.format !== 'mermaid') return invalid()
   const docId = validateDocId(value.docId)
   if (!docId.ok) return docId
   const content = validateContent(value.content, MAX_RECOVERY_BYTES)
@@ -213,6 +219,7 @@ export function validateRecoveryWrite(value: unknown): ValidationResult<Recovery
       return invalid()
     }
     path = value.path
+    if (/\.md$/i.test(path)) return invalid()
   }
 
   let baseHash: string | null = null

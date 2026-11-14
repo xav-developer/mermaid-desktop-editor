@@ -3,10 +3,11 @@ import {
   MAX_SPLIT_RATIO,
   MERMAID_VERSION,
   MIN_PREVIEW_ZOOM,
-  MIN_SPLIT_RATIO
+  MIN_SPLIT_RATIO,
+  SUPPORTED_EXTENSIONS
 } from './constants'
 import type { DeepPartial, Settings } from './ipc'
-import { validateSessionState } from './validators'
+import { isRecord, validateDocumentView } from './validators'
 import { EXPLORER_MIN_WIDTH, EXPLORER_MAX_WIDTH } from './explorer'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -49,7 +50,23 @@ export function normalizeSettings(raw: unknown): Settings {
   const editor = input.editor ?? defaults.editor
   const win = (input.window ?? {}) as Partial<Settings['window']>
   const session = (input.session ?? {}) as Partial<Settings['session']>
-  const parsedSession = validateSessionState(session)
+  const supportedPath = (value: unknown): value is string =>
+    typeof value === 'string' &&
+    value.length <= 4096 &&
+    !value.includes('\0') &&
+    SUPPORTED_EXTENSIONS.some((extension) => value.toLowerCase().endsWith(extension))
+  const openPaths = Array.isArray(session.openPaths)
+    ? session.openPaths.filter(supportedPath).slice(0, 100)
+    : []
+  const views = Array.isArray(session.views)
+    ? session.views
+        .flatMap((entry) => {
+          if (!isRecord(entry) || typeof entry.path !== 'string' || !openPaths.includes(entry.path)) return []
+          const view = validateDocumentView(entry.view)
+          return view ? [{ path: entry.path, view }] : []
+        })
+        .slice(0, 100)
+    : undefined
   const explorer = input.explorer ?? defaults.explorer
 
   const theme = ui.theme === 'light' || ui.theme === 'dark' || ui.theme === 'system' ? ui.theme : 'system'
@@ -100,19 +117,15 @@ export function normalizeSettings(raw: unknown): Settings {
         typeof win.height === 'number' && win.height >= 300 ? Math.round(win.height) : defaults.window.height,
       maximized: typeof win.maximized === 'boolean' ? win.maximized : false
     },
-    session: parsedSession.ok
-      ? parsedSession.value
-      : {
-          openPaths: Array.isArray(session.openPaths)
-            ? session.openPaths
-                .filter((p): p is string => typeof p === 'string' && p.length > 0)
-                .slice(0, 100)
-            : [],
-          activePath: typeof session.activePath === 'string' ? session.activePath : null
-        },
-    recentFiles: Array.isArray(input.recentFiles)
-      ? input.recentFiles.filter((p): p is string => typeof p === 'string' && p.length > 0).slice(0, 20)
-      : [],
+    session: {
+      openPaths,
+      activePath:
+        typeof session.activePath === 'string' && openPaths.includes(session.activePath)
+          ? session.activePath
+          : null,
+      ...(views ? { views } : {})
+    },
+    recentFiles: Array.isArray(input.recentFiles) ? input.recentFiles.filter(supportedPath).slice(0, 20) : [],
     lastMermaidVersion:
       typeof input.lastMermaidVersion === 'string' ? input.lastMermaidVersion : defaults.lastMermaidVersion
   }

@@ -1,0 +1,19 @@
+import { registerHooks, createRequire } from 'node:module'
+import { readFileSync, existsSync } from 'node:fs'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import path from 'node:path'
+const ts = createRequire(path.join(process.cwd(), 'package.json'))('typescript')
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('@shared/')) return {url:pathToFileURL(path.join(process.cwd(),'src/shared',specifier.slice(8)+'.ts')).href,shortCircuit:true}
+    if (specifier.startsWith('.') && context.parentURL?.endsWith('.ts')) {
+      const url = new URL(specifier,context.parentURL)
+      if (!path.extname(url.pathname) && existsSync(fileURLToPath(url)+'.ts')) return {url:url.href+'.ts',shortCircuit:true}
+    }
+    return nextResolve(specifier,context)
+  },
+  load(url,context,nextLoad) {
+    if (url.endsWith('.ts')) return { format:'module',source:ts.transpileModule(readFileSync(fileURLToPath(url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext},fileName:fileURLToPath(url)}).outputText,shortCircuit:true }
+    return nextLoad(url,context)
+  }
+})

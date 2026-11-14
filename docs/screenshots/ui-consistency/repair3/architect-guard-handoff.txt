@@ -1,0 +1,49 @@
+Repair 3/5. Provenance: сведения переданы parent в сообщении исполнителю
+из stdout/tool history архитектурной сессии ses_e250215bfffeubRiOUbmz1hEQS.
+Это НЕ новый запуск исполнителя и НЕ отдельный raw artifact архитектора.
+Guard controls выполнялись inline functions.shell, scripts/files не сохранялись.
+refined/root-symlink.jsonl и root-symlink-original-control.jsonl — scout failures,
+не положительные guard controls. Dependency hash архитектором не измерялся.
+
+Runtime: Node 26.13.1, darwin arm64.
+HEAD: 2ec17e2215be87a7ce7ebed55d88b71cb3975840.
+docs17 SHA-256: 72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870.
+Old FileWatcher: 87737b18eea6bf5294584dc6cafb9894dbaf1c83d14ac57c90f99a7a9741273e.
+Old DirectoryExplorer: 4e0ccf2f69e1920f6d7d5eff985e383a4f7cbd1d4a577c7d3d66a0acd3c1125e.
+
+Paired control, guard=false, rounds 0/1/2:
+before tasks=4, raw=3, rejectedLinks=0;
+done=false; closeMs=1003.491833 / 1002.569583 / 1002.6074999999996;
+tasks=4, state=CLOSING.
+guard=true, rounds 0/1/2:
+before tasks=0, raw=3, rejectedLinks=2;
+done=true; closeMs=1.1175409999999601 / 0.25795799999991686 / 0.27320899999995163;
+tasks=0, state=CLOSED.
+
+Отдельный Node process на каждый guard, по три rounds:
+mkdtemp root/a.mmd; watch(root, depth=0, ignoreInitial=true,
+followSymlinks=false, atomic=false, optional exact-target symlink ignored);
+error listener noop, raw counter; await ready; rename root→old; symlink old→root;
+write old/a.mmd='changed' только для diagnostic native callback control;
+wait 350 ms; close Promise.race 1000 ms; cleanup; process.exit(0).
+Exit 0 НЕ означает успешный unguarded close: oracle — поле done.
+
+Начальный AsyncLocalStorage probe без extra write:
+q.enqueue owner currentwork=1; nested id4/5 sameScope=true, samePromise=false;
+id5 stack: handleDirectory1281 addPathOnce1441 observeDirectory1239
+callback1257 reconcile337. Close pending 1..5; tasks=4, streams=0, CLOSING.
+Процесс без exit остановлен shell через 15 s, exit 143 — НЕ PASS.
+
+Actual service: guard только в memory module + scout adapter install(250).
+root/a.mmd, alias.mmd symlink, cycle→root; choose canonical root/read;
+rename→symlink. Ignore native=true/false:
+unavailable 336.443458 / 104.2705 ms; subscriptions=0, closing=0.
+Initial child cycle=directory-link, a.mmd=file, alias.mmd=file.
+Restore unlink(root), rename(old→root): retry=true в обоих случаях.
+dispose closed=true; 0.577125 / 0.430917 ms; closing=0, native=CLOSED, tasks=0.
+Первый memory probe: ERR_UNSUPPORTED_RESOLVE_REQUEST, exit 1,
+absolute import из data URL; исправлен file URL. Это harness failure, не app defect.
+Положительные guard controls не изменяли production files.
+
+Новые implementation regressions исполнителя находятся отдельно:
+tests/unit/directorySymlink.spec.ts и metadata-initial-focused.txt.

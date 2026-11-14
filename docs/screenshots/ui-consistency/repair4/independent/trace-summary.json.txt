@@ -1,0 +1,137 @@
+[
+  {
+    "mode": "native",
+    "deleteToMissingMs": 138.82,
+    "automaticSamples": [],
+    "observation": {
+      "binding": 1,
+      "version": 2
+    },
+    "latePublications": 0,
+    "nativeHandles": []
+  },
+  {
+    "mode": "suppressed",
+    "deleteToMissingMs": 493.57599999999996,
+    "automaticSamples": [
+      253.799,
+      505.024
+    ],
+    "observation": {
+      "binding": 1,
+      "version": 2
+    },
+    "latePublications": 0,
+    "nativeHandles": []
+  },
+  {
+    "mode": "native",
+    "relativePath": "",
+    "unavailableAndClosedMs": 164.034417,
+    "callbacks": [
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-FwP9K8/root",
+        "delivered": true
+      }
+    ],
+    "raw": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-FwP9K8/root"
+    ],
+    "rejected": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-FwP9K8/root",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-FwP9K8/root"
+    ],
+    "closes": [
+      true
+    ]
+  },
+  {
+    "mode": "suppressed",
+    "relativePath": "",
+    "unavailableAndClosedMs": 413.888333,
+    "callbacks": [
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-XaQasB/root",
+        "delivered": false
+      },
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-XaQasB/root",
+        "delivered": false
+      }
+    ],
+    "raw": [],
+    "rejected": [],
+    "closes": [
+      true
+    ]
+  },
+  {
+    "mode": "native",
+    "relativePath": "branch",
+    "unavailableAndClosedMs": 155.64583399999992,
+    "callbacks": [
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root/branch",
+        "delivered": true
+      },
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root/branch",
+        "delivered": true
+      },
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root/branch",
+        "delivered": true
+      },
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root",
+        "delivered": true
+      },
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root",
+        "delivered": true
+      }
+    ],
+    "raw": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root/branch",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root/branch",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root/branch",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root"
+    ],
+    "rejected": [
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root/branch",
+      "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-0WzGQ1/root/branch"
+    ],
+    "closes": [
+      true
+    ]
+  },
+  {
+    "mode": "suppressed",
+    "relativePath": "branch",
+    "unavailableAndClosedMs": 410.39608299999986,
+    "callbacks": [
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-a2DucU/root/branch",
+        "delivered": false
+      },
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-a2DucU/root/branch",
+        "delivered": false
+      },
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-a2DucU/root",
+        "delivered": false
+      },
+      {
+        "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-a2DucU/root",
+        "delivered": false
+      }
+    ],
+    "raw": [],
+    "rejected": [],
+    "closes": [
+      true
+    ]
+  }
+]

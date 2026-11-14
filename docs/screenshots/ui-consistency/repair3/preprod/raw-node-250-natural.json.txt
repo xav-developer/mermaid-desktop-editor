@@ -1,0 +1,717 @@
+{
+  "versions": {
+    "node": "26.13.1",
+    "acorn": "8.19.0",
+    "ada": "4.0.0",
+    "amaro": "1.1.11",
+    "ares": "1.34.9",
+    "brotli": "1.2.1",
+    "cldr": "49.0",
+    "icu": "79.1",
+    "libffi": "3.8.0",
+    "llhttp": "9.4.3",
+    "merve": "1.2.2",
+    "modules": "147",
+    "napi": "10",
+    "nbytes": "0.1.4",
+    "ncrypto": "0.0.1",
+    "nghttp2": "1.71.0",
+    "nghttp3": "",
+    "ngtcp2": "",
+    "openssl": "4.1.0",
+    "simdjson": "5.1.1",
+    "simdutf": "9.3.3",
+    "sqlite": "3.54.1",
+    "tz": "2026e",
+    "undici": "8.12.4",
+    "unicode": "18.0",
+    "uv": "1.53.0",
+    "uvwasi": "0.0.23",
+    "v8": "14.6.202.34-node.40",
+    "zlib": "1.2.12",
+    "zstd": "1.5.7"
+  },
+  "rows": [
+    {
+      "kind": "document",
+      "scenario": "delete",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 109.783042,
+      "invalidIntermediate": false,
+      "late": 0,
+      "events": [
+        {
+          "ms": 109.783042,
+          "type": "missing",
+          "reason": "deleted",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-IwKu9O/a.mmd",
+          "observation": {
+            "binding": 1,
+            "version": 2
+          }
+        }
+      ],
+      "nativeRaw": 2,
+      "fast": {
+        "reads": 0,
+        "skipped": 0,
+        "maxQueued": 0
+      }
+    },
+    {
+      "kind": "document",
+      "scenario": "same-size",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 159.68212500000004,
+      "invalidIntermediate": false,
+      "late": 0,
+      "events": [
+        {
+          "ms": 159.68212500000004,
+          "type": "changed",
+          "file": {
+            "realPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-YggTGb/a.mmd",
+            "identity": {
+              "dev": 16777232,
+              "ino": 36938271,
+              "nlink": 1
+            },
+            "format": "mermaid",
+            "content": "next",
+            "eol": "lf",
+            "bom": false,
+            "hash": "c6c1c9a9c8543f1e4cd980064cf1625eeb61a90703b2464fff039f21682508b3",
+            "mtimeMs": 1794676722562.9326,
+            "size": 4,
+            "readOnly": false
+          },
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-YggTGb/a.mmd",
+          "observation": {
+            "binding": 1,
+            "version": 2
+          }
+        }
+      ],
+      "nativeRaw": 2,
+      "fast": {
+        "reads": 0,
+        "skipped": 0,
+        "maxQueued": 0
+      }
+    },
+    {
+      "kind": "document",
+      "scenario": "atomic-identity",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 164.27616699999987,
+      "invalidIntermediate": false,
+      "late": 0,
+      "events": [
+        {
+          "ms": 164.27616699999987,
+          "type": "changed",
+          "file": {
+            "realPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-7b7ToI/a.mmd",
+            "identity": {
+              "dev": 16777232,
+              "ino": 36938275,
+              "nlink": 1
+            },
+            "format": "mermaid",
+            "content": "next",
+            "eol": "lf",
+            "bom": false,
+            "hash": "c6c1c9a9c8543f1e4cd980064cf1625eeb61a90703b2464fff039f21682508b3",
+            "mtimeMs": 1794676713005,
+            "size": 4,
+            "readOnly": false
+          },
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-7b7ToI/a.mmd",
+          "observation": {
+            "binding": 1,
+            "version": 2
+          }
+        }
+      ],
+      "nativeRaw": 4,
+      "fast": {
+        "reads": 0,
+        "skipped": 0,
+        "maxQueued": 0
+      }
+    },
+    {
+      "kind": "document",
+      "scenario": "resubscribe",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 107.44345899999985,
+      "invalidIntermediate": false,
+      "late": 0,
+      "events": [
+        {
+          "ms": 107.44345899999985,
+          "type": "missing",
+          "reason": "deleted",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-uO00hk/a.mmd",
+          "observation": {
+            "binding": 2,
+            "version": 3
+          }
+        }
+      ],
+      "nativeRaw": 2,
+      "fast": {
+        "reads": 0,
+        "skipped": 0,
+        "maxQueued": 0
+      }
+    },
+    {
+      "kind": "document",
+      "scenario": "rename-rebind",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 111.67266700000005,
+      "second": {
+        "pass": true,
+        "latency": 168.0445830000001
+      },
+      "invalidIntermediate": false,
+      "late": 0,
+      "events": [
+        {
+          "ms": 111.67266700000005,
+          "type": "renamed",
+          "oldPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-ca4JUF/a.mmd",
+          "file": {
+            "realPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-ca4JUF/b.mmd",
+            "identity": {
+              "dev": 16777232,
+              "ino": 36938281,
+              "nlink": 1
+            },
+            "format": "mermaid",
+            "content": "base",
+            "eol": "lf",
+            "bom": false,
+            "hash": "cae662172fd450bb0cd710a769079c05bfc5d8e35efa6576edc7d0377afdd4a2",
+            "mtimeMs": 1794676713845,
+            "size": 4,
+            "readOnly": false
+          },
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-ca4JUF/a.mmd",
+          "observation": {
+            "binding": 1,
+            "version": 2
+          }
+        },
+        {
+          "ms": 288.50424999999996,
+          "type": "changed",
+          "file": {
+            "realPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-ca4JUF/b.mmd",
+            "identity": {
+              "dev": 16777232,
+              "ino": 36938281,
+              "nlink": 1
+            },
+            "format": "mermaid",
+            "content": "after rebind",
+            "eol": "lf",
+            "bom": false,
+            "hash": "de3724c0df76dc03093e4ba7228c63accc64d236c9d84a9fd4ff7c91b4164a13",
+            "mtimeMs": 1794676723969.276,
+            "size": 12,
+            "readOnly": false
+          },
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-ca4JUF/b.mmd",
+          "observation": {
+            "binding": 2,
+            "version": 4
+          }
+        }
+      ],
+      "nativeRaw": 4,
+      "fast": {
+        "reads": 0,
+        "skipped": 0,
+        "maxQueued": 0
+      }
+    },
+    {
+      "kind": "document",
+      "scenario": "missing-appeared",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 110.00083300000006,
+      "second": {
+        "pass": true,
+        "latency": 166.9845839999998
+      },
+      "invalidIntermediate": false,
+      "late": 0,
+      "events": [
+        {
+          "ms": 110.00083300000006,
+          "type": "missing",
+          "reason": "deleted",
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-q7uXG2/a.mmd",
+          "observation": {
+            "binding": 1,
+            "version": 2
+          }
+        },
+        {
+          "ms": 282.0671669999997,
+          "type": "appeared",
+          "file": {
+            "realPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-q7uXG2/a.mmd",
+            "identity": {
+              "dev": 16777232,
+              "ino": 36938287,
+              "nlink": 1
+            },
+            "format": "mermaid",
+            "content": "appeared",
+            "eol": "lf",
+            "bom": false,
+            "hash": "79159126c7f037a1b22bce34e5463bbf729b3930bd6c73afd8bfc58fcea25a87",
+            "mtimeMs": 1794676724538.7722,
+            "size": 8,
+            "readOnly": false
+          },
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-q7uXG2/a.mmd",
+          "observation": {
+            "binding": 1,
+            "version": 3
+          }
+        }
+      ],
+      "nativeRaw": 3,
+      "fast": {
+        "reads": 1,
+        "skipped": 0,
+        "maxQueued": 1
+      }
+    },
+    {
+      "kind": "document",
+      "scenario": "partial-write",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 317.9462080000003,
+      "invalidIntermediate": false,
+      "late": 0,
+      "events": [
+        {
+          "ms": 317.9462080000003,
+          "type": "changed",
+          "file": {
+            "realPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-HnzzV6/a.mmd",
+            "identity": {
+              "dev": 16777232,
+              "ino": 36938290,
+              "nlink": 1
+            },
+            "format": "mermaid",
+            "content": "final",
+            "eol": "lf",
+            "bom": false,
+            "hash": "2443630b4620165c8b173e7265e17526fe2787ae594364dd6d839ad58f2fc007",
+            "mtimeMs": 1794676725115.5745,
+            "size": 5,
+            "readOnly": false
+          },
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-HnzzV6/a.mmd",
+          "observation": {
+            "binding": 1,
+            "version": 2
+          }
+        }
+      ],
+      "nativeRaw": 4,
+      "fast": {
+        "reads": 1,
+        "skipped": 0,
+        "maxQueued": 1
+      }
+    },
+    {
+      "kind": "document",
+      "scenario": "unlink-add",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 227.37354099999993,
+      "invalidIntermediate": false,
+      "late": 0,
+      "events": [
+        {
+          "ms": 227.37354099999993,
+          "type": "changed",
+          "file": {
+            "realPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-2I3Pox/a.mmd",
+            "identity": {
+              "dev": 16777232,
+              "ino": 36938294,
+              "nlink": 1
+            },
+            "format": "mermaid",
+            "content": "replacement",
+            "eol": "lf",
+            "bom": false,
+            "hash": "95713e9cbdd1dfcb2d4080c2537f418d43ca0da25f0d7d6631f4f7c97b89dc47",
+            "mtimeMs": 1794676725656.8113,
+            "size": 11,
+            "readOnly": false
+          },
+          "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/doc-2I3Pox/a.mmd",
+          "observation": {
+            "binding": 1,
+            "version": 2
+          }
+        }
+      ],
+      "nativeRaw": 3,
+      "fast": {
+        "reads": 0,
+        "skipped": 0,
+        "maxQueued": 0
+      }
+    },
+    {
+      "kind": "directory",
+      "scenario": "delete",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 80.85366699999986,
+      "late": 0,
+      "events": [
+        {
+          "ms": 79.41162500000019,
+          "generation": 1,
+          "relativePath": "",
+          "revision": 2
+        }
+      ],
+      "listings": [
+        {
+          "ms": 80.85366699999986,
+          "list": {
+            "generation": 1,
+            "relativePath": "",
+            "revision": 2,
+            "ok": true,
+            "entries": [
+              {
+                "name": "folder",
+                "relativePath": "folder",
+                "kind": "directory",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-USpWLy/root/folder"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "directory",
+      "scenario": "create",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 79.96379200000047,
+      "late": 0,
+      "events": [
+        {
+          "ms": 78.62525000000005,
+          "generation": 1,
+          "relativePath": "",
+          "revision": 3
+        }
+      ],
+      "listings": [
+        {
+          "ms": 79.96379200000047,
+          "list": {
+            "generation": 1,
+            "relativePath": "",
+            "revision": 3,
+            "ok": true,
+            "entries": [
+              {
+                "name": "folder",
+                "relativePath": "folder",
+                "kind": "directory",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-m4Jt8l/root/folder"
+              },
+              {
+                "name": "a.mmd",
+                "relativePath": "a.mmd",
+                "kind": "file",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-m4Jt8l/root/a.mmd",
+                "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-m4Jt8l/root/a.mmd"
+              },
+              {
+                "name": "new.mmd",
+                "relativePath": "new.mmd",
+                "kind": "file",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-m4Jt8l/root/new.mmd",
+                "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-m4Jt8l/root/new.mmd"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "directory",
+      "scenario": "folder-rename",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 77.94174999999996,
+      "late": 0,
+      "events": [
+        {
+          "ms": 76.563083,
+          "generation": 1,
+          "relativePath": "",
+          "revision": 4
+        }
+      ],
+      "listings": [
+        {
+          "ms": 77.94174999999996,
+          "list": {
+            "generation": 1,
+            "relativePath": "",
+            "revision": 4,
+            "ok": true,
+            "entries": [
+              {
+                "name": "renamed",
+                "relativePath": "renamed",
+                "kind": "directory",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-HqKKNm/root/renamed"
+              },
+              {
+                "name": "a.mmd",
+                "relativePath": "a.mmd",
+                "kind": "file",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-HqKKNm/root/a.mmd",
+                "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-HqKKNm/root/a.mmd"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "directory",
+      "scenario": "collapse-reexpand",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 79.19837499999994,
+      "late": 0,
+      "events": [
+        {
+          "ms": 77.7646249999998,
+          "generation": 1,
+          "relativePath": "",
+          "revision": 4
+        }
+      ],
+      "listings": [
+        {
+          "ms": 79.19837499999994,
+          "list": {
+            "generation": 1,
+            "relativePath": "",
+            "revision": 4,
+            "ok": true,
+            "entries": [
+              {
+                "name": "folder",
+                "relativePath": "folder",
+                "kind": "directory",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-Qhemo8/root/folder"
+              },
+              {
+                "name": "a.mmd",
+                "relativePath": "a.mmd",
+                "kind": "file",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-Qhemo8/root/a.mmd",
+                "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-Qhemo8/root/a.mmd"
+              },
+              {
+                "name": "new.mmd",
+                "relativePath": "new.mmd",
+                "kind": "file",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-Qhemo8/root/new.mmd",
+                "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-Qhemo8/root/new.mmd"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "directory",
+      "scenario": "root-replacement",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 77.49687499999982,
+      "late": 0,
+      "events": [
+        {
+          "ms": 76.32237499999974,
+          "generation": 1,
+          "relativePath": "",
+          "revision": 5
+        }
+      ],
+      "listings": [
+        {
+          "ms": 77.49687499999982,
+          "list": {
+            "generation": 1,
+            "relativePath": "",
+            "revision": 5,
+            "ok": true,
+            "entries": [
+              {
+                "name": "new.mmd",
+                "relativePath": "new.mmd",
+                "kind": "file",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-zf4M8j/root/new.mmd",
+                "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-zf4M8j/root/new.mmd"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "directory",
+      "scenario": "symlink-create",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 81.19795799999974,
+      "late": 0,
+      "events": [
+        {
+          "ms": 79.51666600000044,
+          "generation": 1,
+          "relativePath": "",
+          "revision": 2
+        }
+      ],
+      "listings": [
+        {
+          "ms": 81.19795799999974,
+          "list": {
+            "generation": 1,
+            "relativePath": "",
+            "revision": 2,
+            "ok": true,
+            "entries": [
+              {
+                "name": "folder",
+                "relativePath": "folder",
+                "kind": "directory",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-tDMB8R/root/folder"
+              },
+              {
+                "name": "a.mmd",
+                "relativePath": "a.mmd",
+                "kind": "file",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-tDMB8R/root/a.mmd",
+                "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-tDMB8R/root/a.mmd"
+              },
+              {
+                "name": "alias.mmd",
+                "relativePath": "alias.mmd",
+                "kind": "file",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-tDMB8R/root/alias.mmd",
+                "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-tDMB8R/root/a.mmd"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "directory",
+      "scenario": "root-delete-retry",
+      "interval": 250,
+      "native": true,
+      "pass": true,
+      "latency": 128.65758300000016,
+      "second": {
+        "pass": true,
+        "latency": 86.10199999999986
+      },
+      "late": 0,
+      "events": [
+        {
+          "ms": 127.8999160000003,
+          "generation": 1,
+          "relativePath": "",
+          "revision": 4
+        },
+        {
+          "ms": 217.86775000000034,
+          "generation": 1,
+          "relativePath": "",
+          "revision": 6
+        }
+      ],
+      "listings": [
+        {
+          "ms": 128.65758300000016,
+          "list": {
+            "generation": 1,
+            "relativePath": "",
+            "revision": 0,
+            "ok": false,
+            "error": "unavailable"
+          }
+        },
+        {
+          "ms": 219.20116599999983,
+          "list": {
+            "generation": 1,
+            "relativePath": "",
+            "revision": 6,
+            "ok": true,
+            "entries": [
+              {
+                "name": "retry.mmd",
+                "relativePath": "retry.mmd",
+                "kind": "file",
+                "path": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-3A8F0U/root/retry.mmd",
+                "canonicalPath": "/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/pointcheck250-8BhxGK/refined/dir-3A8F0U/root/retry.mmd"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

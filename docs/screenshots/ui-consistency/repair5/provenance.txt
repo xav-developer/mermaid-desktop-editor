@@ -1,0 +1,52 @@
+Repair 5/5, последний. Production не изменяется.
+
+independent/ — побайтовые копии файлов из:
+/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-independent-test-r4-G6QPUT/
+scout/ — побайтовые копии файлов из:
+/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-symlink-causal-HQJLyz/
+Файлы, не заканчивающиеся на .txt, получили дополнительное .txt.
+portable-identity.txt содержит source mapping и SHA-256 всех 35 копий.
+Это переданные evidence, не новые запуски исполнителя.
+
+Independent unit: 445 PASS / 1 FAIL, natural root expected rejected, actual [].
+На failure старый test не печатал trace. Historical schedule UNKNOWN.
+Passing focused/static/E2E не заменяют этот failure.
+failure-source-comparison доказывает только unchanged runtime import closure
+DirectoryExplorer/shared/explorer/test и отсутствие FileWatcher в этой closure.
+Это не PRE_EXISTING/ENV classification и не реконструкция native timing.
+
+Scout: четыре single-shot controlled schedules на настоящих fs.watch/Chokidar.
+absent/rename-gap доказывают достаточные контрпримеры старому oracle, а не
+историческую причину. Read выполнялся ПОСЛЕ deadline; это не lifecycle PASS1000.
+conversion pair использует explicit read и не доказывает automatic publication.
+unguarded process exit0 в scout НЕ successful close: closed=DEADLINE, tasks=3.
+guarded close actual settled, tasks/handles=0. Гипотеза «sampler закрыл первым»
+опровергнута: sampler публикует, test read/cleanup был после assertion.
+
+Первый scout identity-verification.json содержал harness errors:
+ожидаемый null/deleted file прочитан как существующий, режим git status отличался.
+identity-verification-corrected.json подтверждает все634 paths без изменений.
+Оба сохранены; initial harness failure не объявлен app failure.
+
+Новый текущий harness: tests/helpers/directorySymlinkProbe.mjs.
+В обоих subprocess одинаковый controlled post-symlink callback на fs.watch boundary.
+Unguarded меняет только ignored return в harness wrapper, не source/dependency files.
+Private queue/lifecycle instrumentation только наблюдает; application private
+changed/remove/reconciliation не вызываются.
+Guarded проверяет raw, exact-target rejection, actual close и actual handle close events.
+Unguarded доходит до failed actual-close expectation1000; exit1 означает RED,
+принудительное завершение diagnostic process не выдаётся за cleanup.
+Parent regression PASS означает подтверждённый counterfactual, не PASS unguarded close.
+
+controlled-guarded-green.txt и controlled-unguarded-red.txt — JSON records,
+извлечённые из final-unit.txt (включая первую строку с префиксом logger).
+Это не новые executions. Полный исходный stdout сохранён в final-unit.txt.
+Success/failure traces печатаются до cleanup. В lifecycle cases no-read-before-
+automatic-invalidation сохраняется. Controlled case не доказывает OS delivery.
+
+Historical Save As UNKNOWN и historical symlink schedule UNKNOWN — отдельные
+неразрешённые исторические вопросы. Новый тест не назначает им причину.
+
+historical-geometry.txt — повторный запуск прежнего geometry verifier Repair 3
+на прежних captures. Фраза «33 новых PNG» в raw output относится к Repair 3;
+в Repair 5 не создавались новые screenshots.

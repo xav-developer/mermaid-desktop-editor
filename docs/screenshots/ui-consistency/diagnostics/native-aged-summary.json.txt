@@ -1,0 +1,14 @@
+[
+  {
+    "mode": "aged-immediate",
+    "total": 72,
+    "lost": 58,
+    "lostButHealthy": 58
+  },
+  {
+    "mode": "aged-active",
+    "total": 72,
+    "lost": 0,
+    "lostButHealthy": 0
+  }
+]

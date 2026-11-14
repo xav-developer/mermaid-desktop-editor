@@ -529,15 +529,12 @@ for (const failure of [false, true]) {
   })
 }
 
-for (const format of ['mmd', 'md']) {
+for (const format of ['mmd', 'mermaid']) {
   test(`BOM и EOL ${format}: actual rename не создаёт собственный конфликт`, async () => {
     const run = await launchApp()
     try {
       const file = path.join(await fs.realpath(run.workDir), `encoded.${format}`)
-      const raw =
-        format === 'md'
-          ? '\uFEFF# Title\r\n\n```mermaid\r\nflowchart TD\r\n A-->BASE\r\n```\nfooter\r\n'
-          : '\uFEFFflowchart TD\r\n A-->BASE\r\n'
+      const raw = '\uFEFFflowchart TD\r\n A-->BASE\r\n'
       await fs.writeFile(file, raw)
       await run.page.evaluate(
         (file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file),
@@ -545,7 +542,7 @@ for (const format of ['mmd', 'md']) {
       )
       await run.page.locator('.cm-content').fill('flowchart LR\n A-->ENCODED\n')
       const tab = await activeTab(run.page)
-      const bytes = '\uFEFF' + (format === 'md' ? tab.content : tab.content.replace(/\n/g, '\r\n'))
+      const bytes = '\uFEFFflowchart LR\r\n A-->ENCODED\r\n'
       await installBarrier(run, file)
       await run.page.evaluate(() => {
         const probe = window as unknown as RendererProbe

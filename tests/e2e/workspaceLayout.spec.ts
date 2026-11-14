@@ -94,8 +94,8 @@ test('layout: высота по содержимому, повторный rende
       expect(current.workspace).toEqual(initial.workspace)
       expect(current.tabs).toEqual(initial.tabs)
     }
-    const file = path.join(run.workDir, 'layout.md')
-    await fs.writeFile(file, '```mermaid\nflowchart TD\n A-->B\n```\n')
+    const file = path.join(run.workDir, 'layout.mmd')
+    await fs.writeFile(file, 'flowchart TD\n A-->B\n')
     await page.evaluate(
       (file) =>
         (

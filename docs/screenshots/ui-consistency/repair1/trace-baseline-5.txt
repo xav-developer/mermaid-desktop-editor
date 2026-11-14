@@ -1,0 +1,59 @@
+
+> mermaid-desktop-editor@0.3.0 test:unit
+> vitest run
+
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-repair1/baseline
+
+ ✓ tests/unit/improvements.spec.ts (11 tests) 264ms
+ ✓ tests/unit/explorerStore.spec.ts (12 tests) 322ms
+ ✓ tests/unit/documentStore.spec.ts (58 tests) 222ms
+ ✓ tests/unit/exportExtras.spec.ts (5 tests) 121ms
+ ✓ tests/unit/settingsStore.spec.ts (4 tests) 408ms
+   ✓ renderer settingsStore (4)
+     ✓ переключает тему и отправляет в Main обычный объект 403ms
+ ✓ tests/unit/signing.spec.ts (3 tests) 66ms
+ ✓ tests/unit/mermaidMatrix.spec.ts (23 tests) 454ms
+   ✓ Mermaid matrix (mermaid@12.2.0) (23)
+     ✓ parses every fixture into the expected diagram id 383ms
+ ✓ tests/unit/explorerHandlers.spec.ts (5 tests) 73ms
+ ✓ tests/unit/editorFocus.spec.ts (3 tests) 102ms
+ ✓ tests/unit/editorRedo.spec.ts (3 tests) 75ms
+ ✓ tests/unit/documentViewMigration.spec.ts (7 tests) 44ms
+ ✓ tests/unit/nextImprovements.spec.ts (25 tests) 59ms
+ ✓ tests/unit/settings.spec.ts (7 tests) 31ms
+ ✓ tests/unit/fileService.spec.ts (9 tests) 46ms
+ ✓ tests/unit/releasePreflight.spec.ts (28 tests) 35ms
+ ✓ tests/unit/renderHost.spec.ts (7 tests) 12ms
+ ✓ tests/unit/windowClose.spec.ts (3 tests) 6ms
+ ✓ tests/unit/validators.spec.ts (8 tests) 3ms
+ ✓ tests/unit/explorerSettings.spec.ts (2 tests) 2ms
+ ✓ tests/unit/sanitizeSvg.spec.ts (7 tests) 19ms
+ ✓ tests/unit/exportMath.spec.ts (3 tests) 11ms
+ ✓ tests/unit/mermaidScheduling.spec.ts (2 tests) 3ms
+stdout | tests/unit/directoryExplorer.spec.ts > большой каталог не обрезается; глубокий путь не использует рекурсивный JS обход
+Проводник: 1200 файлов + глубина 40, 15 мс
+
+ ✓ tests/unit/directoryExplorer.spec.ts (22 tests) 1828ms
+ ✓ tests/unit/quit.spec.ts (24 tests) 2867ms
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2961ms
+   ✓ repair1: watcher error unpublished, physical rename, external 481ms
+   ✓ repair1: watcher error pending, physical rename, external 530ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 645ms
+ ✓ tests/unit/docHandlers.spec.ts (31 tests) 7139ms
+   ✓ repair2: отклонённый rename (reserved) повторяется без изменения candidate 429ms
+   ✓ repair2: отклонённый rename (throw) повторяется без изменения candidate 477ms
+   ✓ реальное appeared после own rename не теряется при ошибке/успехе Save 591ms
+   ✓ реальное rebound после own rename не теряется при ошибке/успехе Save 392ms
+   ✓ save: реальные rename/read до завершения Save, external 652ms
+   ✓ saveAsSame: реальные rename/read до завершения Save, external 654ms
+   ✓ saveAsNew: реальные rename/read до завершения Save, external 664ms
+
+ Test Files  26 passed (26)
+      Tests  323 passed (323)
+   Start at  02:39:56
+   Duration  7.36s (tests 86%, environment 9%, import 3%, transform 1%)
+
+    Isolate  26 workers spawned · ~209ms startup each (spawn + environment, per file)
+             at least ~395ms faster with isolate: false — reuses workers across files instead of one per file
+

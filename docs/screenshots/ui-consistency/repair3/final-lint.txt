@@ -1,0 +1,10 @@
+
+> mermaid-desktop-editor@0.3.0 lint
+> eslint .
+
+
+/Users/krok/Job/PHPStorm/distribute/mmd/tests/unit/directoryMetadataPolicy.spec.ts
+  69:11  error  'original' is assigned a value but only used as a type. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+✖ 1 problem (1 error, 0 warnings)
+

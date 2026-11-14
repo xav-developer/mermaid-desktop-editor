@@ -1,0 +1,216 @@
+=== current full unit run 1 ===
+
+> mermaid-desktop-editor@0.3.0 test:unit
+> vitest run
+
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ✓ tests/unit/documentStore.spec.ts (57 tests) 37ms
+ ✓ tests/unit/explorerStore.spec.ts (12 tests) 318ms
+ ✓ tests/unit/improvements.spec.ts (11 tests) 408ms
+   ✓ файловые гарантии (7)
+     ✓ watcher сообщает missing → appeared при восстановлении тех же bytes, но подавляет свой Save 333ms
+ ✓ tests/unit/exportExtras.spec.ts (5 tests) 118ms
+ ✓ tests/unit/settingsStore.spec.ts (4 tests) 407ms
+   ✓ renderer settingsStore (4)
+     ✓ переключает тему и отправляет в Main обычный объект 402ms
+ ✓ tests/unit/explorerHandlers.spec.ts (5 tests) 67ms
+ ✓ tests/unit/mermaidMatrix.spec.ts (23 tests) 462ms
+   ✓ Mermaid matrix (mermaid@12.2.0) (23)
+     ✓ parses every fixture into the expected diagram id 372ms
+ ✓ tests/unit/signing.spec.ts (3 tests) 65ms
+ ✓ tests/unit/editorFocus.spec.ts (3 tests) 106ms
+ ✓ tests/unit/editorRedo.spec.ts (3 tests) 78ms
+ ✓ tests/unit/nextImprovements.spec.ts (25 tests) 49ms
+ ✓ tests/unit/releasePreflight.spec.ts (28 tests) 23ms
+ ✓ tests/unit/settings.spec.ts (7 tests) 39ms
+ ✓ tests/unit/documentViewMigration.spec.ts (7 tests) 49ms
+ ✓ tests/unit/fileService.spec.ts (9 tests) 30ms
+ ✓ tests/unit/legacyRecovery.spec.ts (9 tests) 24ms
+ ✓ tests/unit/renderHost.spec.ts (7 tests) 10ms
+ ✓ tests/unit/validators.spec.ts (13 tests) 4ms
+ ✓ tests/unit/windowClose.spec.ts (3 tests) 7ms
+ ✓ tests/unit/explorerSettings.spec.ts (2 tests) 2ms
+ ✓ tests/unit/exportMath.spec.ts (3 tests) 12ms
+ ✓ tests/unit/sanitizeSvg.spec.ts (7 tests) 19ms
+ ✓ tests/unit/mermaidScheduling.spec.ts (2 tests) 3ms
+stdout | tests/unit/directoryExplorer.spec.ts > большой каталог не обрезается; глубокий путь не использует рекурсивный JS обход
+Проводник: 1200 файлов + глубина 40, 14 мс
+
+ ✓ tests/unit/directoryExplorer.spec.ts (22 tests) 1858ms
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2651ms
+   ✓ repair1: watcher error unpublished, physical rename, external 426ms
+   ✓ repair1: watcher error pending, physical rename, external 467ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 590ms
+ ✓ tests/unit/quit.spec.ts (24 tests) 2846ms
+ ✓ tests/unit/docHandlers.spec.ts (40 tests) 7154ms
+   ✓ repair2: отклонённый rename (reserved) повторяется без изменения candidate 424ms
+   ✓ repair2: отклонённый rename (throw) повторяется без изменения candidate 419ms
+   ✓ реальное appeared после own rename не теряется при ошибке/успехе Save 635ms
+   ✓ реальное rebound после own rename не теряется при ошибке/успехе Save 427ms
+   ✓ save: реальные rename/read до завершения Save, external 699ms
+   ✓ saveAsSame: реальные rename/read до завершения Save, external 696ms
+   ✓ saveAsNew: реальные rename/read до завершения Save, external 649ms
+
+ Test Files  27 passed (27)
+      Tests  345 passed (345)
+   Start at  02:04:20
+   Duration  7.39s (tests 86%, environment 9%, import 3%, transform 1%)
+
+    Isolate  27 workers spawned · ~201ms startup each (spawn + environment, per file)
+             at least ~401ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=0
+=== current full unit run 2 ===
+
+> mermaid-desktop-editor@0.3.0 test:unit
+> vitest run
+
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ✓ tests/unit/exportExtras.spec.ts (5 tests) 121ms
+ ✓ tests/unit/explorerStore.spec.ts (12 tests) 319ms
+ ✓ tests/unit/improvements.spec.ts (11 tests) 368ms
+ ✓ tests/unit/explorerHandlers.spec.ts (5 tests) 63ms
+ ✓ tests/unit/editorFocus.spec.ts (3 tests) 99ms
+ ✓ tests/unit/settingsStore.spec.ts (4 tests) 409ms
+   ✓ renderer settingsStore (4)
+     ✓ переключает тему и отправляет в Main обычный объект 404ms
+ ✓ tests/unit/mermaidMatrix.spec.ts (23 tests) 455ms
+   ✓ Mermaid matrix (mermaid@12.2.0) (23)
+     ✓ parses every fixture into the expected diagram id 366ms
+ ✓ tests/unit/documentViewMigration.spec.ts (7 tests) 48ms
+ ✓ tests/unit/signing.spec.ts (3 tests) 76ms
+ ✓ tests/unit/editorRedo.spec.ts (3 tests) 88ms
+ ✓ tests/unit/nextImprovements.spec.ts (25 tests) 56ms
+ ✓ tests/unit/settings.spec.ts (7 tests) 24ms
+ ✓ tests/unit/fileService.spec.ts (9 tests) 36ms
+ ✓ tests/unit/legacyRecovery.spec.ts (9 tests) 34ms
+ ✓ tests/unit/releasePreflight.spec.ts (28 tests) 31ms
+ ✓ tests/unit/windowClose.spec.ts (3 tests) 4ms
+ ✓ tests/unit/renderHost.spec.ts (7 tests) 16ms
+ ✓ tests/unit/documentStore.spec.ts (57 tests) 60ms
+ ✓ tests/unit/validators.spec.ts (13 tests) 6ms
+ ✓ tests/unit/exportMath.spec.ts (3 tests) 12ms
+ ✓ tests/unit/sanitizeSvg.spec.ts (7 tests) 19ms
+ ✓ tests/unit/explorerSettings.spec.ts (2 tests) 2ms
+ ✓ tests/unit/mermaidScheduling.spec.ts (2 tests) 3ms
+stdout | tests/unit/directoryExplorer.spec.ts > большой каталог не обрезается; глубокий путь не использует рекурсивный JS обход
+Проводник: 1200 файлов + глубина 40, 14 мс
+
+ ✓ tests/unit/directoryExplorer.spec.ts (22 tests) 1812ms
+ ✓ tests/unit/quit.spec.ts (24 tests) 2864ms
+ ❯ tests/unit/fileWatcher.spec.ts (11 tests | 1 failed) 3594ms
+   ✓ shutdown ждёт pending native close после unwatch 18ms
+   ✓ shutdown ждёт pending native close после replace 6ms
+   ✓ shutdown ждёт pending native close после finishWrite 18ms
+   × repair1: watcher error unpublished, physical rename, own 1018ms
+   ✓ repair1: watcher error unpublished, physical rename, external 478ms
+   ✓ repair1: watcher error unpublished, physical rename, failure 207ms
+   ✓ repair1: watcher error pending, physical rename, own 268ms
+   ✓ repair1: watcher error pending, physical rename, external 486ms
+   ✓ repair1: watcher error pending, physical rename, failure 274ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 589ms
+   ✓ repair2: in-flight rename один; завершение старой попытки не снимает новый marker или binding 232ms
+ ✓ tests/unit/docHandlers.spec.ts (40 tests) 7197ms
+   ✓ repair2: отклонённый rename (reserved) повторяется без изменения candidate 425ms
+   ✓ repair2: отклонённый rename (throw) повторяется без изменения candidate 421ms
+   ✓ реальное appeared после own rename не теряется при ошибке/успехе Save 595ms
+   ✓ реальное rebound после own rename не теряется при ошибке/успехе Save 382ms
+   ✓ save: реальные rename/read до завершения Save, external 644ms
+   ✓ saveAsSame: реальные rename/read до завершения Save, external 697ms
+   ✓ saveAsNew: реальные rename/read до завершения Save, external 652ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/fileWatcher.spec.ts > repair1: watcher error unpublished, physical rename, own
+AssertionError: expected "info" to be called with arguments: [ 'watch.changed', …(1) ]
+
+Number of calls: 0
+
+ ❯ tests/unit/fileWatcher.spec.ts:148:23
+    146|         await reached.promise
+    147|         await vi.waitFor(() =>
+    148|           expect(log).toHaveBeenCalledWith('watch.changed', { docId: '…
+       |                       ^
+    149|         )
+    150|         if (scenario === 'external') {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 26 passed (27)
+      Tests  1 failed | 344 passed (345)
+   Start at  02:04:28
+   Duration  7.42s (tests 87%, environment 8%, import 3%, transform 1%)
+
+    Isolate  27 workers spawned · ~199ms startup each (spawn + environment, per file)
+             at least ~397ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=1
+=== current full unit run 3 ===
+
+> mermaid-desktop-editor@0.3.0 test:unit
+> vitest run
+
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ✓ tests/unit/exportExtras.spec.ts (5 tests) 120ms
+ ✓ tests/unit/explorerStore.spec.ts (12 tests) 322ms
+ ✓ tests/unit/improvements.spec.ts (11 tests) 412ms
+   ✓ файловые гарантии (7)
+     ✓ watcher сообщает missing → appeared при восстановлении тех же bytes, но подавляет свой Save 333ms
+ ✓ tests/unit/editorFocus.spec.ts (3 tests) 106ms
+ ✓ tests/unit/settingsStore.spec.ts (4 tests) 407ms
+   ✓ renderer settingsStore (4)
+     ✓ переключает тему и отправляет в Main обычный объект 403ms
+ ✓ tests/unit/signing.spec.ts (3 tests) 65ms
+ ✓ tests/unit/mermaidMatrix.spec.ts (23 tests) 456ms
+   ✓ Mermaid matrix (mermaid@12.2.0) (23)
+     ✓ parses every fixture into the expected diagram id 386ms
+ ✓ tests/unit/editorRedo.spec.ts (3 tests) 79ms
+ ✓ tests/unit/explorerHandlers.spec.ts (5 tests) 70ms
+ ✓ tests/unit/nextImprovements.spec.ts (25 tests) 44ms
+ ✓ tests/unit/fileService.spec.ts (9 tests) 48ms
+ ✓ tests/unit/documentViewMigration.spec.ts (7 tests) 48ms
+ ✓ tests/unit/legacyRecovery.spec.ts (9 tests) 38ms
+ ✓ tests/unit/releasePreflight.spec.ts (28 tests) 27ms
+ ✓ tests/unit/documentStore.spec.ts (57 tests) 67ms
+ ✓ tests/unit/renderHost.spec.ts (7 tests) 10ms
+ ✓ tests/unit/settings.spec.ts (7 tests) 24ms
+ ✓ tests/unit/validators.spec.ts (13 tests) 3ms
+ ✓ tests/unit/windowClose.spec.ts (3 tests) 4ms
+ ✓ tests/unit/explorerSettings.spec.ts (2 tests) 4ms
+ ✓ tests/unit/sanitizeSvg.spec.ts (7 tests) 18ms
+ ✓ tests/unit/exportMath.spec.ts (3 tests) 12ms
+ ✓ tests/unit/mermaidScheduling.spec.ts (2 tests) 4ms
+stdout | tests/unit/directoryExplorer.spec.ts > большой каталог не обрезается; глубокий путь не использует рекурсивный JS обход
+Проводник: 1200 файлов + глубина 40, 15 мс
+
+ ✓ tests/unit/directoryExplorer.spec.ts (22 tests) 1900ms
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2609ms
+   ✓ repair1: watcher error unpublished, physical rename, external 421ms
+   ✓ repair1: watcher error pending, physical rename, external 420ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 643ms
+ ✓ tests/unit/quit.spec.ts (24 tests) 2861ms
+ ✓ tests/unit/docHandlers.spec.ts (40 tests) 7260ms
+   ✓ repair2: отклонённый rename (reserved) повторяется без изменения candidate 421ms
+   ✓ repair2: отклонённый rename (throw) повторяется без изменения candidate 469ms
+   ✓ реальное appeared после own rename не теряется при ошибке/успехе Save 639ms
+   ✓ реальное rebound после own rename не теряется при ошибке/успехе Save 386ms
+   ✓ save: реальные rename/read до завершения Save, external 702ms
+   ✓ saveAsSame: реальные rename/read до завершения Save, external 698ms
+   ✓ saveAsNew: реальные rename/read до завершения Save, external 647ms
+
+ Test Files  27 passed (27)
+      Tests  345 passed (345)
+   Start at  02:04:36
+   Duration  7.48s (tests 87%, environment 9%, import 3%, transform 1%)
+
+    Isolate  27 workers spawned · ~197ms startup each (spawn + environment, per file)
+             at least ~395ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit=0

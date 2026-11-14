@@ -1,0 +1,22 @@
+tests/unit/saveAsNativeDelivery.spec.ts(62,39): error TS7006: Parameter 'kind' implicitly has an 'any' type.
+tests/unit/saveAsNativeDelivery.spec.ts(62,45): error TS7006: Parameter 'name' implicitly has an 'any' type.
+tests/unit/saveAsNativeDelivery.spec.ts(68,55): error TS2769: No overload matches this call.
+  Overload 1 of 4, '(filename: PathLike, options?: BufferEncoding | WatchOptionsWithStringEncoding | null | undefined, listener?: WatchListener<string> | undefined): FSWatcher', gave the following error.
+    Argument of type 'WatchListener<NonSharedBuffer> | WatchListener<string>' is not assignable to parameter of type 'BufferEncoding | WatchOptionsWithStringEncoding | null | undefined'.
+      Type 'WatchListener<NonSharedBuffer>' is not assignable to type 'BufferEncoding | WatchOptionsWithStringEncoding | null | undefined'.
+  Overload 2 of 4, '(filename: PathLike, listener: WatchListener<string>): FSWatcher', gave the following error.
+    Argument of type 'WatchListener<NonSharedBuffer> | WatchListener<string>' is not assignable to parameter of type 'WatchListener<string>'.
+      Type 'WatchListener<NonSharedBuffer>' is not assignable to type 'WatchListener<string>'.
+        Type 'string' is not assignable to type 'NonSharedBuffer'.
+tests/unit/saveAsNativeDelivery.spec.ts(68,82): error TS2769: No overload matches this call.
+  Overload 1 of 4, '(filename: PathLike, options?: BufferEncoding | WatchOptionsWithStringEncoding | null | undefined, listener?: WatchListener<string> | undefined): FSWatcher', gave the following error.
+    Argument of type 'BufferEncoding | "buffer" | WatchOptionsWithStringEncoding | WatchOptions | WatchOptionsWithBufferEncoding | null | undefined' is not assignable to parameter of type 'BufferEncoding | WatchOptionsWithStringEncoding | null | undefined'.
+      Type '"buffer"' is not assignable to type 'BufferEncoding | WatchOptionsWithStringEncoding | null | undefined'.
+  Overload 2 of 4, '(filename: PathLike, options: "buffer" | WatchOptionsWithBufferEncoding, listener: WatchListener<NonSharedBuffer>): FSWatcher', gave the following error.
+    Argument of type 'BufferEncoding | "buffer" | WatchOptionsWithStringEncoding | WatchOptions | WatchOptionsWithBufferEncoding | null | undefined' is not assignable to parameter of type '"buffer" | WatchOptionsWithBufferEncoding'.
+      Type 'undefined' is not assignable to type '"buffer" | WatchOptionsWithBufferEncoding'.
+  Overload 3 of 4, '(filename: PathLike, options: BufferEncoding | "buffer" | WatchOptions | null, listener: WatchListener<string | NonSharedBuffer>): FSWatcher', gave the following error.
+    Argument of type 'BufferEncoding | "buffer" | WatchOptionsWithStringEncoding | WatchOptions | WatchOptionsWithBufferEncoding | null | undefined' is not assignable to parameter of type 'BufferEncoding | "buffer" | WatchOptions | null'.
+      Type 'undefined' is not assignable to type 'BufferEncoding | "buffer" | WatchOptions | null'.
+tests/unit/saveAsNativeDelivery.spec.ts(120,63): error TS18048: 'value' is possibly 'undefined'.
+tests/unit/saveAsNativeDelivery.spec.ts(120,88): error TS18048: 'value' is possibly 'undefined'.

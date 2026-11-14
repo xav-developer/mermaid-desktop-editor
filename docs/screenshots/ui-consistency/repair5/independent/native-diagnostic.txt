@@ -1,0 +1,15 @@
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+stdout | tests/unit/directorySymlink.spec.ts > real backend: target → symlink > root / native: unavailable, actual close, retry и child links
+TARGET_SYMLINK_TRACE {"mode":"native","relativePath":"","unavailableAndClosedMs":158.918416,"callbacks":[{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root","delivered":true},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root","delivered":true},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root","delivered":true},{"path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root","delivered":true}],"raw":["/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root"],"rejected":["/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root","/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-dir-symlink-dJCDE6/root"],"closes":[true]}
+
+ ✓ tests/unit/directorySymlink.spec.ts (4 tests | 3 skipped) 336ms
+   ✓ real backend: target → symlink (4)
+     ✓ root / native: unavailable, actual close, retry и child links 335ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 3 skipped (4)
+   Start at  23:26:44
+   Duration  466ms (tests 96%, import 2%, transform 1%, setup 1%)
+

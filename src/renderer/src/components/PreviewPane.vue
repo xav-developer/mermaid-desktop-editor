@@ -89,9 +89,8 @@ function applyFit(): void {
 
 async function fit(): Promise<void> {
   const id = props.tab?.docId
-  const block = props.tab?.blockIds[props.tab.selectedBlock]
   await nextTick()
-  if (props.tab?.docId === id && props.tab?.blockIds[props.tab.selectedBlock] === block) applyFit()
+  if (props.tab?.docId === id) applyFit()
 }
 
 function zoomTo(next: number, origin?: { x: number; y: number }): void {
@@ -209,7 +208,7 @@ watch(
 )
 
 watch(
-  () => `${props.tab?.docId}:${props.tab?.selectedBlock}`,
+  () => props.tab?.docId,
   () => {
     stopPan()
     if (fitActive.value) void fit()
@@ -239,40 +238,42 @@ defineExpose({ zoomIn, zoomOut, resetZoom, fit })
   <section class="pane pane--preview" :aria-label="t('preview')">
     <div class="preview">
       <div class="preview__toolbar">
-        <button
-          class="tool-btn tool-btn--icon"
-          type="button"
-          :aria-label="t('zoomOut')"
-          :title="t('zoomOut')"
-          @click="zoomOut"
-        >
-          −
-        </button>
-        <span class="zoom-label" aria-live="polite">{{ zoomPercent }}</span>
-        <button
-          class="tool-btn tool-btn--icon"
-          type="button"
-          :aria-label="t('zoomIn')"
-          :title="t('zoomIn')"
-          @click="zoomIn"
-        >
-          +
-        </button>
-        <button class="tool-btn" type="button" :title="t('fitScreen')" @click="fit">{{ t('fit') }}</button>
-        <button class="tool-btn" type="button" :title="t('zoomReset')" @click="resetZoom">100%</button>
-        <span class="spacer" />
-        <span v-if="props.tab" class="zoom-label">{{
-          getDiagramLabel(props.tab.render.diagramType, language)
-        }}</span>
-        <button
-          class="tool-btn"
-          type="button"
-          :disabled="!canExport"
-          :title="canExport ? t('exportHint') : t('exportDisabled')"
-          @click="emit('export')"
-        >
-          {{ t('export') }}
-        </button>
+        <div class="preview__toolbar-inner">
+          <button
+            class="tool-btn tool-btn--icon"
+            type="button"
+            :aria-label="t('zoomOut')"
+            :title="t('zoomOut')"
+            @click="zoomOut"
+          >
+            −
+          </button>
+          <span class="zoom-label" aria-live="polite">{{ zoomPercent }}</span>
+          <button
+            class="tool-btn tool-btn--icon"
+            type="button"
+            :aria-label="t('zoomIn')"
+            :title="t('zoomIn')"
+            @click="zoomIn"
+          >
+            +
+          </button>
+          <button class="tool-btn" type="button" :title="t('fitScreen')" @click="fit">{{ t('fit') }}</button>
+          <button class="tool-btn" type="button" :title="t('zoomReset')" @click="resetZoom">100%</button>
+          <span class="spacer" />
+          <span v-if="props.tab" class="zoom-label">{{
+            getDiagramLabel(props.tab.render.diagramType, language)
+          }}</span>
+          <button
+            class="tool-btn"
+            type="button"
+            :disabled="!canExport"
+            :title="canExport ? t('exportHint') : t('exportDisabled')"
+            @click="emit('export')"
+          >
+            {{ t('export') }}
+          </button>
+        </div>
       </div>
 
       <div

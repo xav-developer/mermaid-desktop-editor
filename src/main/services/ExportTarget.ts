@@ -2,6 +2,7 @@ import { createReadStream, promises as fs } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { t } from '@shared/i18n'
+import { AppError } from '@shared/errors'
 import type { AppContext } from '../ipc/context'
 
 async function version(target: string): Promise<string | null> {
@@ -55,6 +56,7 @@ export async function writeExport(
   if (!ctx.canMutate(owner)) return null
   let finishMutation: (() => void) | undefined
   const target = await canonical(finalPath)
+  if (path.extname(target).toLowerCase() === '.md') throw new AppError('EXPORT_WRITE_FAILED')
   await rejectSource(ctx, target)
   const identity = await fs.stat(target).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return undefined

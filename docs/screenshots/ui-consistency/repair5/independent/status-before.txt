@@ -1,0 +1,407 @@
+ M CHANGELOG.md
+ M README.md
+ M docs/00-business.md
+ M docs/02-specification.md
+ M docs/03-traceability.md
+ M docs/mermaid-matrix.md
+ M electron-builder.yml
+ M src/main/ipc/docHandlers.ts
+ M src/main/services/DialogService.ts
+ M src/main/services/DirectoryExplorer.ts
+ M src/main/services/ExportTarget.ts
+ M src/main/services/FileService.ts
+ M src/main/services/FileWatcher.ts
+ M src/main/services/RecoveryStore.ts
+ M src/renderer/src/App.vue
+ M src/renderer/src/components/EditorPane.vue
+ M src/renderer/src/components/FileExplorer.vue
+ M src/renderer/src/components/PreviewPane.vue
+ M src/renderer/src/components/RecoveryDialog.vue
+ M src/renderer/src/editor/documentSource.ts
+ D src/renderer/src/editor/sourceFingerprint.ts
+ M src/renderer/src/stores/documentStore.ts
+ M src/renderer/src/stores/explorerStore.ts
+ M src/renderer/src/styles/app.css
+ M src/shared/constants.ts
+ M src/shared/i18n.ts
+ M src/shared/ipc.ts
+ M src/shared/settings.ts
+ M src/shared/validators.ts
+ M tests/e2e/edgecases.spec.ts
+ M tests/e2e/editorFocus.spec.ts
+ M tests/e2e/explorer.spec.ts
+ M tests/e2e/export.spec.ts
+ M tests/e2e/improvements.spec.ts
+ M tests/e2e/nextImprovements.spec.ts
+ M tests/e2e/repair1.spec.ts
+ M tests/e2e/repair2.spec.ts
+ M tests/e2e/repair3.spec.ts
+ M tests/e2e/repair4.spec.ts
+ M tests/e2e/repairs.spec.ts
+ M tests/e2e/saveWatcher.spec.ts
+ M tests/e2e/workspaceLayout.spec.ts
+ M tests/unit/docHandlers.spec.ts
+ M tests/unit/documentStore.spec.ts
+ M tests/unit/documentViewMigration.spec.ts
+ M tests/unit/exportExtras.spec.ts
+ M tests/unit/improvements.spec.ts
+ M tests/unit/nextImprovements.spec.ts
+ M tests/unit/settings.spec.ts
+ M tests/unit/validators.spec.ts
+?? docs/17-ui-consistency-plan.md
+?? docs/18-ui-consistency-verification.md
+?? docs/19-watcher-stability-plan.md
+?? docs/screenshots/ui-consistency/README.md
+?? docs/screenshots/ui-consistency/after/dark-en-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/after/dark-en-button-focus-visible.png
+?? docs/screenshots/ui-consistency/after/dark-en-button-hover.png
+?? docs/screenshots/ui-consistency/after/dark-en-tree-focused.png
+?? docs/screenshots/ui-consistency/after/dark-ru-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/after/dark-ru-button-focus-visible.png
+?? docs/screenshots/ui-consistency/after/dark-ru-button-hover.png
+?? docs/screenshots/ui-consistency/after/dark-ru-tree-focused.png
+?? docs/screenshots/ui-consistency/after/empty-and-unsupported-folders.png
+?? docs/screenshots/ui-consistency/after/light-en-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/after/light-en-button-focus-visible.png
+?? docs/screenshots/ui-consistency/after/light-en-button-hover.png
+?? docs/screenshots/ui-consistency/after/light-en-tree-focused.png
+?? docs/screenshots/ui-consistency/after/light-ru-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/after/light-ru-button-focus-visible.png
+?? docs/screenshots/ui-consistency/after/light-ru-button-hover.png
+?? docs/screenshots/ui-consistency/after/light-ru-empty-root.png
+?? docs/screenshots/ui-consistency/after/light-ru-tree-focused.png
+?? docs/screenshots/ui-consistency/after/measurements.json
+?? docs/screenshots/ui-consistency/after/narrow-End-End.png
+?? docs/screenshots/ui-consistency/after/narrow-End-Enter.png
+?? docs/screenshots/ui-consistency/after/narrow-Home-Enter.png
+?? docs/screenshots/ui-consistency/after/narrow-measurements.json
+?? docs/screenshots/ui-consistency/after/transition-1280-z1-0-after.png
+?? docs/screenshots/ui-consistency/after/transition-1280-z1-0-before.png
+?? docs/screenshots/ui-consistency/after/transition-1280-z1-1.png
+?? docs/screenshots/ui-consistency/after/transition-1280-z1.5-0-after.png
+?? docs/screenshots/ui-consistency/after/transition-1280-z1.5-0-before.png
+?? docs/screenshots/ui-consistency/after/transition-1280-z1.5-1.png
+?? docs/screenshots/ui-consistency/after/transition-720-z1-0-after.png
+?? docs/screenshots/ui-consistency/after/transition-720-z1-0-before.png
+?? docs/screenshots/ui-consistency/after/transition-720-z1-1.png
+?? docs/screenshots/ui-consistency/after/transition-720-z1.5-0-after.png
+?? docs/screenshots/ui-consistency/after/transition-720-z1.5-0-before.png
+?? docs/screenshots/ui-consistency/after/transition-720-z1.5-1.png
+?? docs/screenshots/ui-consistency/before/dark-en-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/before/dark-en-button-focus-visible.png
+?? docs/screenshots/ui-consistency/before/dark-en-button-hover.png
+?? docs/screenshots/ui-consistency/before/dark-en-tree-focused.png
+?? docs/screenshots/ui-consistency/before/dark-ru-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/before/dark-ru-button-focus-visible.png
+?? docs/screenshots/ui-consistency/before/dark-ru-button-hover.png
+?? docs/screenshots/ui-consistency/before/dark-ru-tree-focused.png
+?? docs/screenshots/ui-consistency/before/empty-and-unsupported-folders.png
+?? docs/screenshots/ui-consistency/before/light-en-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/before/light-en-button-focus-visible.png
+?? docs/screenshots/ui-consistency/before/light-en-button-hover.png
+?? docs/screenshots/ui-consistency/before/light-en-tree-focused.png
+?? docs/screenshots/ui-consistency/before/light-ru-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/before/light-ru-button-focus-visible.png
+?? docs/screenshots/ui-consistency/before/light-ru-button-hover.png
+?? docs/screenshots/ui-consistency/before/light-ru-empty-root.png
+?? docs/screenshots/ui-consistency/before/light-ru-tree-focused.png
+?? docs/screenshots/ui-consistency/before/measurements.json
+?? docs/screenshots/ui-consistency/before/narrow-End-End.png
+?? docs/screenshots/ui-consistency/before/narrow-End-Enter.png
+?? docs/screenshots/ui-consistency/before/narrow-Home-Enter.png
+?? docs/screenshots/ui-consistency/before/narrow-measurements.json
+?? docs/screenshots/ui-consistency/before/transition-1280-z1-0-after.png
+?? docs/screenshots/ui-consistency/before/transition-1280-z1-0-before.png
+?? docs/screenshots/ui-consistency/before/transition-1280-z1-1.png
+?? docs/screenshots/ui-consistency/before/transition-1280-z1.5-0-after.png
+?? docs/screenshots/ui-consistency/before/transition-1280-z1.5-0-before.png
+?? docs/screenshots/ui-consistency/before/transition-1280-z1.5-1.png
+?? docs/screenshots/ui-consistency/before/transition-720-z1-0-after.png
+?? docs/screenshots/ui-consistency/before/transition-720-z1-0-before.png
+?? docs/screenshots/ui-consistency/before/transition-720-z1-1.png
+?? docs/screenshots/ui-consistency/before/transition-720-z1.5-0-after.png
+?? docs/screenshots/ui-consistency/before/transition-720-z1.5-0-before.png
+?? docs/screenshots/ui-consistency/before/transition-720-z1.5-1.png
+?? docs/screenshots/ui-consistency/checks/focused-unit.txt
+?? docs/screenshots/ui-consistency/checks/format.txt
+?? docs/screenshots/ui-consistency/checks/full-e2e-final.txt
+?? docs/screenshots/ui-consistency/checks/full-e2e-first.txt
+?? docs/screenshots/ui-consistency/checks/lint.txt
+?? docs/screenshots/ui-consistency/checks/ported-e2e.txt
+?? docs/screenshots/ui-consistency/checks/save-watcher-e2e.txt
+?? docs/screenshots/ui-consistency/checks/targeted-e2e.txt
+?? docs/screenshots/ui-consistency/checks/typecheck.txt
+?? docs/screenshots/ui-consistency/checks/unit-baseline-repeats.txt
+?? docs/screenshots/ui-consistency/checks/unit-current-repeats.txt
+?? docs/screenshots/ui-consistency/checks/unit-watcher-failure.txt
+?? docs/screenshots/ui-consistency/checks/watcher-baseline-repeats.txt
+?? docs/screenshots/ui-consistency/checks/watcher-current-repeats.txt
+?? docs/screenshots/ui-consistency/diagnostics/burst-summary.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/burst-traces.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/burst.mjs.txt
+?? docs/screenshots/ui-consistency/diagnostics/controls-summary.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/controls-traces.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/explorer-events.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/explorer-probe.mjs.txt
+?? docs/screenshots/ui-consistency/diagnostics/explorer-scheduled-events.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/explorer-scheduled-probe.mjs.txt
+?? docs/screenshots/ui-consistency/diagnostics/explorer-scheduled-summary.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/explorer-summary.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/identity.json
+?? docs/screenshots/ui-consistency/diagnostics/native-aged-summary.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/native-aged-traces.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/native-aged.mjs.txt
+?? docs/screenshots/ui-consistency/diagnostics/native-corrected-summary.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/native-results.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/native.jsonl.txt
+?? docs/screenshots/ui-consistency/diagnostics/native.mjs.txt
+?? docs/screenshots/ui-consistency/diagnostics/readiness-controls.mjs.txt
+?? docs/screenshots/ui-consistency/diagnostics/saveas-current-results.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/saveas-current-traces.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/saveas-head-results.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/saveas-head-traces.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/saveas-saveas-burst.mjs.txt
+?? docs/screenshots/ui-consistency/diagnostics/saveas-setup-invalid-request-results.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/saveas-setup-invalid-request-traces.json.txt
+?? docs/screenshots/ui-consistency/diagnostics/saveas-ts-loader.mjs.txt
+?? docs/screenshots/ui-consistency/repair1/build.txt
+?? docs/screenshots/ui-consistency/repair1/capture-source-repair0.txt
+?? docs/screenshots/ui-consistency/repair1/extract-saveas.mjs.txt
+?? docs/screenshots/ui-consistency/repair1/final-e2e.txt
+?? docs/screenshots/ui-consistency/repair1/final-focused-format.txt
+?? docs/screenshots/ui-consistency/repair1/final-focused-unit.txt
+?? docs/screenshots/ui-consistency/repair1/final-format-check.txt
+?? docs/screenshots/ui-consistency/repair1/final-lint.txt
+?? docs/screenshots/ui-consistency/repair1/final-test-unit.txt
+?? docs/screenshots/ui-consistency/repair1/final-typecheck.txt
+?? docs/screenshots/ui-consistency/repair1/green-ipc.txt
+?? docs/screenshots/ui-consistency/repair1/green-unit.txt
+?? docs/screenshots/ui-consistency/repair1/independent-native-failure.txt
+?? docs/screenshots/ui-consistency/repair1/independent-repair0.txt
+?? docs/screenshots/ui-consistency/repair1/independent-trace-baseline-4.txt
+?? docs/screenshots/ui-consistency/repair1/independent-trace-baseline-5.txt
+?? docs/screenshots/ui-consistency/repair1/independent-trace-current-5.txt
+?? docs/screenshots/ui-consistency/repair1/independent-trace-current-6.txt
+?? docs/screenshots/ui-consistency/repair1/red-ipc.txt
+?? docs/screenshots/ui-consistency/repair1/red-unit.txt
+?? docs/screenshots/ui-consistency/repair1/saveas-baseline-raw.txt
+?? docs/screenshots/ui-consistency/repair1/saveas-current-raw.txt
+?? docs/screenshots/ui-consistency/repair1/saveas-success-baseline.txt
+?? docs/screenshots/ui-consistency/repair1/saveas-success-current.txt
+?? docs/screenshots/ui-consistency/repair1/trace-baseline-1.txt
+?? docs/screenshots/ui-consistency/repair1/trace-baseline-2.txt
+?? docs/screenshots/ui-consistency/repair1/trace-baseline-3.txt
+?? docs/screenshots/ui-consistency/repair1/trace-baseline-4.txt
+?? docs/screenshots/ui-consistency/repair1/trace-baseline-5.txt
+?? docs/screenshots/ui-consistency/repair1/trace-baseline-6.txt
+?? docs/screenshots/ui-consistency/repair1/trace-current-1.txt
+?? docs/screenshots/ui-consistency/repair1/trace-current-2.txt
+?? docs/screenshots/ui-consistency/repair1/trace-current-3.txt
+?? docs/screenshots/ui-consistency/repair1/trace-current-4.txt
+?? docs/screenshots/ui-consistency/repair1/trace-current-5.txt
+?? docs/screenshots/ui-consistency/repair1/trace-current-6.txt
+?? docs/screenshots/ui-consistency/repair1/trace-watch.mjs.txt
+?? docs/screenshots/ui-consistency/repair1/verify-evidence.mjs.txt
+?? docs/screenshots/ui-consistency/repair2/causal-report.txt
+?? docs/screenshots/ui-consistency/repair2/final-e2e.txt
+?? docs/screenshots/ui-consistency/repair2/final-explorer-error-context.txt
+?? docs/screenshots/ui-consistency/repair2/final-format-check.txt
+?? docs/screenshots/ui-consistency/repair2/final-lint.txt
+?? docs/screenshots/ui-consistency/repair2/final-test-unit.txt
+?? docs/screenshots/ui-consistency/repair2/final-typecheck.txt
+?? docs/screenshots/ui-consistency/repair2/goal-export-alias-report.txt
+?? docs/screenshots/ui-consistency/repair2/green-build.txt
+?? docs/screenshots/ui-consistency/repair2/green-ipc.txt
+?? docs/screenshots/ui-consistency/repair2/green-unit.txt
+?? docs/screenshots/ui-consistency/repair2/red-ipc.txt
+?? docs/screenshots/ui-consistency/repair2/red-unit-corrected.txt
+?? docs/screenshots/ui-consistency/repair2/red-unit.txt
+?? docs/screenshots/ui-consistency/repair2/source-repair1.txt
+?? docs/screenshots/ui-consistency/repair3/after/dark-en-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/repair3/after/dark-en-button-focus-visible.png
+?? docs/screenshots/ui-consistency/repair3/after/dark-en-button-hover.png
+?? docs/screenshots/ui-consistency/repair3/after/dark-en-tree-focused.png
+?? docs/screenshots/ui-consistency/repair3/after/dark-ru-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/repair3/after/dark-ru-button-focus-visible.png
+?? docs/screenshots/ui-consistency/repair3/after/dark-ru-button-hover.png
+?? docs/screenshots/ui-consistency/repair3/after/dark-ru-tree-focused.png
+?? docs/screenshots/ui-consistency/repair3/after/empty-and-unsupported-folders.png
+?? docs/screenshots/ui-consistency/repair3/after/light-en-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/repair3/after/light-en-button-focus-visible.png
+?? docs/screenshots/ui-consistency/repair3/after/light-en-button-hover.png
+?? docs/screenshots/ui-consistency/repair3/after/light-en-tree-focused.png
+?? docs/screenshots/ui-consistency/repair3/after/light-ru-720-z1.5-min.png
+?? docs/screenshots/ui-consistency/repair3/after/light-ru-button-focus-visible.png
+?? docs/screenshots/ui-consistency/repair3/after/light-ru-button-hover.png
+?? docs/screenshots/ui-consistency/repair3/after/light-ru-empty-root.png
+?? docs/screenshots/ui-consistency/repair3/after/light-ru-tree-focused.png
+?? docs/screenshots/ui-consistency/repair3/after/measurements.json
+?? docs/screenshots/ui-consistency/repair3/after/narrow-End-End.png
+?? docs/screenshots/ui-consistency/repair3/after/narrow-End-Enter.png
+?? docs/screenshots/ui-consistency/repair3/after/narrow-Home-Enter.png
+?? docs/screenshots/ui-consistency/repair3/after/narrow-measurements.json
+?? docs/screenshots/ui-consistency/repair3/after/transition-1280-z1-0-after.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-1280-z1-0-before.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-1280-z1-1.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-1280-z1.5-0-after.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-1280-z1.5-0-before.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-1280-z1.5-1.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-720-z1-0-after.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-720-z1-0-before.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-720-z1-1.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-720-z1.5-0-after.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-720-z1.5-0-before.png
+?? docs/screenshots/ui-consistency/repair3/after/transition-720-z1.5-1.png
+?? docs/screenshots/ui-consistency/repair3/approved-before-plan.txt
+?? docs/screenshots/ui-consistency/repair3/architect-guard-handoff.txt
+?? docs/screenshots/ui-consistency/repair3/before-identity.txt
+?? docs/screenshots/ui-consistency/repair3/build-identity.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/capture-end-identity.txt
+?? docs/screenshots/ui-consistency/repair3/capture-format.txt
+?? docs/screenshots/ui-consistency/repair3/capture-main.txt
+?? docs/screenshots/ui-consistency/repair3/capture-manifest.txt
+?? docs/screenshots/ui-consistency/repair3/capture-narrow-probe.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/capture-narrow.txt
+?? docs/screenshots/ui-consistency/repair3/capture-probe.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/capture-start-identity.txt
+?? docs/screenshots/ui-consistency/repair3/final-e2e.txt
+?? docs/screenshots/ui-consistency/repair3/final-evidence.txt
+?? docs/screenshots/ui-consistency/repair3/final-format-evidence.txt
+?? docs/screenshots/ui-consistency/repair3/final-format.txt
+?? docs/screenshots/ui-consistency/repair3/final-geometry-corrected.txt
+?? docs/screenshots/ui-consistency/repair3/final-geometry.txt
+?? docs/screenshots/ui-consistency/repair3/final-lint-corrected.txt
+?? docs/screenshots/ui-consistency/repair3/final-lint.txt
+?? docs/screenshots/ui-consistency/repair3/final-scoped-typecheck.txt
+?? docs/screenshots/ui-consistency/repair3/final-typecheck.txt
+?? docs/screenshots/ui-consistency/repair3/final-unit.txt
+?? docs/screenshots/ui-consistency/repair3/green-native-trace.txt
+?? docs/screenshots/ui-consistency/repair3/green-suppressed-trace.txt
+?? docs/screenshots/ui-consistency/repair3/green-trace-summary.txt
+?? docs/screenshots/ui-consistency/repair3/implementation-final-format.txt
+?? docs/screenshots/ui-consistency/repair3/implementation-focused.txt
+?? docs/screenshots/ui-consistency/repair3/implementation-format.txt
+?? docs/screenshots/ui-consistency/repair3/implementation-initial-focused.txt
+?? docs/screenshots/ui-consistency/repair3/implementation-scoped-typecheck.txt
+?? docs/screenshots/ui-consistency/repair3/metadata-format.txt
+?? docs/screenshots/ui-consistency/repair3/metadata-initial-focused.txt
+?? docs/screenshots/ui-consistency/repair3/native-control-trace.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-before-source.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-format-check.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-format-write.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-lint-final.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-lint.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-phase-identity.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-trace-summary.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-typecheck-final.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-typecheck-initial.txt
+?? docs/screenshots/ui-consistency/repair3/native-red-typecheck.txt
+?? docs/screenshots/ui-consistency/repair3/native-suppressed-trace.txt
+?? docs/screenshots/ui-consistency/repair3/policy-format.txt
+?? docs/screenshots/ui-consistency/repair3/policy-lint.txt
+?? docs/screenshots/ui-consistency/repair3/policy-phase-identity.txt
+?? docs/screenshots/ui-consistency/repair3/policy-typecheck.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/DirectoryExplorer.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/FileService.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/FileWatcher.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/SerialQueue.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/adapter.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/constants.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/errors.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/evidence-hashes.json.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/explorer.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/i18n.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/load-512-no-counters.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/load-missing-original-native.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/load-missing-suppressed.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/load-summary.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/load.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/portable-identity.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/prepare.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/probe.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/queue-controls.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/queue-controls.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/raw-electron-250-suppressed.json.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/raw-node-100-suppressed.json.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/raw-node-250-natural.json.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/raw-node-250-suppressed.json.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/root-symlink-original-control.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/root-symlink.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/root-symlink.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/sources.json.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/summary-electron250.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/summary-node100-incomplete-root-symlink.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/summary-node100.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/summary-node250-natural.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/preprod/summary-node250.jsonl.txt
+?? docs/screenshots/ui-consistency/repair3/red-policy-terminal-after-reader.txt
+?? docs/screenshots/ui-consistency/repair3/red-policy.txt
+?? docs/screenshots/ui-consistency/repair3/red-save-as-native-delivery.txt
+?? docs/screenshots/ui-consistency/repair3/source-repair2.txt
+?? docs/screenshots/ui-consistency/repair3/tsconfig.implementation.json.txt
+?? docs/screenshots/ui-consistency/repair3/tsconfig.native-red.json.txt
+?? docs/screenshots/ui-consistency/repair3/tsconfig.policy.json.txt
+?? docs/screenshots/ui-consistency/repair3/verify-evidence.mjs.txt
+?? docs/screenshots/ui-consistency/repair3/verify-geometry.mjs.txt
+?? docs/screenshots/ui-consistency/repair4/FileWatcher-repair3.ts.txt
+?? docs/screenshots/ui-consistency/repair4/before-identity.txt
+?? docs/screenshots/ui-consistency/repair4/build-identity.txt
+?? docs/screenshots/ui-consistency/repair4/diff-before.patch.txt
+?? docs/screenshots/ui-consistency/repair4/external-green.txt
+?? docs/screenshots/ui-consistency/repair4/external-red.txt
+?? docs/screenshots/ui-consistency/repair4/final-e2e.txt
+?? docs/screenshots/ui-consistency/repair4/final-evidence.txt
+?? docs/screenshots/ui-consistency/repair4/final-focused.txt
+?? docs/screenshots/ui-consistency/repair4/final-format-evidence.txt
+?? docs/screenshots/ui-consistency/repair4/final-format.txt
+?? docs/screenshots/ui-consistency/repair4/final-lint.txt
+?? docs/screenshots/ui-consistency/repair4/final-scoped-typecheck.txt
+?? docs/screenshots/ui-consistency/repair4/final-typecheck.txt
+?? docs/screenshots/ui-consistency/repair4/final-unit.txt
+?? docs/screenshots/ui-consistency/repair4/finalize-manifest.mjs.txt
+?? docs/screenshots/ui-consistency/repair4/green-coherence.txt
+?? docs/screenshots/ui-consistency/repair4/historical-geometry.txt
+?? docs/screenshots/ui-consistency/repair4/independent-identity.txt
+?? docs/screenshots/ui-consistency/repair4/independent/commands.txt
+?? docs/screenshots/ui-consistency/repair4/independent/e2e.txt
+?? docs/screenshots/ui-consistency/repair4/independent/evidence-before.txt
+?? docs/screenshots/ui-consistency/repair4/independent/evidence-final.txt
+?? docs/screenshots/ui-consistency/repair4/independent/evidence-rebuilt.txt
+?? docs/screenshots/ui-consistency/repair4/independent/focused.txt
+?? docs/screenshots/ui-consistency/repair4/independent/format-check.txt
+?? docs/screenshots/ui-consistency/repair4/independent/geometry.txt
+?? docs/screenshots/ui-consistency/repair4/independent/identity-after.json.txt
+?? docs/screenshots/ui-consistency/repair4/independent/identity-before.json.txt
+?? docs/screenshots/ui-consistency/repair4/independent/lint.txt
+?? docs/screenshots/ui-consistency/repair4/independent/staged-missing-probe.mjs.txt
+?? docs/screenshots/ui-consistency/repair4/independent/staged-missing-probe.txt
+?? docs/screenshots/ui-consistency/repair4/independent/status-before.txt
+?? docs/screenshots/ui-consistency/repair4/independent/trace-summary.json.txt
+?? docs/screenshots/ui-consistency/repair4/independent/tsconfig.implementation.json.txt
+?? docs/screenshots/ui-consistency/repair4/independent/typecheck-scoped.txt
+?? docs/screenshots/ui-consistency/repair4/independent/typecheck.txt
+?? docs/screenshots/ui-consistency/repair4/independent/unit.txt
+?? docs/screenshots/ui-consistency/repair4/independent/verified-identity.json.txt
+?? docs/screenshots/ui-consistency/repair4/plan-repair3.txt
+?? docs/screenshots/ui-consistency/repair4/production-diff.txt
+?? docs/screenshots/ui-consistency/repair4/provenance.txt
+?? docs/screenshots/ui-consistency/repair4/red-coherence.txt
+?? docs/screenshots/ui-consistency/repair4/red-format.txt
+?? docs/screenshots/ui-consistency/repair4/red-identity.txt
+?? docs/screenshots/ui-consistency/repair4/source-repair3.txt
+?? docs/screenshots/ui-consistency/repair4/status-before.txt
+?? docs/screenshots/ui-consistency/repair4/tsconfig.tests.json.txt
+?? docs/screenshots/ui-consistency/repair4/verify-evidence.mjs.txt
+?? docs/screenshots/ui-consistency/source.json
+?? tests/e2e/formatAdmission.spec.ts
+?? tests/e2e/recoveryWriteGuard.spec.ts
+?? tests/e2e/uiConsistency.spec.ts
+?? tests/unit/directoryExplorerPolicy.spec.ts
+?? tests/unit/directoryMetadataPolicy.spec.ts
+?? tests/unit/directorySymlink.spec.ts
+?? tests/unit/explorerStorePolicy.spec.ts
+?? tests/unit/fileMetadataCoherence.spec.ts
+?? tests/unit/fileMetadataPolicy.spec.ts
+?? tests/unit/legacyRecovery.spec.ts
+?? tests/unit/saveAsNativeDelivery.spec.ts
+?? tests/unit/stagedFileMetadata.spec.ts

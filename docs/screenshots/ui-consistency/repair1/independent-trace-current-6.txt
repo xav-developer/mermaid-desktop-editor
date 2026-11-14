@@ -1,0 +1,111 @@
+
+> mermaid-desktop-editor@0.3.0 test:unit
+> vitest run
+
+
+ RUN  v5.0.5 /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-independent-1iZ5cg/current
+
+ ✓ tests/unit/exportExtras.spec.ts (5 tests) 120ms
+ ✓ tests/unit/explorerStore.spec.ts (12 tests) 321ms
+ ✓ tests/unit/improvements.spec.ts (11 tests) 365ms
+ ✓ tests/unit/nextImprovements.spec.ts (25 tests) 43ms
+ ✓ tests/unit/settingsStore.spec.ts (4 tests) 408ms
+   ✓ renderer settingsStore (4)
+     ✓ переключает тему и отправляет в Main обычный объект 403ms
+ ✓ tests/unit/editorFocus.spec.ts (3 tests) 101ms
+ ✓ tests/unit/explorerHandlers.spec.ts (5 tests) 68ms
+ ✓ tests/unit/editorRedo.spec.ts (3 tests) 81ms
+ ✓ tests/unit/mermaidMatrix.spec.ts (23 tests) 491ms
+   ✓ Mermaid matrix (mermaid@12.2.0) (23)
+     ✓ parses every fixture into the expected diagram id 409ms
+ ✓ tests/unit/signing.spec.ts (3 tests) 80ms
+ ✓ tests/unit/documentViewMigration.spec.ts (7 tests) 44ms
+ ✓ tests/unit/legacyRecovery.spec.ts (9 tests) 27ms
+ ✓ tests/unit/releasePreflight.spec.ts (28 tests) 31ms
+ ✓ tests/unit/fileService.spec.ts (9 tests) 31ms
+ ✓ tests/unit/documentStore.spec.ts (57 tests) 59ms
+ ✓ tests/unit/settings.spec.ts (7 tests) 32ms
+ ✓ tests/unit/renderHost.spec.ts (7 tests) 10ms
+ ✓ tests/unit/validators.spec.ts (13 tests) 7ms
+ ✓ tests/unit/windowClose.spec.ts (3 tests) 8ms
+ ✓ tests/unit/explorerSettings.spec.ts (2 tests) 4ms
+ ✓ tests/unit/exportMath.spec.ts (3 tests) 12ms
+ ✓ tests/unit/sanitizeSvg.spec.ts (7 tests) 19ms
+ ✓ tests/unit/mermaidScheduling.spec.ts (2 tests) 4ms
+stdout | tests/unit/directoryExplorer.spec.ts > большой каталог не обрезается; глубокий путь не использует рекурсивный JS обход
+Проводник: 1200 файлов + глубина 40, 16 мс
+
+ ✓ tests/unit/directoryExplorer.spec.ts (22 tests) 1837ms
+ ✓ tests/unit/fileWatcher.spec.ts (11 tests) 2764ms
+   ✓ repair1: watcher error unpublished, physical rename, external 432ms
+   ✓ repair1: watcher error pending, physical rename, external 475ms
+   ✓ repair1: missing → rename того же inode публикуется; повторный candidate не создаёт дубликаты 592ms
+ ✓ tests/unit/quit.spec.ts (24 tests) 2876ms
+ ❯ tests/unit/docHandlers.spec.ts (40 tests | 1 failed) 8064ms
+   ✓ общая admission отклоняет .md до read/registry/watch/recent 12ms
+   ✓ общая admission отклоняет .MD до read/registry/watch/recent 5ms
+   ✓ общая admission отклоняет .mD до read/registry/watch/recent 6ms
+   ✓ mixed OpenDialog продолжает допустимые файлы после Markdown 13ms
+   ✓ docNew format=markdown отклоняется до registry 5ms
+   ✓ docNew format=unknown отклоняется до registry 1ms
+   ✓ docNew format=null отклоняется до registry 0ms
+   ✓ canonical .MD закрыт для open/SaveAs/rebind/read/write, другие aliases допустимы 3ms
+   ✓ SaveAs отвергает явный .md до ensureExtension; bare name получает .mmd 14ms
+   ✓ SaveAs dialog старого окна не пишет после close/reopen 53ms
+   ✓ Save mutation удерживает drain до finishWrite; shutdown до write не меняет цель 4ms
+   ✓ shutdown не прерывает уже начатый Save и ждёт watcher completion 63ms
+   ✓ повторное изменение диска после keep(D1) возвращает D2 без перезаписи 2ms
+   ✓ две Save As на одну цель не записывают разные документы параллельно 62ms
+   ✓ Save As повторно проверяет показанную версию после подтверждения перезаписи 3ms
+   ✓ открытие цели во время Save As не создаёт второй документ с тем же путём 66ms
+   ✓ чтение конфликта поддерживает canonical target без Mermaid расширения 7ms
+   ✓ IPC отклоняет другой renderer и subframe до файловых операций 2ms
+   ✓ repair2: отклонённый rename (reserved) повторяется без изменения candidate 424ms
+   ✓ repair2: отклонённый rename (throw) повторяется без изменения candidate 421ms
+   ✓ snapshot, уже прочитанный до beginWrite, входит в Save outcome и публикуется один раз 220ms
+   ✓ Save As сохраняет наблюдения до завершения recent-files, а не только writeAtomic 217ms
+   × удаление сразу после создания файла через Save As остаётся наблюдаемым 1021ms
+   ✓ отмена Save As сохраняет наблюдаемое изменение исходной привязки 59ms
+   ✓ Save As освобождает reservation даже при ошибке final reconcile 4ms
+   ✓ Save после подтверждения CONFLICT snapshot не считает этот же snapshot новым внешним изменением 69ms
+   ✓ реальное appeared после own rename не теряется при ошибке/успехе Save 587ms
+   ✓ реальное rebound после own rename не теряется при ошибке/успехе Save 439ms
+   ✓ save: реальные rename/read до завершения Save, own 283ms
+   ✓ save: реальные rename/read до завершения Save, external 697ms
+   ✓ save: реальные rename/read до завершения Save, missing 276ms
+   ✓ save: реальные rename/read до завершения Save, failure 221ms
+   ✓ saveAsSame: реальные rename/read до завершения Save, own 273ms
+   ✓ saveAsSame: реальные rename/read до завершения Save, external 693ms
+   ✓ saveAsSame: реальные rename/read до завершения Save, missing 278ms
+   ✓ saveAsSame: реальные rename/read до завершения Save, failure 227ms
+   ✓ saveAsNew: реальные rename/read до завершения Save, own 232ms
+   ✓ saveAsNew: реальные rename/read до завершения Save, external 648ms
+   ✓ saveAsNew: реальные rename/read до завершения Save, missing 227ms
+   ✓ saveAsNew: реальные rename/read до завершения Save, failure 225ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/docHandlers.spec.ts > удаление сразу после создания файла через Save As остаётся наблюдаемым
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'file:missing', ObjectContaining{…} ]
+
+Number of calls: 0
+
+ ❯ tests/unit/docHandlers.spec.ts:577:22
+    575|   await fs.rm(target)
+    576|   await vi.waitFor(() =>
+    577|     expect(ctx.send).toHaveBeenCalledWith(
+       |                      ^
+    578|       EVENTS.fileMissing,
+    579|       expect.objectContaining({ docId: record.docId })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 26 passed (27)
+      Tests  1 failed | 344 passed (345)
+   Start at  02:23:07
+   Duration  8.30s (tests 86%, environment 9%, import 3%, transform 1%)
+
+    Isolate  27 workers spawned · ~213ms startup each (spawn + environment, per file)
+             at least ~427ms faster with isolate: false — reuses workers across files instead of one per file
+

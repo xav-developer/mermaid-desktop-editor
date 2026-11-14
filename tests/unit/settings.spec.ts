@@ -65,8 +65,8 @@ describe('SettingsStore', () => {
     expected.editor = { fontSize: 19, indent: 4, wrap: false }
     expected.ui = { ...expected.ui, theme: 'dark', language: 'en', previewZoom: 2, splitRatio: 0.65 }
     expected.window = { x: 32, y: 48, width: 1440, height: 900, maximized: true }
-    expected.recentFiles = ['/work/a.md']
-    expected.session = { openPaths: ['/work/a.md'], activePath: '/work/a.md' }
+    expected.recentFiles = ['/work/a.mmd']
+    expected.session = { openPaths: ['/work/a.mmd'], activePath: '/work/a.mmd' }
     await fs.writeFile(
       file,
       JSON.stringify({ ...expected, export: { pngScale: 3, pngBackground: 'transparent' } })

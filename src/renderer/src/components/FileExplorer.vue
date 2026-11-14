@@ -134,12 +134,19 @@ watch(
   <aside ref="panel" class="explorer" :style="{ flexBasis: `${width}px` }" :aria-label="t('explorer')">
     <div class="explorer__header">
       <strong>{{ t('explorer') }}</strong>
-      <button type="button" :title="t('openFolder')" :aria-label="t('openFolder')" @click="emit('choose')">
+      <button
+        class="tool-btn tool-btn--compact-icon"
+        type="button"
+        :title="t('openFolder')"
+        :aria-label="t('openFolder')"
+        @click="emit('choose')"
+      >
         <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
           <path d="M9 4H6L4.5 2.5h-3v11h9l2-6H4l-2.5 6M12 1v5m-2-2 2 2 2-2" />
         </svg>
       </button>
       <button
+        class="tool-btn tool-btn--compact-icon"
         type="button"
         :title="t('expandBranch')"
         :aria-label="t('expandBranch')"
@@ -151,6 +158,7 @@ watch(
         </svg>
       </button>
       <button
+        class="tool-btn tool-btn--compact-icon"
         type="button"
         :title="t('collapseBranch')"
         :aria-label="t('collapseBranch')"
@@ -162,7 +170,12 @@ watch(
         </svg>
       </button>
     </div>
-    <button v-if="!store.state.rootPath" class="explorer__choose" type="button" @click="emit('choose')">
+    <button
+      v-if="!store.state.rootPath"
+      class="tool-btn explorer__choose"
+      type="button"
+      @click="emit('choose')"
+    >
       {{ t('openFolder') }}
     </button>
     <div v-if="store.state.running" role="status">
@@ -202,6 +215,7 @@ watch(
         <div class="explorer__label" @click="select(node)" @dblclick="activate(node)">
           <button
             v-if="node.kind === 'directory'"
+            class="tool-btn tool-btn--tree-chevron"
             type="button"
             tabindex="-1"
             :title="t(store.state.expanded.has(node.relativePath) ? 'collapseFolder' : 'expandFolder')"
@@ -233,14 +247,7 @@ watch(
           ></span>
         </div>
         <span
-          v-if="
-            node.loading ||
-            node.error ||
-            detailSpace?.node === node ||
-            (node.kind === 'directory' &&
-              store.state.expanded.has(node.relativePath) &&
-              node.children?.length === 0)
-          "
+          v-if="node.loading || node.error || detailSpace?.node === node"
           class="explorer__detail"
           :style="{ minHeight: detailSpace?.node === node ? `${detailSpace.height}px` : undefined }"
           :role="node.error ? 'alert' : undefined"
@@ -254,11 +261,10 @@ watch(
           }}</template>
           <template v-else-if="node.error">
             {{ errorText(node.error) }}
-            <button type="button" @click.stop="retryNode(node)" @dblclick.stop>
+            <button class="tool-btn" type="button" @click.stop="retryNode(node)" @dblclick.stop>
               {{ t('explorerRetry') }}
             </button>
           </template>
-          <template v-else-if="node.children?.length === 0">{{ t('explorerEmpty') }}</template>
         </span>
       </div>
     </div>

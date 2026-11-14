@@ -1,0 +1,50 @@
+[
+  {
+    "source": "src/main/services/FileWatcher.ts",
+    "sha256": "87737b18eea6bf5294584dc6cafb9894dbaf1c83d14ac57c90f99a7a9741273e",
+    "diagnosticCopy": "FileWatcher.mjs",
+    "hooks": "optional native callback suppression"
+  },
+  {
+    "source": "src/main/services/FileService.ts",
+    "sha256": "e7707937c01894f1949cbaad7d0bae9426993b850b10b4cc0c2c35bc9d1230e4",
+    "diagnosticCopy": "FileService.mjs",
+    "hooks": "transpile only"
+  },
+  {
+    "source": "src/main/services/DirectoryExplorer.ts",
+    "sha256": "4e0ccf2f69e1920f6d7d5eff985e383a4f7cbd1d4a577c7d3d66a0acd3c1125e",
+    "diagnosticCopy": "DirectoryExplorer.mjs",
+    "hooks": "baseline hook + expose existing changed closure + optional native callback suppression"
+  },
+  {
+    "source": "src/shared/SerialQueue.ts",
+    "sha256": "95f058527fbd1a33f06420f1a4f23cdf5791876e46b6b1c88104915cb8af4904",
+    "diagnosticCopy": "SerialQueue.mjs",
+    "hooks": "transpile only"
+  },
+  {
+    "source": "src/shared/errors.ts",
+    "sha256": "ffb2bb4b12edbe0c2838c1587aaf8a6cd1d6d62d7798e9b5236cb336a94c3776",
+    "diagnosticCopy": "errors.mjs",
+    "hooks": "transpile only"
+  },
+  {
+    "source": "src/shared/constants.ts",
+    "sha256": "23388932e24dd49746a5ab2593f78550f075f5dfd0ba7404f3155278ebd391a5",
+    "diagnosticCopy": "constants.mjs",
+    "hooks": "transpile only"
+  },
+  {
+    "source": "src/shared/explorer.ts",
+    "sha256": "45f0cc15026f2fde7d4339444e4ceb20b7b2b10d5acf5f6e303827590c2b30fe",
+    "diagnosticCopy": "explorer.mjs",
+    "hooks": "transpile only"
+  },
+  {
+    "source": "src/shared/i18n.ts",
+    "sha256": "560912d133ad7d80c81d3b6b1e3603f3c58d561dd917e5686668a0745ae386ef",
+    "diagnosticCopy": "i18n.mjs",
+    "hooks": "transpile only"
+  }
+]

@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import nodeFs, { promises as fs } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
+import path from 'node:path'
+import os from 'node:os'
+import { FSWatcher } from 'chokidar'
+import { DirectoryExplorer } from '../../src/main/services/DirectoryExplorer'
+import type { ExplorerInvalidation } from '@shared/explorer'
+
+const delivery = vi.hoisted(() => ({
+  raw: [] as string[],
+  rejected: [] as string[]
+}))
+// Настоящий Chokidar; wrapper только наблюдает approved ignored predicate.
+vi.mock('chokidar', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('chokidar')>()
+  return {
+    ...actual,
+    watch: ((target, options) => {
+      const ignored = options?.ignored
+      if (typeof ignored !== 'function') throw new Error('Ожидался exact-target symlink guard')
+      const watcher = actual.watch(target, {
+        ...options,
+        ignored: (candidate, stats) => {
+          const result = ignored(candidate, stats)
+          if (result) delivery.rejected.push(candidate)
+          return result
+        }
+      })
+      watcher.on('raw', () => delivery.raw.push(String(target)))
+      return watcher
+    }) as typeof actual.watch
+  }
+})
+
+describe.skipIf(process.platform !== 'darwin')('real backend: target → symlink', () => {
+  let dir: string
+  let explorer: DirectoryExplorer
+  let events: ExplorerInvalidation[]
+  let suppressed: boolean
+  let callbacks: Array<{ path: string; delivered: boolean }>
+  let closes: Array<{ done: boolean; promise: Promise<void> }>
+  beforeEach(async () => {
+    dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mde-dir-symlink-')))
+    events = []
+    callbacks = []
+    closes = []
+    suppressed = false
+    delivery.raw.length = 0
+    delivery.rejected.length = 0
+    const watch = nodeFs.watch
+    vi.spyOn(nodeFs, 'watch').mockImplementation(((
+      target: nodeFs.PathLike,
+      options?: nodeFs.WatchOptions | BufferEncoding | 'buffer' | nodeFs.WatchListener<string | Buffer>,
+      listener?: nodeFs.WatchListener<string | Buffer>
+    ) => {
+      const callback = typeof options === 'function' ? options : listener
+      const wrapped: nodeFs.WatchListener<string | Buffer> = (event, name) => {
+        callbacks.push({ path: String(target), delivered: !suppressed })
+        if (!suppressed) callback?.(event, name)
+      }
+      return typeof options === 'function' ? watch(target, wrapped) : watch(target, options ?? null, wrapped)
+    }) as typeof nodeFs.watch)
+    syncBuiltinESMExports()
+    const close = FSWatcher.prototype.close
+    vi.spyOn(FSWatcher.prototype, 'close').mockImplementation(function (this: FSWatcher) {
+      const closing = { done: false, promise: close.call(this) }
+      closes.push(closing)
+      void closing.promise.then(() => {
+        closing.done = true
+      })
+      return closing.promise
+    })
+    explorer = new DirectoryExplorer(
+      { rootPath: null, visible: false, width: 240 },
+      (event) => events.push(event),
+      async () => undefined
+    )
+  })
+  afterEach(async () => {
+    await explorer.dispose()
+    await Promise.all(closes.map((close) => close.promise))
+    vi.restoreAllMocks()
+    syncBuiltinESMExports()
+    await fs.rm(dir, { recursive: true, force: true })
+  })
+
+  for (const relativePath of ['', 'branch']) {
+    it.each(['native', 'suppressed'] as const)(
+      `${relativePath || 'root'} / %s: unavailable, actual close, retry и child links`,
+      async (mode) => {
+        suppressed = mode === 'suppressed'
+        const root = path.join(dir, 'root')
+        const target = relativePath ? path.join(root, relativePath) : root
+        const moved = path.join(dir, 'old')
+        await fs.mkdir(target, { recursive: true })
+        await fs.writeFile(path.join(target, 'a.mmd'), 'base')
+        await fs.symlink(path.join(target, 'a.mmd'), path.join(target, 'alias.mmd'))
+        await fs.symlink(target, path.join(target, 'cycle'), 'dir')
+        const alias = path.join(dir, 'root-alias')
+        await fs.symlink(root, alias, 'dir')
+        expect(await explorer.choose(alias)).toMatchObject({ ok: true, state: { rootPath: root } })
+        const request = { generation: explorer.snapshot().generation, relativePath }
+        explorer.setDisplayed(request.generation, relativePath ? ['', relativePath] : [''])
+        if (relativePath)
+          expect(await explorer.read({ ...request, relativePath: '' })).toMatchObject({ ok: true })
+        expect(await explorer.read(request)).toMatchObject({
+          ok: true,
+          entries: expect.arrayContaining([
+            expect.objectContaining({ name: 'a.mmd', kind: 'file' }),
+            expect.objectContaining({
+              name: 'alias.mmd',
+              kind: 'file',
+              canonicalPath: path.join(target, 'a.mmd')
+            }),
+            expect.objectContaining({ name: 'cycle', kind: 'directory-link' })
+          ])
+        })
+        delivery.raw.length = 0
+        callbacks.length = 0
+        const started = performance.now()
+        await fs.rename(target, moved)
+        await fs.symlink(moved, target, 'dir')
+        if (mode === 'native') {
+          // Только diagnostic control: гарантируем rescan старого OS inode, не workaround приложения.
+          await fs.writeFile(path.join(moved, 'a.mmd'), 'native conversion probe')
+          await vi.waitFor(() => expect(delivery.rejected).toContain(target))
+          expect(delivery.raw).toContain(target)
+          expect(delivery.rejected.every((candidate) => candidate === target)).toBe(true)
+        }
+        await vi.waitFor(() => expect(events.some((event) => event.relativePath === relativePath)).toBe(true))
+        expect(await explorer.read(request)).toMatchObject({ ok: false, error: 'unavailable' })
+        await vi.waitFor(() => expect(closes.length > 0 && closes.every((close) => close.done)).toBe(true))
+        console.info(
+          'TARGET_SYMLINK_TRACE',
+          JSON.stringify({
+            mode,
+            relativePath,
+            unavailableAndClosedMs: performance.now() - started,
+            callbacks,
+            raw: delivery.raw,
+            rejected: delivery.rejected,
+            closes: closes.map((close) => close.done)
+          })
+        )
+        if (suppressed) {
+          expect(callbacks.length).toBeGreaterThan(0)
+          expect(callbacks.every((event) => !event.delivered)).toBe(true)
+          expect(delivery.raw).toEqual([])
+        }
+        await fs.unlink(target)
+        if (relativePath) await fs.mkdir(target)
+        else await fs.rename(moved, target)
+        expect(await explorer.read(request)).toMatchObject({ ok: true })
+        events.length = 0
+        await fs.writeFile(path.join(target, 'followup.mmd'), 'after retry')
+        await vi.waitFor(() => expect(events.some((event) => event.relativePath === relativePath)).toBe(true))
+        const result = await explorer.read(request)
+        expect(result).toMatchObject({
+          ok: true,
+          entries: expect.arrayContaining([expect.objectContaining({ name: 'followup.mmd' })])
+        })
+        let disposed = false
+        const closing = explorer.dispose().then(() => {
+          disposed = true
+        })
+        await vi.waitFor(() => expect(disposed).toBe(true))
+        await closing
+      }
+    )
+  }
+})

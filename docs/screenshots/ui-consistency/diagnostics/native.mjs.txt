@@ -1,0 +1,103 @@
+import fs from "node:fs";
+import { promises as fsp } from "node:fs";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { watch as chokidar } from "/Users/krok/Job/PHPStorm/distribute/mmd/node_modules/chokidar/index.js";
+
+const base = path.dirname(new URL(import.meta.url).pathname);
+const output = path.join(base, "native.jsonl");
+const results = [];
+const modes = [
+  "native-immediate",
+  "native-settled",
+  "native-close-other",
+  "native-open-other",
+  "chokidar-ready",
+  "chokidar-close-other",
+];
+for (const mode of modes) {
+  for (let run = 0; run < 8; run++) {
+    const root = await fsp.mkdtemp(path.join(base, "fixture-"));
+    const target = path.join(root, "target.mmd");
+    const sibling = await fsp.mkdtemp(path.join(base, "other-"));
+    await fsp.writeFile(target, "original");
+    const start = performance.now();
+    const rows = [];
+    const log = (event, data = {}) =>
+      rows.push({ ms: performance.now() - start, event, ...data });
+    let watcher, other;
+    if (mode.includes("close-other")) {
+      other = fs.watch(sibling, () => {});
+    }
+    if (mode.startsWith("chokidar")) {
+      watcher = chokidar(root, {
+        depth: 0,
+        ignoreInitial: true,
+        atomic: true,
+        awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 },
+      });
+      watcher.on("raw", (event, filename) =>
+        log("raw", { eventType: event, filename }),
+      );
+      watcher.on("all", (event, filename) =>
+        log("all", { eventType: event, filename }),
+      );
+      await new Promise((resolve, reject) => {
+        watcher.once("ready", resolve);
+        watcher.once("error", reject);
+      });
+      log("ready");
+    } else {
+      watcher = fs.watch(root, (event, filename) =>
+        log("raw", { eventType: event, filename }),
+      );
+      log("watch-return");
+    }
+    if (mode !== "native-immediate" && mode !== "chokidar-ready") {
+      await delay(150);
+    }
+    log("unlink-start");
+    await fsp.unlink(target);
+    log("unlink-done");
+    if (mode.includes("close-other")) {
+      other.close();
+      log("other-close");
+    }
+    if (mode.includes("open-other")) {
+      other = fs.watch(sibling, () => {});
+      log("other-open");
+    }
+    await delay(1100);
+    const unlinkStart = rows.find((r) => r.event === "unlink-start").ms;
+    const observed = rows.some(
+      (r) =>
+        r.ms >= unlinkStart &&
+        ((r.event === "raw" && r.filename === "target.mmd") ||
+          (r.event === "all" && r.eventType === "unlink")),
+    );
+    results.push({ mode, run, observed });
+    fs.appendFileSync(
+      output,
+      JSON.stringify({ mode, run, observed, rows }) + "\n",
+    );
+    await watcher.close();
+    other?.close();
+    await fsp.rm(root, { recursive: true });
+    await fsp.rm(sibling, { recursive: true });
+  }
+}
+console.log(
+  JSON.stringify(
+    {
+      versions: process.versions,
+      results,
+      summary: modes.map((mode) => ({
+        mode,
+        delivered: results.filter((r) => r.mode === mode && r.observed).length,
+        total: 8,
+      })),
+    },
+    null,
+    2,
+  ),
+);

@@ -1,0 +1,168 @@
+{
+  "result": "PASS: 33 новых PNG; 0→1→0 стабильны и совпадают с Repair 0 after; loading отделён; темы/языки/состояния и узкие панели присутствуют",
+  "groups": [
+    {
+      "width": 1280,
+      "zoom": 1,
+      "boundaries": {
+        ".tab-strip": {
+          "y": 0,
+          "height": 40,
+          "bottom": 40
+        },
+        ".workspace-toolbar": {
+          "y": 40,
+          "height": 35,
+          "bottom": 75
+        },
+        ".workspace": {
+          "y": 75,
+          "height": 669,
+          "bottom": 744
+        },
+        ".explorer-workspace": {
+          "y": 75,
+          "height": 669,
+          "bottom": 744
+        }
+      }
+    },
+    {
+      "width": 1280,
+      "zoom": 1.5,
+      "boundaries": {
+        ".tab-strip": {
+          "y": 0,
+          "height": 40,
+          "bottom": 40
+        },
+        ".workspace-toolbar": {
+          "y": 40,
+          "height": 35,
+          "bottom": 75
+        },
+        ".workspace": {
+          "y": 75,
+          "height": 413,
+          "bottom": 488
+        },
+        ".explorer-workspace": {
+          "y": 75,
+          "height": 413,
+          "bottom": 488
+        }
+      }
+    },
+    {
+      "width": 720,
+      "zoom": 1,
+      "boundaries": {
+        ".tab-strip": {
+          "y": 0,
+          "height": 40,
+          "bottom": 40
+        },
+        ".workspace-toolbar": {
+          "y": 40,
+          "height": 35,
+          "bottom": 75
+        },
+        ".workspace": {
+          "y": 75,
+          "height": 349,
+          "bottom": 424
+        },
+        ".explorer-workspace": {
+          "y": 75,
+          "height": 349,
+          "bottom": 424
+        }
+      }
+    },
+    {
+      "width": 720,
+      "zoom": 1.5,
+      "boundaries": {
+        ".tab-strip": {
+          "y": 0,
+          "height": 40,
+          "bottom": 40
+        },
+        ".workspace-toolbar": {
+          "y": 40,
+          "height": 65,
+          "bottom": 105
+        },
+        ".workspace": {
+          "y": 105,
+          "height": 169.6666717529297,
+          "bottom": 274.6666717529297
+        },
+        ".explorer-workspace": {
+          "y": 105,
+          "height": 169.6666717529297,
+          "bottom": 274.6666717529297
+        }
+      }
+    }
+  ],
+  "matrix": [
+    "light-ru-tree-focused",
+    "light-ru-button-focus-visible",
+    "light-ru-button-hover",
+    "light-ru-720-z1.5-min",
+    "light-en-tree-focused",
+    "light-en-button-focus-visible",
+    "light-en-button-hover",
+    "light-en-720-z1.5-min",
+    "dark-ru-tree-focused",
+    "dark-ru-button-focus-visible",
+    "dark-ru-button-hover",
+    "dark-ru-720-z1.5-min",
+    "dark-en-tree-focused",
+    "dark-en-button-focus-visible",
+    "dark-en-button-hover",
+    "dark-en-720-z1.5-min"
+  ],
+  "narrow": [
+    {
+      "name": "narrow-Home-Enter",
+      "explorerWidth": 140,
+      "previewWidth": 161,
+      "previewHeight": 84.83333587646484,
+      "buttons": [
+        "−",
+        "+",
+        "Показать целиком",
+        "100%",
+        "Экспорт…"
+      ]
+    },
+    {
+      "name": "narrow-End-Enter",
+      "explorerWidth": 240,
+      "previewWidth": 111,
+      "previewHeight": 84.83333587646484,
+      "buttons": [
+        "−",
+        "+",
+        "Показать целиком",
+        "100%",
+        "Экспорт…"
+      ]
+    },
+    {
+      "name": "narrow-End-End",
+      "explorerWidth": 240,
+      "previewWidth": 29.104167938232422,
+      "previewHeight": 84.83333587646484,
+      "buttons": [
+        "−",
+        "+",
+        "Показать целиком",
+        "100%",
+        "Экспорт…"
+      ]
+    }
+  ]
+}

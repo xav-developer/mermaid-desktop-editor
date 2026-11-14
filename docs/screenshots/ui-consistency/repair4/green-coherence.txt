@@ -1,0 +1,21 @@
+
+ RUN  v5.0.5 /Users/krok/Job/PHPStorm/distribute/mmd
+
+ ✓ tests/unit/fileMetadataCoherence.spec.ts (8 tests) 11ms
+ ✓ tests/unit/fileMetadataPolicy.spec.ts (18 tests) 15ms
+stdout | tests/unit/stagedFileMetadata.spec.ts > real FS: staged missing metadata > staged delay 0 ms → successful write → delete, без native delivery
+STAGED_METADATA_TRACE {"stagedDelayMs":0,"deleted":15.897874999999999,"saved":{"binding":1,"version":1},"events":[{"ms":506.791916,"docId":"doc","event":{"type":"missing","reason":"deleted","path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-staged-metadata-Ldnc4y/target.mmd","observation":{"binding":1,"version":2}}}],"readsAfterDelete":1,"nativeCallbacksSuppressed":4,"closeCount":2,"latePublications":0}
+
+stdout | tests/unit/stagedFileMetadata.spec.ts > real FS: staged missing metadata > staged delay 600 ms → successful write → delete, без native delivery
+STAGED_METADATA_TRACE {"stagedDelayMs":600,"deleted":618.4080840000001,"saved":{"binding":1,"version":1},"events":[{"ms":1009.612459,"docId":"doc","event":{"type":"missing","reason":"deleted","path":"/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/mde-staged-metadata-eZIA6y/target.mmd","observation":{"binding":1,"version":2}}}],"readsAfterDelete":1,"nativeCallbacksSuppressed":5,"closeCount":2,"latePublications":0}
+
+ ✓ tests/unit/stagedFileMetadata.spec.ts (2 tests) 3194ms
+   ✓ real FS: staged missing metadata (2)
+     ✓ staged delay 0 ms → successful write → delete, без native delivery 1351ms
+     ✓ staged delay 600 ms → successful write → delete, без native delivery 1843ms
+
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+   Start at  23:10:51
+   Duration  3.34s (tests 97%, transform 1%, import 1%)
+
