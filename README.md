@@ -202,8 +202,32 @@ uncommitted изменения в сборку не попадают. Стары
 полностью успешным.
 
 Команда определена в [`.opencode/commands/release-build.md`](.opencode/commands/release-build.md)
-и автоматически загружается OpenCode. Это исполняемый агентом prompt:
-он управляет штатными build tools и проверками, а не отдельный shell alias.
+и автоматически загружается OpenCode. Она только запускает постоянный
+[`scripts/release-build.mjs`](scripts/release-build.mjs), не генерируя build-код.
+Тот же процесс доступен без агента:
+
+```bash
+npm run release:build -- HEAD macos linux
+npm run release:build -- 34e82f9 linux --dry-run
+npm run test:release-build
+```
+
+`--dry-run` разрешает commit и показывает версию, платформы и базовый путь результата
+без установки зависимостей, Docker и создания сборки. Script запускается из текущего
+рабочего дерева, а исходники приложения и lockfile берутся из выбранного commit.
+Поэтому можно собирать старые commits, в которых самого script ещё не было.
+
+Выполнение последовательное; ошибки одной платформы не скрываются и не мешают
+остальным. Ненулевой exit code означает `partial` или `failed`. Для старых packaged
+tests конечная `.app` доступна через symlink во временном snapshot, исходник теста
+не меняется. Windows payload проверяется без запуска EXE: Docker устанавливает
+`p7zip-full` и извлекает вложенное x64-приложение. Нужен доступ к Debian repositories.
+AppImage и Windows EXE не запускаются.
+
+Это фиксированный алгоритм сборки, не гарантия побайтовой воспроизводимости:
+подписи, timestamps, registry/mirror, Docker tags и системные build tools могут
+влиять на результат. Версия runner, команды, проверки и ошибки фиксируются в
+`build.json` и логах. README в `release/` не создаётся.
 
 #### Прямые команды npm
 
