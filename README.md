@@ -177,6 +177,39 @@ npm run build        # typecheck + electron-vite build → out/
 
 ### Сборка релизов
 
+#### Команда OpenCode
+
+Проектная команда `/release-build [commit] [macos linux windows]` собирает
+отдельный snapshot Git commit и размещает результаты по версиям и сборкам:
+
+```text
+/release-build                          # HEAD, все три платформы
+/release-build 812e18e                  # указанный commit, все три платформы
+/release-build HEAD macos linux         # только macOS и Linux
+/release-build linux windows            # HEAD, только Linux и Windows
+```
+
+Без commit используется `HEAD`; без списка платформ — все три.
+macOS arm64 сохраняется только как `.app`, Linux x86_64 — `.AppImage`,
+Windows x64 — portable `.exe`.
+macOS требует macOS host; Linux/Windows собираются штатными Docker scripts.
+
+Результат: `release/<версия>/<commit>/{macos-arm64,linux-x86_64,windows-x64}/`,
+`build.json`, общий `SHA256SUMS.txt` и `logs/`. Повторный запуск создаёт отдельный
+каталог с suffix `-rebuild-<UTC-время>`. Версия читается из выбранного commit,
+uncommitted изменения в сборку не попадают. Старые сборки не перезаписываются.
+Проверки и ошибки фиксируются отдельно по платформам; partial build не считается
+полностью успешным.
+
+Команда определена в [`.opencode/commands/release-build.md`](.opencode/commands/release-build.md)
+и автоматически загружается OpenCode. Это исполняемый агентом prompt:
+он управляет штатными build tools и проверками, а не отдельный shell alias.
+
+#### Прямые команды npm
+
+Эти команды используют текущее рабочее дерево и прежний плоский `release/`.
+Для структуры по commit и macOS `.app` используй `/release-build`.
+
 ```bash
 npm run dist:mac     # macOS arm64  → release/*.dmg
 # В средах без доступа к GitHub/local Electron используйте:
