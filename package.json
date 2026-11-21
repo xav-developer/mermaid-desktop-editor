@@ -46,7 +46,7 @@
     "dist:linux:docker": "node scripts/build-docker.mjs linux",
     "dist:win:docker": "node scripts/build-docker.mjs win",
     "release:build": "node scripts/release-build.mjs",
-    "test:release-build": "node --test tests/scripts/releaseBuild.test.mjs",
+    "test:release-build": "node --test tests/scripts/releaseBuild.test.mjs tests/scripts/releaseBuildTool.test.mjs",
     "checksums": "node scripts/checksums.mjs",
     "verify:artifacts": "node scripts/verify-artifacts.mjs",
     "icons": "node scripts/generate-icons.mjs",

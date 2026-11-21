@@ -202,9 +202,13 @@ uncommitted изменения в сборку не попадают. Стары
 полностью успешным.
 
 Команда определена в [`.opencode/commands/release-build.md`](.opencode/commands/release-build.md)
-и автоматически загружается OpenCode. Она только запускает постоянный
-[`scripts/release-build.mjs`](scripts/release-build.mjs), не генерируя build-код.
-Тот же процесс доступен без агента:
+и вызывает project-local tool `release_build` из
+[`.opencode/plugins/release-build/`](.opencode/plugins/release-build/). Tool
+запускает постоянный [`scripts/release-build.mjs`](scripts/release-build.mjs),
+не генерируя build-код. Вызов блокируется до завершения сборки (обычно 2–10+ минут),
+показывает прогресс по платформам и возвращает структурированный результат:
+статус, версию, commit, абсолютные пути артефактов, проверки и ошибки. Агенту
+не нужно вручную разбирать `build.json` и логи. Тот же процесс доступен без агента:
 
 ```bash
 npm run release:build -- HEAD macos linux
