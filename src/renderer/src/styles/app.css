@@ -263,6 +263,15 @@ svg {
   gap: 2px;
   padding: 0 4px 0 10px;
 }
+.explorer__header .tool-btn--compact-icon {
+  width: 26px;
+  height: 26px;
+}
+.explorer__header button svg,
+.explorer .tool-btn--tree-chevron svg {
+  width: 18px;
+  height: 18px;
+}
 .explorer__header strong {
   flex: 1;
   min-width: 0;
@@ -294,7 +303,7 @@ svg {
   align-items: center;
   gap: 4px;
   min-width: 0;
-  height: 22px;
+  height: 24px;
   padding: 0 6px 0 calc(var(--indent) + 4px);
 }
 .explorer__label::before {
@@ -321,16 +330,42 @@ svg {
 .explorer__chevron-space {
   width: 20px;
   flex: 0 0 20px;
-  height: 22px;
+  height: 24px;
+}
+.explorer .tool-btn--tree-chevron {
+  height: 24px;
 }
 .explorer__icon {
   color: var(--explorer-muted);
+}
+.explorer svg.explorer__icon,
+.explorer__loader {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+.explorer__loader {
+  border: 2px solid var(--explorer-guide);
+  border-top-color: var(--explorer-muted);
+  border-radius: 50%;
+  animation: explorer-spin 0.8s linear infinite;
+}
+@keyframes explorer-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer__loader {
+    animation: none;
+  }
 }
 .explorer__name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 14px;
 }
 .explorer__active {
   flex: none;

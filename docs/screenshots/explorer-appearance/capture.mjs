@@ -114,7 +114,7 @@ async function capture(name, hover) {
       expect(button.right).toBeLessThanOrEqual(geometry.panel.right)
       expect(button.bottom).toBeLessThanOrEqual(geometry.header.bottom)
     }
-    if (geometry.row) expect(geometry.row.height).toBe(22)
+    if (geometry.row) expect(geometry.row.height).toBe(24)
     for (const { fg, ratio } of geometry.contrast)
       expect(ratio).toBeGreaterThanOrEqual(fg === 'focus' ? 3 : 4.5)
   }

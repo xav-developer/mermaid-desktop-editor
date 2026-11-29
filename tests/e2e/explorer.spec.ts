@@ -168,7 +168,7 @@ for (const expanded of [false, true]) {
 }
 
 for (const childKind of ['directory', 'file'] as const) {
-  test(`repair1: loading detail dblclick, read завершается между clicks, ребёнок ${childKind} не активируется`, async () => {
+  test(`repair1: dblclick по строке при загрузке, read завершается между clicks, ребёнок ${childKind} не активируется`, async () => {
     const run = await launchApp()
     try {
       const root = await fixture(run)
@@ -210,10 +210,16 @@ for (const childKind of ['directory', 'file'] as const) {
         path.join(root, target)
       )
       const folder = row(run.page, target)
-      const detail = folder.locator('.explorer__detail')
-      await folder.locator('.explorer__label').dblclick()
+      const label = folder.locator('.explorer__label')
+      const iconSize = await folder.locator('.explorer__icon').boundingBox()
+      await folder.getByRole('button', { name: 'Развернуть папку', exact: true }).click()
       await expect(folder).toHaveAttribute('aria-busy', 'true')
-      await expect(detail).toBeVisible()
+      const loader = folder.locator('.explorer__loader')
+      await expect(loader).toBeVisible()
+      await run.page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect(loader).toHaveCSS('animation-name', 'none')
+      expect(await loader.boundingBox()).toEqual(iconSize)
+      await expect(folder.locator('.explorer__detail')).toHaveCount(0)
       await run.page.exposeFunction('releaseDetailRead', () =>
         run.app.evaluate(() =>
           (globalThis as unknown as { detailReadProbe: ExplorerReadProbe }).detailReadProbe.release()
@@ -247,8 +253,8 @@ for (const childKind of ['directory', 'file'] as const) {
         },
         { target, child }
       )
-      const before = await detail.boundingBox()
-      await detail.dblclick({ delay: 100, position: { x: 120, y: 10 } })
+      const before = await label.boundingBox()
+      await label.dblclick({ delay: 100, position: { x: 120, y: 10 } })
       const events = await run.page.evaluate(
         () => (window as unknown as { detailClicks: ClickTrace[] }).detailClicks
       )
@@ -258,18 +264,18 @@ for (const childKind of ['directory', 'file'] as const) {
       // Доказываем нужное окно гонки: второй настоящий click уже после применения read.
       expect(events[1]).toMatchObject({ detail: 2, loading: 'false', childPresent: true })
       await expect(folder).toHaveAttribute('aria-selected', 'true')
-      await expect(folder).toHaveAttribute('aria-expanded', 'true')
-      await expect(row(run.page, child)).toHaveAttribute('aria-selected', 'false')
-      if (childKind === 'directory')
-        await expect(row(run.page, child)).toHaveAttribute('aria-expanded', 'false')
+      await expect(folder).toHaveAttribute('aria-expanded', 'false')
+      await expect(row(run.page, child)).toHaveCount(0)
       expect((await state(run.page)).activeId).toBe(initial.activeId)
       expect((await state(run.page)).tabs).toEqual(initial.tabs)
       expect(events[1]!.path).toBe(target)
-      expect(await detail.boundingBox()).toEqual(before)
-      // После ухода с detail место освобождается, даже если указатель остаётся в основной строке.
-      await folder.locator('.explorer__label').hover()
-      await expect(detail).toHaveCount(0)
+      expect(await label.boundingBox()).toEqual(before)
+      await expect(folder.locator('.explorer__detail')).toHaveCount(0)
       await expect(folder).toHaveAttribute('aria-selected', 'true')
+      await folder.getByRole('button', { name: 'Развернуть папку', exact: true }).click()
+      await expect(row(run.page, child)).toHaveAttribute('aria-selected', 'false')
+      if (childKind === 'directory')
+        await expect(row(run.page, child)).toHaveAttribute('aria-expanded', 'false')
     } finally {
       await run.app.evaluate(() => {
         const probe = (globalThis as unknown as { detailReadProbe?: ExplorerReadProbe }).detailReadProbe
@@ -334,19 +340,29 @@ test('геометрия SVG/header/строк, hover без сдвига, ru/en
             ),
             buttons: [...panel.querySelectorAll('.explorer__header button')].map((el) => {
               const box = el.getBoundingClientRect()
+              const icon = el.querySelector('svg')!.getBoundingClientRect()
               return (
-                box.width >= 24 &&
-                box.height >= 24 &&
+                box.width === 26 &&
+                box.height === 26 &&
+                icon.width === 18 &&
+                icon.height === 18 &&
                 box.right <= header.right &&
                 box.bottom <= header.bottom
               )
+            }),
+            chevrons: [...panel.querySelectorAll('.tool-btn--tree-chevron')].map((el) => {
+              const box = el.getBoundingClientRect()
+              const icon = el.querySelector('svg')!.getBoundingClientRect()
+              return box.width === 20 && box.height === 24 && icon.width === 18 && icon.height === 18
             }),
             overflow: document.documentElement.scrollWidth > innerWidth
           }
         })
         expect(geometry.header).toBe(34)
-        expect(geometry.rows.every((height) => height === 22)).toBe(true)
+        expect(geometry.rows.every((height) => height === 24)).toBe(true)
         expect(geometry.buttons).toEqual([true, true, true])
+        expect(geometry.chevrons.length).toBeGreaterThan(0)
+        expect(geometry.chevrons.every(Boolean)).toBe(true)
         expect(geometry.overflow).toBe(false)
       }
     }
@@ -355,7 +371,7 @@ test('геометрия SVG/header/строк, hover без сдвига, ru/en
   }
 })
 
-test('repair2: invalidation между reference и click временно сдвигает строку, selection не меняет settled geometry', async () => {
+test('repair2: invalidation не сдвигает строки и обновляет список', async () => {
   const run = await launchApp()
   try {
     const root = await fixture(run)
@@ -389,7 +405,7 @@ test('repair2: invalidation между reference и click временно сд�
       }) as typeof original
     }, root)
     // Настоящая запись/watcher invalidation после reference, без подмены DOM/store.
-    await fs.writeFile(path.join(root, 'top.mmd'), 'flowchart TD\n A-->Changed')
+    await fs.writeFile(path.join(root, 'new.mmd'), 'flowchart TD\n A-->Changed')
     await expect
       .poll(() =>
         run.app.evaluate(
@@ -398,11 +414,12 @@ test('repair2: invalidation между reference и click временно сд�
       )
       .toBe(true)
     await expect(row(run.page, '')).toHaveAttribute('aria-busy', 'true')
-    const detail = row(run.page, '').locator('.explorer__detail')
-    await expect(detail).toBeVisible()
-    expect(await detail.evaluate((el) => el.style.minHeight)).toBe('')
+    await expect(row(run.page, '').locator('.explorer__loader')).toBeVisible()
+    await expect(row(run.page, '').locator('.explorer__detail')).toHaveCount(0)
+    await expect(row(run.page, 'top.mmd')).toBeVisible()
+    await expect(row(run.page, 'new.mmd')).toHaveCount(0)
     const loading = await folder.locator('.explorer__name').boundingBox()
-    expect(loading).toEqual({ ...before, y: before.y + 22 })
+    expect(loading).toEqual(before)
     await folder.hover()
     expect(await folder.locator('.explorer__name').boundingBox()).toEqual(loading)
     await folder.click()
@@ -414,9 +431,87 @@ test('repair2: invalidation между reference и click временно сд�
     )
     // Равенство проверяется один раз: helper ждёт состояние, а не нужную геометрию.
     expect(await settledNameBounds(run.page, 'a')).toEqual(before)
+    await expect(row(run.page, 'new.mmd')).toBeVisible()
   } finally {
     await run.app.evaluate(() => {
       const probe = (globalThis as unknown as { geometryReadProbe?: ExplorerReadProbe }).geometryReadProbe
+      probe?.release()
+      probe?.restore()
+    })
+    await run.close()
+  }
+})
+
+test('сохранение из редактора обновляет каталог без сдвига строк', async () => {
+  const run = await launchApp()
+  try {
+    const root = await fixture(run)
+    await choose(run, root)
+    await row(run.page, 'top.mmd').locator('.explorer__label').dblclick()
+    await expect.poll(async () => (await activeTab(run.page)).path).toBe(path.join(root, 'top.mmd'))
+    const content = 'flowchart TD\n Saved-->FromEditor'
+    await run.page.locator('.cm-content').fill(content)
+    const before = await settledNameBounds(run.page, 'a')
+    await run.app.evaluate((_, root) => {
+      const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+      const original = fs.promises.readdir
+      let release!: () => void
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const probe: ExplorerReadProbe = {
+        entered: false,
+        finished: false,
+        release,
+        restore: () => {
+          fs.promises.readdir = original
+        }
+      }
+      ;(globalThis as unknown as { saveReadProbe: ExplorerReadProbe }).saveReadProbe = probe
+      fs.promises.readdir = (async (...args: Parameters<typeof original>) => {
+        const result = await original(...args)
+        if (String(args[0]) === root && typeof args[1] === 'object' && !args[1]?.encoding) {
+          probe.entered = true
+          await gate
+          probe.finished = true
+        }
+        return result
+      }) as typeof original
+    }, root)
+    await run.app.evaluate(({ Menu, BrowserWindow }) => {
+      const item = Menu.getApplicationMenu()!
+        .items.flatMap((entry) => entry.submenu?.items ?? [])
+        .find((entry) => entry.accelerator === 'CmdOrCtrl+S')!
+      item.click(
+        item,
+        BrowserWindow.getAllWindows().find((win) => win.webContents.getURL().endsWith('/index.html'))!,
+        { triggeredByAccelerator: true }
+      )
+    })
+    await expect.poll(() => fs.readFile(path.join(root, 'top.mmd'), 'utf8')).toBe(content)
+    await expect
+      .poll(() =>
+        run.app.evaluate(
+          () => (globalThis as unknown as { saveReadProbe: ExplorerReadProbe }).saveReadProbe.entered
+        )
+      )
+      .toBe(true)
+    const rootRow = row(run.page, '')
+    await expect(rootRow).toHaveAttribute('aria-busy', 'true')
+    await expect(rootRow.locator('.explorer__loader')).toBeVisible()
+    await expect(rootRow.locator('.explorer__detail')).toHaveCount(0)
+    await expect(row(run.page, 'top.mmd')).toBeVisible()
+    expect(await row(run.page, 'a').locator('.explorer__name').boundingBox()).toEqual(before)
+    await run.app.evaluate(() =>
+      (globalThis as unknown as { saveReadProbe: ExplorerReadProbe }).saveReadProbe.release()
+    )
+    expect(await settledNameBounds(run.page, 'a')).toEqual(before)
+    await expect(rootRow.locator('.explorer__loader')).toHaveCount(0)
+    await expect(rootRow.locator('.explorer__icon')).toBeVisible()
+    await expect.poll(async () => (await activeTab(run.page)).saveState).toBe('clean')
+  } finally {
+    await run.app.evaluate(() => {
+      const probe = (globalThis as unknown as { saveReadProbe?: ExplorerReadProbe }).saveReadProbe
       probe?.release()
       probe?.restore()
     })

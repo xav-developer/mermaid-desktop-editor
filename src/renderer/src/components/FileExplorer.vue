@@ -228,7 +228,12 @@ watch(
             </svg>
           </button>
           <span v-else class="explorer__chevron-space" aria-hidden="true" />
-          <svg class="explorer__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <span
+            v-if="node.kind === 'directory' && node.loading"
+            class="explorer__loader"
+            aria-hidden="true"
+          />
+          <svg v-else class="explorer__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path v-if="node.kind === 'file'" d="M9.5 1.5h-7v13h11v-9zm0 0v4h4M5 8h6M5 11h2m0-3v3m0-1h4" />
             <path
               v-else-if="node.kind === 'directory' && store.state.expanded.has(node.relativePath)"
@@ -247,7 +252,7 @@ watch(
           ></span>
         </div>
         <span
-          v-if="node.loading || node.error || detailSpace?.node === node"
+          v-if="node.error || detailSpace?.node === node"
           class="explorer__detail"
           :style="{ minHeight: detailSpace?.node === node ? `${detailSpace.height}px` : undefined }"
           :role="node.error ? 'alert' : undefined"
@@ -256,10 +261,7 @@ watch(
           @pointercancel="detailSpace?.node === node && (detailSpace = undefined)"
           @keydown="detailSpace = undefined"
         >
-          <template v-if="node.loading">{{
-            t('explorerLoading', { count: store.state.processed })
-          }}</template>
-          <template v-else-if="node.error">
+          <template v-if="node.error">
             {{ errorText(node.error) }}
             <button class="tool-btn" type="button" @click.stop="retryNode(node)" @dblclick.stop>
               {{ t('explorerRetry') }}
