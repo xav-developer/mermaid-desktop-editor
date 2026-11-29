@@ -149,8 +149,10 @@ export default Plugin.define({
     let active: AbortController | undefined
 
     await ctx.tool.transform((editor) => {
+      editor.namespace({ name: 'release', description: 'Сборка release-артефактов' })
       editor.add({
-        name: 'release_build',
+        name: 'build',
+        options: { namespace: 'release', codemode: true },
         description:
           'Собирает release-артефакты выбранного Git commit через scripts/release-build.mjs: ' +
           'macOS .app, Linux .AppImage, Windows portable .exe. Вызов блокируется до конца сборки ' +

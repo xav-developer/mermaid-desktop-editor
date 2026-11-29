@@ -1,13 +1,13 @@
 ---
-description: Сборка выбранного commit через tool release_build
+description: Сборка выбранного commit через tool release.build
 ---
 
-Запусти сборку через tool `release_build`. Аргументы пользователя: $ARGUMENTS
+Запусти сборку через tool `tools.release.build` в Code Mode. Аргументы пользователя: $ARGUMENTS
 
 Синтаксис аргументов: `[commit] [macos linux windows] [--dry-run]`.
 Без commit используется `HEAD`, без платформ — все три.
 
-1. Разбери аргументы и вызови `release_build`:
+1. Разбери аргументы и вызови `tools.release.build(...)` в Code Mode:
    `ref` — commit/tag/branch, `platforms` — список из `macos`/`linux`/`windows`,
    `dryRun` — при наличии `--dry-run`. Не собирай shell-команду и не запускай
    `scripts/release-build.mjs` вручную.

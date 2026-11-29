@@ -202,7 +202,7 @@ uncommitted изменения в сборку не попадают. Стары
 полностью успешным.
 
 Команда определена в [`.opencode/commands/release-build.md`](.opencode/commands/release-build.md)
-и вызывает project-local tool `release_build` из
+и вызывает project-local tool `tools.release.build(...)` в Code Mode из
 [`.opencode/plugins/release-build/`](.opencode/plugins/release-build/). Tool
 запускает постоянный [`scripts/release-build.mjs`](scripts/release-build.mjs),
 не генерируя build-код. Вызов блокируется до завершения сборки (обычно 2–10+ минут),
