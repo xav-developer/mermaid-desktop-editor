@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import license from '../../../../LICENSE?raw'
 import { t } from '../i18n'
 import BaseDialog from './BaseDialog.vue'
 import type { AppInfo } from '@shared/ipc'
@@ -41,6 +42,10 @@ const emit = defineEmits<{ close: [] }>()
         </tr>
       </tbody>
     </table>
+    <h3 id="about-license-title" class="about-license__title">{{ t('applicationLicense') }}</h3>
+    <pre class="about-license__text" tabindex="0" role="region" aria-labelledby="about-license-title">{{
+      license
+    }}</pre>
     <p style="color: var(--fg-muted); margin-bottom: 0">
       {{ t('licenses') }}
     </p>

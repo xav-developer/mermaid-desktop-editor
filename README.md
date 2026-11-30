@@ -348,4 +348,4 @@ npm run test:e2e
 
 ## Лицензия
 
-MIT — полный текст в [`LICENSE`](LICENSE). Сторонние компоненты — см. [`LICENSES.md`](LICENSES.md).
+MIT — полный текст в [`LICENSE`](LICENSE) и в окне «О программе». Сторонние компоненты — см. [`LICENSES.md`](LICENSES.md).

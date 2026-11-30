@@ -1026,6 +1026,26 @@ input[type='number'] {
   color: var(--fg-muted);
 }
 
+.about-license__title {
+  margin: 16px 0 8px;
+  font-size: 13px;
+}
+
+.about-license__text {
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-elev);
+  color: var(--fg);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 .shortcuts {
   width: 100%;
   border-collapse: collapse;

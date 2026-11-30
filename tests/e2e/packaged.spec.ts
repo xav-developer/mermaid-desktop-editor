@@ -46,9 +46,21 @@ test('упакованная сборка загружает app:// и ренд�
 
     expect(await app.evaluate(({ app: electronApp }) => electronApp.isPackaged)).toBe(true)
     const resourcesPath = await app.evaluate(() => process.resourcesPath)
-    expect(await fs.readFile(path.join(resourcesPath, 'LICENSE'), 'utf8')).toBe(
-      await fs.readFile('LICENSE', 'utf8')
+    expect
+      .soft(await fs.readFile(path.join(resourcesPath, 'LICENSE'), 'utf8').catch(() => null))
+      .toBe(await fs.readFile('LICENSE', 'utf8'))
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().startsWith('app://bundle/'))
+        ?.webContents.send('menu:command', { command: 'help.about' })
+    })
+    const licenseText = page.locator('.about-license__text')
+    await expect(licenseText).toBeVisible()
+    expect((await licenseText.textContent())?.replace(/\r\n/g, '\n')).toBe(
+      (await fs.readFile('LICENSE', 'utf8')).replace(/\r\n/g, '\n')
     )
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     const url = page.url()
     expect(url.startsWith('app://bundle/')).toBe(true)
 

@@ -303,6 +303,7 @@ export const messages = {
   appVersion: ['Версия приложения', 'Application version'],
   embeddedNode: ['Node.js (встроенный)', 'Node.js (embedded)'],
   platform: ['Платформа', 'Platform'],
+  applicationLicense: ['Лицензия приложения', 'Application license'],
   licenses: [
     'Лицензии сторонних компонентов: см. файл LICENSES.md в поставке.',
     'Third-party licenses: see LICENSES.md in the distribution.'

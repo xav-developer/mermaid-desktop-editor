@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { promises as fs } from 'node:fs'
 import { launchApp, setContent, state, waitForRender } from './helpers'
 
 const isMac = process.platform === 'darwin'
@@ -93,19 +94,66 @@ test('тема и раскладка сохраняются между запу�
   }
 })
 
-test('About показывает версию Mermaid', async () => {
+test('About показывает сведения и полную лицензию с доступной клавиатуре прокруткой', async () => {
   const launched = await launchApp()
   const { page } = launched
   try {
-    await launched.app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()
-        .find((win) => win.webContents.getURL().endsWith('/index.html'))
-        ?.webContents.send('menu:command', { command: 'help.about' })
-    })
-    await expect(page.locator('.dialog')).toContainText('Mermaid')
-    await expect(page.locator('.dialog')).toContainText('12.2.0')
-    await page.keyboard.press('Escape')
-    await expect(page.locator('.dialog')).toHaveCount(0)
+    const license = (await fs.readFile('LICENSE', 'utf8')).replace(/\r\n/g, '\n')
+    const info = await page.evaluate(() => window.api.app.getInfo())
+    await page.setViewportSize({ width: 720, height: 400 })
+    for (const [language, heading, theme] of [
+      ['ru', 'Лицензия приложения', 'light'],
+      ['en', 'Application license', 'dark']
+    ] as const) {
+      if ((await page.locator('html').getAttribute('data-theme')) !== theme) {
+        await launched.app.evaluate(({ BrowserWindow }) => {
+          BrowserWindow.getAllWindows()
+            .find((win) => win.webContents.getURL().endsWith('/index.html'))
+            ?.webContents.send('menu:command', { command: 'view.toggleTheme' })
+        })
+      }
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await launched.app.evaluate(({ BrowserWindow }, language) => {
+        BrowserWindow.getAllWindows()
+          .find((win) => win.webContents.getURL().endsWith('/index.html'))
+          ?.webContents.send('menu:command', { command: 'view.language', payload: language })
+      }, language)
+      await expect(page.locator('html')).toHaveAttribute('lang', language)
+      await page.locator('.cm-content').focus()
+      await launched.app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()
+          .find((win) => win.webContents.getURL().endsWith('/index.html'))
+          ?.webContents.send('menu:command', { command: 'help.about' })
+      })
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.getByRole('heading', { name: heading })).toBeVisible()
+      for (const version of [info.appVersion, info.mermaidVersion, info.electron, info.chrome, info.node]) {
+        await expect(dialog).toContainText(version)
+      }
+      await expect(dialog).toContainText('LICENSES.md')
+      const text = dialog.getByRole('region', { name: heading })
+      expect((await text.textContent())?.replace(/\r\n/g, '\n')).toBe(license)
+      expect(
+        await text.evaluate((el) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          const selection = window.getSelection()
+          selection?.removeAllRanges()
+          selection?.addRange(range)
+          return selection?.toString()
+        })
+      ).toBe(license.replace(/\n$/, ''))
+      await page.keyboard.press('Tab')
+      await expect(text).toBeFocused()
+      const dimensions = await text.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }))
+      expect(dimensions.client).toBeLessThanOrEqual(200)
+      expect(dimensions.scroll).toBeGreaterThan(dimensions.client)
+      await page.keyboard.press('End')
+      await expect.poll(() => text.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(page.locator('.cm-content')).toBeFocused()
+    }
   } finally {
     await launched.close()
   }
