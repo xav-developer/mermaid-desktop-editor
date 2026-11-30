@@ -201,8 +201,8 @@ test('UI17: кнопки проводника используют общий va
           )
         }
       }
-      expect((await header.boundingBox())!.height).toBe(24)
-      expect((await header.boundingBox())!.width).toBe(24)
+      expect((await header.boundingBox())!.height).toBe(26)
+      expect((await header.boundingBox())!.width).toBe(26)
     }
     const root = path.join(await fs.realpath(run.workDir), 'root')
     await fs.mkdir(path.join(root, 'error'), { recursive: true })
@@ -223,7 +223,7 @@ test('UI17: кнопки проводника используют общий va
     await expect(retry).toBeVisible()
     const chevron = folder.locator('.tool-btn--tree-chevron')
     expect((await chevron.boundingBox())!.width).toBe(20)
-    expect((await chevron.boundingBox())!.height).toBe(22)
+    expect((await chevron.boundingBox())!.height).toBe(24)
     for (const theme of ['light', 'dark']) {
       await run.page.getByRole('button', { name: 'Настройки', exact: true }).click()
       await run.page.locator('#theme-mode').selectOption(theme)

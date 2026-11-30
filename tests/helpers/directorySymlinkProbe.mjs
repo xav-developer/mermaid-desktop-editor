@@ -146,7 +146,7 @@ const source = transpile('src/main/services/DirectoryExplorer.ts')
   .replace(/(['"])chokidar\1/g, JSON.stringify(wrapper))
 const { DirectoryExplorer } = await import(data(source))
 const explorer = new DirectoryExplorer(
-  { rootPath: null, visible: false, width: 240 },
+  { rootPaths: [], visible: false, width: 240 },
   (event) => log('app.publish', event),
   async () => undefined
 )
@@ -157,8 +157,8 @@ try {
   await fsp.mkdir(root)
   await fsp.writeFile(path.join(root, 'a.mmd'), 'base')
   assert.equal((await explorer.choose(root)).ok, true)
-  const request = { generation: explorer.snapshot().generation, relativePath: '' }
-  explorer.setDisplayed(request.generation, [''])
+  const request = { rootId: explorer.snapshot().roots[0].id, relativePath: '' }
+  explorer.setDisplayed([request])
   const initial = await explorer.read(request)
   log('app.initial.read', { result: initial })
   assert.equal(initial.ok, true)

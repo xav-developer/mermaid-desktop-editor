@@ -22,7 +22,14 @@ let api: PreloadApi['explorer']
 let changed: (event: ExplorerInvalidation) => void
 let revision: number
 let tree: Record<string, ExplorerEntry[]>
-const snapshot: ExplorerState = { rootPath: '/root', generation: 1, visible: true, width: 240 }
+const rootId = 'root'
+const key = (relativePath: string) => JSON.stringify([rootId, relativePath])
+const snapshot: ExplorerState = {
+  roots: [{ id: rootId, path: '/root' }],
+  revision: 1,
+  visible: true,
+  width: 240
+}
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -39,7 +46,11 @@ beforeEach(async () => {
     subscribe: vi.fn(async () => {}),
     preferences: vi.fn(async (patch) => ({ ...snapshot, ...patch })),
     choose: async () => ({ ok: false, canceled: true }),
-    external: async () => ({ files: [], ignoredFolders: 0 }),
+    remove: async () => ({ ok: true, state: { ...snapshot, roots: [], revision: 2 } }),
+    retry: async () => ({ ok: false, canceled: true }),
+    external: async () => ({ files: [], folders: [], state: snapshot }),
+    classify: async () => false,
+    addPath: async () => ({ ok: false, canceled: true }),
     identity: async () => null,
     onChanged: (callback) => {
       changed = callback
@@ -48,7 +59,7 @@ beforeEach(async () => {
   }
   store = createExplorerStore(api)
   await store.init()
-  await store.toggle('a')
+  await store.toggle(key('a'))
   vi.mocked(api.read).mockClear()
   vi.mocked(api.subscribe).mockClear()
 })
@@ -61,26 +72,29 @@ afterEach(() => {
 })
 
 function invalidate(relativePath = 'a') {
-  changed({ generation: 1, relativePath, revision: ++revision })
+  changed({ rootId, relativePath, revision: ++revision })
 }
 
-async function busyWithDirty(key = 'a', error: 'busy' | 'watch' | 'unavailable' | 'canceled' = 'busy') {
+async function busyWithDirty(
+  relativePath = 'a',
+  error: 'busy' | 'watch' | 'unavailable' | 'canceled' = 'busy'
+) {
   const entered = deferred<void>()
   const response = deferred<ExplorerListing>()
   vi.mocked(api.read).mockImplementationOnce(() => {
     entered.resolve()
     return response.promise
   })
-  const pending = store.load(key)
+  const pending = store.load(key(relativePath))
   await entered.promise
-  invalidate(key)
-  response.resolve({ generation: 1, relativePath: key, revision, ok: false, error })
+  invalidate(relativePath)
+  response.resolve({ rootId, relativePath, revision, ok: false, error })
   expect(await pending).toBe(false)
 }
 
 it('notification → busy: failed promise остаётся false, один coalesced refresh восстанавливает дерево', async () => {
   await busyWithDirty()
-  expect(store.state.nodes.get('a')).toMatchObject({ error: 'busy', loading: false })
+  expect(store.state.nodes.get(key('a'))).toMatchObject({ error: 'busy', loading: false })
   expect(api.read).toHaveBeenCalledTimes(1)
   expect(vi.getTimerCount()).toBe(1)
   tree.a = [file('a/after-burst.mmd')]
@@ -88,28 +102,33 @@ it('notification → busy: failed promise остаётся false, один coale
   expect(api.read).toHaveBeenCalledTimes(1)
   await vi.advanceTimersByTimeAsync(1)
   expect(api.read).toHaveBeenCalledTimes(2)
-  expect(store.state.nodes.get('a')).toMatchObject({ children: ['a/after-burst.mmd'], loading: false })
-  expect(store.state.nodes.get('a')?.error).toBeUndefined()
+  expect(store.state.nodes.get(key('a'))).toMatchObject({
+    children: [key('a/after-burst.mmd')],
+    loading: false
+  })
+  expect(store.state.nodes.get(key('a'))?.error).toBeUndefined()
   expect(vi.getTimerCount()).toBe(0)
 })
 
 it('busy → notification: busy сам не повторяется; новая revision восстанавливает error node', async () => {
   vi.mocked(api.read).mockResolvedValueOnce({
-    generation: 1,
+    rootId,
     relativePath: 'a',
     revision: 0,
     ok: false,
     error: 'busy'
   })
-  expect(await store.load('a')).toBe(false)
+  expect(await store.load(key('a'))).toBe(false)
   await vi.advanceTimersByTimeAsync(750)
   expect(api.read).toHaveBeenCalledTimes(1)
   expect(vi.getTimerCount()).toBe(0)
-  expect(api.subscribe).toHaveBeenLastCalledWith({ generation: 1, paths: ['', 'a'] })
+  expect(api.subscribe).toHaveBeenLastCalledWith({
+    directories: ['', 'a'].map((relativePath) => ({ rootId, relativePath }))
+  })
   invalidate()
   await vi.advanceTimersByTimeAsync(0)
   expect(api.read).toHaveBeenCalledTimes(2)
-  expect(store.state.nodes.get('a')?.error).toBeUndefined()
+  expect(store.state.nodes.get(key('a'))?.error).toBeUndefined()
 })
 
 it('новые события объединяются с pending refresh без сдвига первого deadline', async () => {
@@ -130,14 +149,14 @@ it('новые события объединяются с pending refresh без
 
 it('duplicate/old revision не создаёт follow-up и не повторяет busy без новой invalidation', async () => {
   vi.mocked(api.read).mockResolvedValueOnce({
-    generation: 1,
+    rootId,
     relativePath: 'a',
     revision: 0,
     ok: false,
     error: 'busy'
   })
-  expect(await store.load('a')).toBe(false)
-  for (const value of [0, 0, -1]) changed({ generation: 1, relativePath: 'a', revision: value })
+  expect(await store.load(key('a'))).toBe(false)
+  for (const value of [0, 0, -1]) changed({ rootId, relativePath: 'a', revision: value })
   await vi.advanceTimersByTimeAsync(750)
   expect(api.read).toHaveBeenCalledTimes(1)
   expect(vi.getTimerCount()).toBe(0)
@@ -160,30 +179,30 @@ it('watch notification во время busy load запрещает follow-up и
     entered.resolve()
     return response.promise
   })
-  const pending = store.load('a')
+  const pending = store.load(key('a'))
   await entered.promise
   invalidate()
-  changed({ generation: 1, relativePath: 'a', revision: ++revision, error: 'watch' })
-  response.resolve({ generation: 1, relativePath: 'a', revision, ok: false, error: 'watch' })
+  changed({ rootId, relativePath: 'a', revision: ++revision, error: 'watch' })
+  response.resolve({ rootId, relativePath: 'a', revision, ok: false, error: 'watch' })
   expect(await pending).toBe(false)
   await vi.advanceTimersByTimeAsync(750)
-  expect(store.state.nodes.get('a')?.error).toBe('watch')
+  expect(store.state.nodes.get(key('a'))?.error).toBe('watch')
   expect(api.read).toHaveBeenCalledTimes(1)
 })
 
 it('watch notification после освобождения busy reader отменяет pending refresh до deadline', async () => {
   await busyWithDirty()
-  expect(store.state.nodes.get('a')).toMatchObject({ error: 'busy', loading: false })
+  expect(store.state.nodes.get(key('a'))).toMatchObject({ error: 'busy', loading: false })
   expect(api.read).toHaveBeenCalledTimes(1)
   expect(vi.getTimerCount()).toBe(1)
   await vi.advanceTimersByTimeAsync(74)
-  changed({ generation: 1, relativePath: 'a', revision: ++revision, error: 'watch' })
-  expect(store.state.nodes.get('a')).toMatchObject({ error: 'watch', loading: false })
+  changed({ rootId, relativePath: 'a', revision: ++revision, error: 'watch' })
+  expect(store.state.nodes.get(key('a'))).toMatchObject({ error: 'watch', loading: false })
   expect(vi.getTimerCount()).toBe(0)
   await vi.advanceTimersByTimeAsync(1)
   await vi.advanceTimersByTimeAsync(750)
   expect(api.read).toHaveBeenCalledTimes(1)
-  expect(store.state.nodes.get('a')).toMatchObject({ error: 'watch', loading: false })
+  expect(store.state.nodes.get(key('a'))).toMatchObject({ error: 'watch', loading: false })
   expect(vi.getTimerCount()).toBe(0)
 })
 
@@ -192,14 +211,14 @@ it('три invalidation при trailing sync: budget 3, затем quiet recover
   vi.mocked(api.subscribe).mockImplementation(async () => {
     if (++subscriptions >= 2 && subscriptions <= 4) invalidate()
   })
-  expect(await store.load('a')).toBe(false)
+  expect(await store.load(key('a'))).toBe(false)
   expect(api.read).toHaveBeenCalledTimes(3)
-  expect(store.state.nodes.get('a')).toMatchObject({ error: 'busy', loading: false })
+  expect(store.state.nodes.get(key('a'))).toMatchObject({ error: 'busy', loading: false })
   await vi.advanceTimersByTimeAsync(74)
   expect(api.read).toHaveBeenCalledTimes(3)
   await vi.advanceTimersByTimeAsync(1)
   expect(api.read).toHaveBeenCalledTimes(4)
-  expect(store.state.nodes.get('a')?.error).toBeUndefined()
+  expect(store.state.nodes.get(key('a'))?.error).toBeUndefined()
   await vi.advanceTimersByTimeAsync(750)
   expect(api.read).toHaveBeenCalledTimes(4)
 })
@@ -222,7 +241,7 @@ it('непрерывные новые invalidations: bounded rate/concurrency, �
       active--
     }
   })
-  expect(await store.load('a')).toBe(false)
+  expect(await store.load(key('a'))).toBe(false)
   for (let round = 1; round <= 4; round++) {
     await vi.advanceTimersByTimeAsync(74)
     expect(api.read).toHaveBeenCalledTimes(round)
@@ -234,7 +253,7 @@ it('непрерывные новые invalidations: bounded rate/concurrency, �
   changing = false
   await vi.advanceTimersByTimeAsync(75)
   expect(api.read).toHaveBeenCalledTimes(6)
-  expect(store.state.nodes.get('a')?.error).toBeUndefined()
+  expect(store.state.nodes.get(key('a'))?.error).toBeUndefined()
   expect(vi.getTimerCount()).toBe(0)
   await vi.advanceTimersByTimeAsync(750)
   expect(api.read).toHaveBeenCalledTimes(6)
@@ -245,18 +264,25 @@ it.each(['collapse', 'hide', 'root', 'removeBranch', 'dispose', 'explicitRetry']
   async (action) => {
     await busyWithDirty()
     expect(vi.getTimerCount()).toBe(1)
-    expect(store.state.nodes.get('a')?.loading).toBe(false)
-    if (action === 'collapse') store.collapse('a')
+    expect(store.state.nodes.get(key('a'))?.loading).toBe(false)
+    if (action === 'collapse') store.collapse(key('a'))
     if (action === 'hide') await store.setVisible(false)
-    if (action === 'root')
-      await store.accept({ ok: true, state: { ...snapshot, rootPath: '/new', generation: 2 } })
+    if (action === 'root') {
+      await store.remove(rootId)
+      await store.accept({
+        ok: true,
+        rootId: 'replacement',
+        state: { ...snapshot, revision: 3, roots: [{ id: 'replacement', path: '/root' }] }
+      })
+      expect(store.state.roots.map((root) => root.id)).toEqual(['replacement'])
+    }
     if (action === 'removeBranch') {
       tree[''] = [folder('b')]
-      await store.load('')
-      expect(store.state.nodes.has('a')).toBe(false)
+      await store.load(key(''))
+      expect(store.state.nodes.has(key('a'))).toBe(false)
     }
     if (action === 'dispose') store.dispose()
-    if (action === 'explicitRetry') expect(await store.load('a')).toBe(true)
+    if (action === 'explicitRetry') expect(await store.load(key('a'))).toBe(true)
     await vi.advanceTimersByTimeAsync(0)
     const reads = vi.mocked(api.read).mock.calls.length
     expect(vi.getTimerCount()).toBe(0)
@@ -271,14 +297,14 @@ it.each(['collapse/re-expand', 'hide/show'] as const)(
     await busyWithDirty()
     expect(vi.getTimerCount()).toBe(1)
     if (action === 'collapse/re-expand') {
-      store.collapse('a')
-      await store.toggle('a')
+      store.collapse(key('a'))
+      await store.toggle(key('a'))
     } else {
       await store.setVisible(false)
       await store.setVisible(true)
     }
     const reads = vi.mocked(api.read).mock.calls.length
-    expect(store.state.nodes.get('a')?.error).toBeUndefined()
+    expect(store.state.nodes.get(key('a'))?.error).toBeUndefined()
     expect(vi.getTimerCount()).toBe(0)
     await vi.advanceTimersByTimeAsync(150)
     expect(api.read).toHaveBeenCalledTimes(reads)
@@ -287,12 +313,12 @@ it.each(['collapse/re-expand', 'hide/show'] as const)(
 
 it('collapse root сохраняет root subscription и её pending refresh', async () => {
   await busyWithDirty('')
-  store.collapse('')
+  store.collapse(key(''))
   await vi.advanceTimersByTimeAsync(75)
   expect(api.read).toHaveBeenCalledTimes(2)
-  expect(api.subscribe).toHaveBeenLastCalledWith({ generation: 1, paths: [''] })
-  expect(store.state.expanded.has('')).toBe(false)
-  expect(store.state.nodes.get('')?.error).toBeUndefined()
+  expect(api.subscribe).toHaveBeenLastCalledWith({ directories: [{ rootId, relativePath: '' }] })
+  expect(store.state.expanded.has(key(''))).toBe(false)
+  expect(store.state.nodes.get(key(''))?.error).toBeUndefined()
 })
 
 it('cancel отменяет только traversal, а не pending watcher refresh', async () => {
@@ -300,7 +326,7 @@ it('cancel отменяет только traversal, а не pending watcher refr
   store.cancel()
   await vi.advanceTimersByTimeAsync(75)
   expect(api.read).toHaveBeenCalledTimes(2)
-  expect(store.state.nodes.get('a')?.error).toBeUndefined()
+  expect(store.state.nodes.get(key('a'))?.error).toBeUndefined()
   expect(store.state.running).toBe(false)
 })
 
@@ -311,17 +337,17 @@ it('background recovery не возобновляет завершённый par
     entered.resolve()
     return response.promise
   })
-  store.select('a')
+  store.select(key('a'))
   const traversal = store.expandSelected()
   await entered.promise
   invalidate()
-  response.resolve({ generation: 1, relativePath: 'a', revision, ok: false, error: 'busy' })
+  response.resolve({ rootId, relativePath: 'a', revision, ok: false, error: 'busy' })
   await traversal
   expect(store.state).toMatchObject({ running: false, partial: true, processed: 1 })
   tree.a = [folder('a/deep')]
   await vi.advanceTimersByTimeAsync(75)
   expect(api.read).toHaveBeenCalledTimes(2)
-  expect(store.state.nodes.get('a')?.error).toBeUndefined()
+  expect(store.state.nodes.get(key('a'))?.error).toBeUndefined()
   expect(store.state).toMatchObject({ running: false, partial: true, processed: 1 })
-  expect(store.state.expanded.has('a/deep')).toBe(false)
+  expect(store.state.expanded.has(key('a/deep'))).toBe(false)
 })

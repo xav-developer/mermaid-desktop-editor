@@ -7,10 +7,14 @@
 export const IPC = {
   explorerState: 'explorer:state',
   explorerChoose: 'explorer:choose',
+  explorerRemove: 'explorer:remove',
+  explorerRetry: 'explorer:retry',
   explorerRead: 'explorer:read',
   explorerSubscribe: 'explorer:subscribe',
   explorerPreferences: 'explorer:preferences',
   explorerExternal: 'explorer:external',
+  explorerClassify: 'explorer:classify',
+  explorerAddPath: 'explorer:addPath',
   explorerIdentity: 'explorer:identity',
   // app
   appGetInfo: 'app:getInfo',
@@ -75,7 +79,7 @@ export type Eol = 'lf' | 'crlf'
 export type DocumentFormat = 'mermaid'
 
 export interface Settings {
-  explorer: { rootPath: string | null; visible: boolean; width: number }
+  explorer: { rootPaths: string[]; visible: boolean; width: number }
   version: number
   editor: { fontSize: number; wrap: boolean; indent: number }
   ui: {

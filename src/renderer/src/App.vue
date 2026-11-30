@@ -57,17 +57,55 @@ async function chooseFolder(): Promise<void> {
   }
 }
 let externalQueue = Promise.resolve()
+let rootQueue = Promise.resolve()
+let unmounted = false
 function openExternal(paths: string[]): Promise<void> {
+  const selection = explorer.selectionToken()
   externalQueue = externalQueue
     .catch(() => undefined)
     .then(async () => {
-      const result = await api.explorer.external(paths)
-      if (result.root) explorerError(await explorer.accept(result.root))
-      if (result.ignoredFolders) ui.toast(t('explorerSingleRoot', { count: result.ignoredFolders }))
-      for (const path of result.files) await documents.openPath(path)
+      if (unmounted) return
+      for (const path of paths) {
+        if (unmounted) return
+        try {
+          const classification = await api.explorer.classify(path)
+          if (unmounted) return
+          if (classification === 'timeout') {
+            ui.toast(`${path}: ${t('explorerClassificationTimeout')}`, 'error')
+          } else if (!classification) {
+            await documents.openPath(path)
+          } else {
+            rootQueue = rootQueue
+              .catch(() => undefined)
+              .then(async () => {
+                if (unmounted) return
+                try {
+                  const result = await api.explorer.addPath(path)
+                  if (unmounted) return
+                  if (result.ok) {
+                    await explorer.external(
+                      { files: [], folders: [{ path, result }], state: result.state },
+                      selection
+                    )
+                  } else if (!result.canceled) {
+                    await explorer.external({ files: [], folders: [], state: result.state }, selection)
+                    ui.toast(
+                      `${path}: ${t(result.error === 'limit' ? 'explorerLimit' : 'explorerUnavailable')}`,
+                      'error'
+                    )
+                  }
+                } catch {
+                  if (!unmounted) ui.toast(`${path}: ${t('explorerUnavailable')}`, 'error')
+                }
+              })
+          }
+        } catch {
+          if (!unmounted) ui.toast(`${path}: ${t('explorerUnavailable')}`, 'error')
+        }
+      }
     })
     .catch(() => {
-      explorerError('unavailable')
+      if (!unmounted) explorerError('unavailable')
     })
   return externalQueue
 }
@@ -574,6 +612,7 @@ function goToLine(line: number): void {
 let closePending = false
 onMounted(async () => {
   appInfo.value = await api.app.getInfo().catch(() => null)
+  if (appInfo.value) explorer.setPlatform(appInfo.value.platform)
   await settings.init()
   // Медленный сохранённый root не задерживает восстановление документов.
   const explorerReady = explorer.init().catch(() => {
@@ -725,6 +764,7 @@ async function onDrop(event: DragEvent): Promise<void> {
 }
 
 onBeforeUnmount(() => {
+  unmounted = true
   explorer.dispose()
   for (const unsubscribe of unsubscribers) unsubscribe()
   mermaidRenderer.cancel()
@@ -797,6 +837,7 @@ onBeforeUnmount(() => {
         :store="explorer"
         :active-path="activeExplorerPath"
         @choose="chooseFolder"
+        @error="explorerError"
         @open="(path) => documents.openPath(path)"
       />
       <div ref="workspace" class="workspace" :class="{ 'is-dragging': splitDragging }">

@@ -97,7 +97,7 @@ describe.skipIf(process.platform !== 'darwin')('real backend: target → symlink
       return closing.promise
     })
     explorer = new DirectoryExplorer(
-      { rootPath: null, visible: false, width: 240 },
+      { rootPaths: [], visible: false, width: 240 },
       (event) => {
         events.push(event)
         record('app.publish', { event })
@@ -134,9 +134,9 @@ describe.skipIf(process.platform !== 'darwin')('real backend: target → symlink
           await fs.symlink(target, path.join(target, 'cycle'), 'dir')
           const alias = path.join(dir, 'root-alias')
           await fs.symlink(root, alias, 'dir')
-          expect(await explorer.choose(alias)).toMatchObject({ ok: true, state: { rootPath: root } })
-          const request = { generation: explorer.snapshot().generation, relativePath }
-          explorer.setDisplayed(request.generation, relativePath ? ['', relativePath] : [''])
+          expect(await explorer.choose(alias)).toMatchObject({ ok: true, state: { roots: [{ path: root }] } })
+          const request = { rootId: explorer.snapshot().roots[0]!.id, relativePath }
+          explorer.setDisplayed(relativePath ? [{ ...request, relativePath: '' }, request] : [request])
           if (relativePath) expect(await read({ ...request, relativePath: '' })).toMatchObject({ ok: true })
           expect(await read(request)).toMatchObject({
             ok: true,

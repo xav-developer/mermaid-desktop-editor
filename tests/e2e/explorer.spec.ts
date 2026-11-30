@@ -648,9 +648,214 @@ async function choose(run: Run, folder: string): Promise<void> {
       .find((win) => win.webContents.getURL().endsWith('/index.html'))!
       .webContents.send('menu:command', { command: 'file.openFolder' })
   }, folder)
-  await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', await fs.realpath(folder))
-  await expect(row(run.page, 'top.mmd')).toBeVisible()
+  const root = await fs.realpath(folder)
+  await expect(run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)).toBeVisible()
+  await expect(
+    run.page.locator(`[role=treeitem][title=${JSON.stringify(path.join(root, 'top.mmd'))}]`)
+  ).toBeVisible()
 }
+
+test('wide root: визуальный порядок компонентов RTL-пути', async () => {
+  const run = await launchApp()
+  try {
+    const folder = path.join(run.workDir, 'מסמכים', 'docs')
+    await fs.mkdir(folder, { recursive: true })
+    await fs.writeFile(path.join(folder, 'top.mmd'), '')
+    await choose(run, folder)
+    const root = await fs.realpath(folder)
+    const item = run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+    const wide = item.locator('.explorer__root-path')
+    await expect(wide).toHaveText('[ .../מסמכים/docs ]')
+    const positions = await wide.evaluate((element) => {
+      const text = element.querySelector('bdi')!.firstChild!
+      const value = text.textContent!
+      const measure = (start: number, length: number): number => {
+        const range = document.createRange()
+        range.setStart(text, start)
+        range.setEnd(text, start + length)
+        return range.getBoundingClientRect().left
+      }
+      return [
+        measure(0, 3),
+        measure(3, 1),
+        measure(value.indexOf('מסמכים'), 'מסמכים'.length),
+        measure(value.lastIndexOf('/'), 1),
+        measure(value.indexOf('docs'), 4)
+      ]
+    })
+    for (let i = 1; i < positions.length; i++) expect(positions[i]).toBeGreaterThan(positions[i - 1]!)
+  } finally {
+    await run.close()
+  }
+})
+
+test('короткий полный путь восстановленного недоступного root виден без ellipsis', async () => {
+  test.skip(process.platform === 'win32', 'POSIX fixture')
+  let run = await launchApp()
+  const workDirs = [run.workDir]
+  try {
+    const userData = run.userData
+    await quitApp(run)
+    const settingsPath = path.join(userData, 'settings.json')
+    const saved = JSON.parse(await fs.readFile(settingsPath, 'utf8'))
+    saved.explorer = { rootPaths: ['/a/docs'], width: 360, visible: true }
+    await fs.writeFile(settingsPath, JSON.stringify(saved))
+    run = await launchApp({ userData })
+    workDirs.push(run.workDir)
+    const item = run.page.locator('[role=treeitem][data-path=""][title="/a/docs"]')
+    await expect(item).toHaveAttribute('aria-label', 'docs [ /a/docs ]')
+    const geometry = await item.locator('.explorer__root-clip').evaluate((clip) => {
+      const text = clip.querySelector('bdi')!.firstChild!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const bounds = range.getBoundingClientRect()
+      const container = clip.getBoundingClientRect()
+      return {
+        text: text.textContent,
+        left: bounds.left,
+        right: bounds.right,
+        container: { left: container.left, right: container.right }
+      }
+    })
+    expect(geometry.text).toBe('/a/docs')
+    expect(geometry.left).toBeGreaterThanOrEqual(geometry.container.left)
+    expect(geometry.right).toBeLessThanOrEqual(geometry.container.right)
+  } finally {
+    await run.close()
+    for (const dir of workDirs) await fs.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('при ширине 200 помещающийся путь сохраняет родительский компонент', async () => {
+  const run = await launchApp()
+  try {
+    const folder = path.join(run.workDir, 'a', 'docs')
+    await fs.mkdir(folder, { recursive: true })
+    await fs.writeFile(path.join(folder, 'top.mmd'), '')
+    await choose(run, folder)
+    const root = await fs.realpath(folder)
+    const item = run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+    const separator = run.page.getByRole('separator', { name: 'Ширина проводника' })
+    await separator.focus()
+    await separator.press('Home')
+    for (let i = 0; i < 6; i++) await separator.press('ArrowRight')
+    await expect(separator).toHaveAttribute('aria-valuenow', '200')
+    const geometry = await item.locator('.explorer__root-clip').evaluate((clip) => {
+      const text = clip.querySelector('bdi')!.firstChild!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const bounds = range.getBoundingClientRect()
+      const container = clip.getBoundingClientRect()
+      return {
+        text: text.textContent,
+        left: bounds.left,
+        right: bounds.right,
+        clipLeft: container.left,
+        clipRight: container.right
+      }
+    })
+    expect(geometry.text).toBe('.../a/docs')
+    expect(geometry.left).toBeGreaterThanOrEqual(geometry.clipLeft)
+    expect(geometry.right).toBeLessThanOrEqual(geometry.clipRight)
+  } finally {
+    await run.close()
+  }
+})
+
+test('repair2: узкий root не перекрывается Remove в обеих темах', async () => {
+  const run = await launchApp()
+  try {
+    const folder = path.join(run.workDir, 'long-parent-directory-for-explorer', 'docs')
+    await fs.mkdir(folder, { recursive: true })
+    await fs.writeFile(path.join(folder, 'top.mmd'), '')
+    for (let i = 0; i < 50; i++) await fs.writeFile(path.join(folder, `file-${i}.mmd`), '')
+    await choose(run, folder)
+    const root = await fs.realpath(folder)
+    const item = run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+    await expect(item.locator('.explorer__root-path')).toHaveText(
+      '[ .../long-parent-directory-for-explorer/docs ]'
+    )
+    await expect(item.locator('.explorer__root-path')).toBeVisible()
+    const separator = run.page.getByRole('separator', { name: 'Ширина проводника' })
+    await separator.focus()
+    await separator.press('Home')
+    await expect(separator).toHaveAttribute('aria-valuenow', '140')
+    await expect(item).toHaveAttribute('aria-label', `docs [ ${root} ]`)
+    for (let theme = 0; theme < 2; theme++) {
+      const dark = await run.page.locator('html').evaluate((html) => html.classList.contains('theme-dark'))
+      await expect(item).toHaveAttribute('title', root)
+      const geometry = await item.evaluate((element) => {
+        const name = element.querySelector('.explorer__name')!.getBoundingClientRect()
+        const pathElement = element.querySelector('.explorer__root-path')!
+        const pathBox = pathElement.getBoundingClientRect()
+        const remove = element.querySelector('.explorer__remove')!.getBoundingClientRect()
+        const text = pathElement.querySelector('bdi')!.firstChild!
+        const value = text.textContent!
+        const start = value.lastIndexOf('/docs')
+        const range = document.createRange()
+        range.setStart(text, start)
+        range.setEnd(text, start + 5)
+        const suffix = range.getBoundingClientRect()
+        const nameText = element.querySelector('.explorer__name')!.firstChild!
+        range.selectNodeContents(nameText)
+        const fullName = range.getBoundingClientRect()
+        const open = document.createRange()
+        open.selectNodeContents(pathElement.firstChild!)
+        const close = document.createRange()
+        close.selectNodeContents(pathElement.lastChild!)
+        const openBox = open.getBoundingClientRect()
+        const closeBox = close.getBoundingClientRect()
+        return {
+          nameWidth: name.width,
+          nameRight: name.right,
+          pathWidth: pathBox.width,
+          pathRight: pathBox.right,
+          suffixLeft: suffix.left,
+          suffixRight: suffix.right,
+          pathLeft: pathBox.left,
+          removeLeft: remove.left,
+          fullNameLeft: fullName.left,
+          fullNameRight: fullName.right,
+          openLeft: openBox.left,
+          openRight: openBox.right,
+          closeLeft: closeBox.left,
+          closeRight: closeBox.right,
+          text: pathElement.textContent,
+          hitRemove:
+            document
+              .elementFromPoint(remove.left + remove.width / 2, remove.top + remove.height / 2)
+              ?.closest('.explorer__remove') !== null
+        }
+      })
+      expect(geometry.nameWidth).toBeGreaterThan(14)
+      expect(geometry.pathWidth).toBeGreaterThan(0)
+      expect(geometry.nameRight).toBeLessThanOrEqual(geometry.removeLeft)
+      expect(geometry.pathRight).toBeLessThanOrEqual(geometry.removeLeft)
+      expect(geometry.suffixLeft).toBeGreaterThanOrEqual(geometry.pathLeft)
+      expect(geometry.suffixRight).toBeLessThanOrEqual(geometry.pathRight)
+      expect(geometry.fullNameLeft).toBeGreaterThanOrEqual(geometry.pathLeft - geometry.nameWidth)
+      expect(geometry.fullNameRight).toBeLessThanOrEqual(geometry.nameRight)
+      expect(geometry.text).toBe('[ .../long-parent-directory-for-explorer/docs ]')
+      expect(geometry.openLeft).toBeGreaterThanOrEqual(geometry.pathLeft)
+      expect(geometry.openRight).toBeLessThanOrEqual(geometry.suffixLeft)
+      expect(geometry.closeLeft).toBeGreaterThanOrEqual(geometry.suffixRight)
+      expect(geometry.closeRight).toBeLessThanOrEqual(geometry.pathRight)
+      expect(geometry.hitRemove).toBe(true)
+      await run.app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()
+          .find((win) => win.webContents.getURL().endsWith('/index.html'))!
+          .webContents.send('menu:command', { command: 'view.toggleTheme' })
+      })
+      await expect
+        .poll(() => run.page.locator('html').evaluate((html) => html.classList.contains('theme-dark')))
+        .toBe(!dark)
+    }
+    await item.getByRole('button', { name: `Убрать папку из проводника ${root}` }).click()
+    await expect(item).toHaveCount(0)
+  } finally {
+    await run.close()
+  }
+})
 
 test('папка, формат, dedup, alias active marker, внешний файл и dirty root switch', async () => {
   const run = await launchApp()
@@ -684,7 +889,9 @@ test('папка, формат, dedup, alias active marker, внешний фа�
         ).__MDE_TEST__.openPath(file),
       outside
     )
-    await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+    ).toBeVisible()
     await expect(row(run.page, 'a')).toHaveAttribute('aria-selected', 'true')
     const other = path.join(run.workDir, 'other')
     await fs.mkdir(other)
@@ -704,6 +911,94 @@ test('папка, формат, dedup, alias active marker, внешний фа�
     }, dirty.docId)
     expect(await fs.readFile(path.join(root, 'top.mmd'), 'utf8')).toContain('Dirty-->Preserved')
     expect(await fs.readFile(path.join(other, 'top.mmd'), 'utf8')).toContain('X-->Y')
+  } finally {
+    await run.close()
+  }
+})
+
+test('вложенные roots открывают один физический файл в одной вкладке', async () => {
+  const run = await launchApp()
+  try {
+    const root = await fixture(run)
+    const nested = path.join(root, 'a')
+    const file = path.join(nested, 'inside.MMD')
+    await choose(run, root)
+    await row(run.page, 'a').dblclick()
+    await expect(row(run.page, 'a/inside.MMD')).toBeVisible()
+    await row(run.page, 'a/inside.MMD').dblclick()
+    await expect
+      .poll(async () => (await state(run.page)).tabs.filter((tab) => tab.path === file).length)
+      .toBe(1)
+    const first = (await state(run.page)).tabs.find((tab) => tab.path === file)!
+    await run.app.evaluate(({ BrowserWindow }, folder) => {
+      process.env['MDE_E2E_OPEN_FOLDER'] = folder
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().endsWith('/index.html'))!
+        .webContents.send('menu:command', { command: 'file.openFolder' })
+    }, nested)
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(nested)}]`)
+    ).toBeVisible()
+    await expect(row(run.page, 'inside.MMD')).toBeVisible()
+    await row(run.page, 'inside.MMD').dblclick()
+    await expect.poll(async () => (await activeTab(run.page)).docId).toBe(first.docId)
+    expect((await state(run.page)).tabs.filter((tab) => tab.path === file)).toHaveLength(1)
+  } finally {
+    await run.close()
+  }
+})
+
+test('synthetic mixed drop продолжает после ошибки папки и открывает остальные roots и файлы', async () => {
+  const run = await launchApp()
+  try {
+    const folders = ['drop-a', 'drop-bad', 'drop-c'].map((name) => path.join(run.workDir, name))
+    const files = ['drop-one.mmd', 'drop-two.mmd'].map((name) => path.join(run.workDir, name))
+    await Promise.all(folders.map((folder) => fs.mkdir(folder)))
+    await Promise.all(files.map((file) => fs.writeFile(file, 'flowchart LR\n A-->B')))
+    const canonical = await Promise.all(folders.map((folder) => fs.realpath(folder)))
+    await run.app.evaluate((_, bad) => {
+      const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+      const original = fs.promises.opendir
+      fs.promises.opendir = (async (...args: Parameters<typeof original>) => {
+        if (String(args[0]) === bad) throw new Error('injected failure')
+        return original(...args)
+      }) as typeof original
+    }, canonical[1])
+    await run.page.evaluate(() => {
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.multiple = true
+      input.id = 'mixed-drop-input'
+      document.body.append(input)
+    })
+    const cdp = await run.page.context().newCDPSession(run.page)
+    const dom = await cdp.send('DOM.getDocument')
+    const input = await cdp.send('DOM.querySelector', {
+      nodeId: dom.root.nodeId,
+      selector: '#mixed-drop-input'
+    })
+    const paths = [folders[0]!, files[0]!, folders[1]!, files[1]!, folders[2]!]
+    await cdp.send('DOM.setFileInputFiles', { nodeId: input.nodeId, files: paths })
+    const received = await run.page.locator('#mixed-drop-input').evaluate((element) => {
+      const data = new DataTransfer()
+      for (const file of Array.from((element as HTMLInputElement).files!)) data.items.add(file)
+      const paths = Array.from(data.files, (file) => window.api.doc.droppedPath(file))
+      document
+        .querySelector('.app')!
+        .dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }))
+      return paths
+    })
+    expect(received).toEqual(paths)
+    await expect(run.page.locator('.toast--error').filter({ hasText: folders[1] })).toBeVisible()
+    await expect
+      .poll(async () => (await state(run.page)).tabs.map((tab) => tab.path).filter(Boolean))
+      .toEqual(files)
+    await expect
+      .poll(() =>
+        run.page.evaluate(() => window.api.explorer.state().then((s) => s.roots.map((root) => root.path)))
+      )
+      .toEqual([canonical[0], canonical[2]])
+    await cdp.detach()
   } finally {
     await run.close()
   }
@@ -865,16 +1160,20 @@ test('root/width/visibility и document session переживают restart; ca
           .find((win) => win.webContents.getURL().endsWith('/index.html'))!
           .webContents.send('menu:command', { command: 'file.openFolder' })
       }, candidate)
-      await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
+      await expect(
+        run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+      ).toBeVisible()
     }
     const userData = run.userData
     await quitApp(run)
     const saved = JSON.parse(await fs.readFile(path.join(userData, 'settings.json'), 'utf8'))
-    expect(saved.explorer).toEqual({ rootPath: root, width: 150, visible: true })
+    expect(saved.explorer).toEqual({ rootPaths: [root], width: 150, visible: true })
     expect(saved.session.openPaths).toContain(path.join(root, 'top.mmd'))
     run = await launchApp({ userData })
     workDirs.push(run.workDir)
-    await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+    ).toBeVisible()
     await expect(run.page.getByRole('separator', { name: 'Ширина проводника' })).toHaveAttribute(
       'aria-valuenow',
       '150'
@@ -891,7 +1190,7 @@ test('root/width/visibility и document session переживают restart; ca
     )
     await expect(run.page.locator('.explorer')).toHaveCount(0)
     expect(await run.page.evaluate(() => window.api.explorer.state())).toMatchObject({
-      rootPath: root,
+      roots: [expect.objectContaining({ path: root })],
       visible: false,
       width: 150
     })
@@ -903,7 +1202,7 @@ test('root/width/visibility и document session переживают restart; ca
   }
 })
 
-test('argv mixed batch выбирает первую папку; файлы продолжают открываться', async () => {
+test('argv mixed batch открывает обе папки и файлы', async () => {
   const seed = await launchApp()
   const root = await fixture(seed)
   const outside = path.join(seed.workDir, 'outside.mermaid')
@@ -911,9 +1210,15 @@ test('argv mixed batch выбирает первую папку; файлы пр
   await seed.close({ keepFiles: true })
   const run = await launchApp({ args: [root, outside, path.join(root, 'a')] })
   try {
-    await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+    ).toBeVisible()
     await expect.poll(async () => (await state(run.page)).tabs.some((tab) => tab.path === outside)).toBe(true)
-    await expect(run.page.locator('.toast')).toContainText('одну корневую папку')
+    await expect
+      .poll(() =>
+        run.page.evaluate(() => window.api.explorer.state().then((s) => s.roots.map((root) => root.path)))
+      )
+      .toEqual([root, path.join(root, 'a')])
   } finally {
     await run.close()
     await fs.rm(seed.workDir, { recursive: true, force: true })
@@ -944,6 +1249,268 @@ test('collapse во время реального lazy обхода не рас�
   }
 })
 
+test('ожидающий classification batch не перехватывает поздний ручной выбор', async () => {
+  const run = await launchApp()
+  try {
+    const root = await fixture(run)
+    const candidates = ['queued-one', 'queued-two', 'after-choice'].map((name) =>
+      path.join(run.workDir, name)
+    )
+    await Promise.all(candidates.map((folder) => fs.mkdir(folder)))
+    const folders = await Promise.all(candidates.map((folder) => fs.realpath(folder)))
+    await choose(run, root)
+    await run.app.evaluate((_, first) => {
+      const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+      const original = fs.promises.stat
+      let release!: () => void
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const probe = {
+        entered: false,
+        release,
+        restore: () => {
+          fs.promises.stat = original
+        }
+      }
+      ;(globalThis as unknown as { classificationProbe: typeof probe }).classificationProbe = probe
+      fs.promises.stat = (async (...args: Parameters<typeof original>) => {
+        if (String(args[0]) === first) {
+          probe.entered = true
+          await gate
+        }
+        return original(...args)
+      }) as typeof original
+    }, folders[0])
+    await run.page.evaluate(() => {
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.id = 'queued-drop'
+      document.body.append(input)
+    })
+    const cdp = await run.page.context().newCDPSession(run.page)
+    const dom = await cdp.send('DOM.getDocument')
+    const input = await cdp.send('DOM.querySelector', { nodeId: dom.root.nodeId, selector: '#queued-drop' })
+    const drop = async (folder: string) => {
+      await cdp.send('DOM.setFileInputFiles', { nodeId: input.nodeId, files: [folder] })
+      await run.page.locator('#queued-drop').evaluate((element) => {
+        const data = new DataTransfer()
+        data.items.add((element as HTMLInputElement).files![0]!)
+        document
+          .querySelector('.app')!
+          .dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }))
+      })
+    }
+    await drop(folders[0]!)
+    await expect
+      .poll(() =>
+        run.app.evaluate(
+          () =>
+            (globalThis as unknown as { classificationProbe: { entered: boolean } }).classificationProbe
+              .entered
+        )
+      )
+      .toBe(true)
+    await drop(folders[1]!)
+    await row(run.page, 'a').click()
+    await run.app.evaluate(() =>
+      (
+        globalThis as unknown as { classificationProbe: { release: () => void } }
+      ).classificationProbe.release()
+    )
+    await expect
+      .poll(() =>
+        run.page.evaluate(() => window.api.explorer.state().then((s) => s.roots.map((r) => r.path)))
+      )
+      .toEqual([root, folders[0], folders[1]])
+    await expect(row(run.page, 'a')).toHaveAttribute('aria-selected', 'true')
+    await drop(folders[2]!)
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(folders[2])}]`)
+    ).toHaveAttribute('aria-selected', 'true')
+    await cdp.detach()
+  } finally {
+    await run.app.evaluate(() => {
+      const probe = (
+        globalThis as unknown as { classificationProbe?: { release: () => void; restore: () => void } }
+      ).classificationProbe
+      probe?.release()
+      probe?.restore()
+    })
+    await run.close()
+  }
+})
+
+test('файлы следующих batches открываются пока validation первого root ожидает', async () => {
+  const run = await launchApp()
+  try {
+    const candidates = ['A', 'B', 'C'].map((name) => path.join(run.workDir, name))
+    await Promise.all(candidates.map((folder) => fs.mkdir(folder)))
+    const folders = await Promise.all(candidates.map((folder) => fs.realpath(folder)))
+    const files = ['one.mmd', 'two.mmd'].map((name) => path.join(run.workDir, name))
+    await Promise.all(files.map((file) => fs.writeFile(file, 'flowchart TD\n A-->B')))
+    await run.app.evaluate(
+      ({ BrowserWindow }, { folders, files }) => {
+        const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+        const original = fs.promises.opendir
+        let release!: () => void
+        const gate = new Promise<void>((resolve) => {
+          release = resolve
+        })
+        const probe = {
+          entered: false,
+          release,
+          restore: () => {
+            fs.promises.opendir = original
+          }
+        }
+        ;(globalThis as unknown as { batchProbe: typeof probe }).batchProbe = probe
+        fs.promises.opendir = (async (...args: Parameters<typeof original>) => {
+          if (String(args[0]) === folders[0]) {
+            probe.entered = true
+            await gate
+          }
+          return original(...args)
+        }) as typeof original
+        const contents = BrowserWindow.getAllWindows().find((win) =>
+          win.webContents.getURL().endsWith('/index.html')
+        )!.webContents
+        contents.send('app:openPaths', [folders[0], files[0], folders[1]])
+        contents.send('app:openPaths', [files[1], folders[2]])
+      },
+      { folders, files }
+    )
+    await expect
+      .poll(() =>
+        run.app.evaluate(
+          () => (globalThis as unknown as { batchProbe: { entered: boolean } }).batchProbe.entered
+        )
+      )
+      .toBe(true)
+    await expect
+      .poll(async () => (await state(run.page)).tabs.map((tab) => tab.path).filter(Boolean))
+      .toEqual(files)
+    expect(await run.page.evaluate(() => window.api.explorer.state().then((s) => s.roots))).toHaveLength(0)
+    await run.app.evaluate(() =>
+      (globalThis as unknown as { batchProbe: { release: () => void } }).batchProbe.release()
+    )
+    await expect
+      .poll(() =>
+        run.page.evaluate(() => window.api.explorer.state().then((s) => s.roots.map((root) => root.path)))
+      )
+      .toEqual(folders)
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(folders[2])}]`)
+    ).toHaveAttribute('aria-selected', 'true')
+  } finally {
+    await run.app.evaluate(() => {
+      const probe = (globalThis as unknown as { batchProbe?: { release: () => void; restore: () => void } })
+        .batchProbe
+      probe?.release()
+      probe?.restore()
+    })
+    await run.close()
+  }
+})
+
+test('ошибки двух root не блокируют файл, следующий root и последующий batch', async () => {
+  const run = await launchApp()
+  try {
+    const folders = ['badA', 'badB', 'goodC'].map((name) => path.join(run.workDir, name))
+    await Promise.all(folders.map((folder) => fs.mkdir(folder)))
+    const canonical = await Promise.all(folders.map((folder) => fs.realpath(folder)))
+    const files = ['one.mmd', 'two.mmd'].map((name) => path.join(run.workDir, name))
+    await Promise.all(files.map((file) => fs.writeFile(file, 'flowchart TD\n A-->B')))
+    await run.app.evaluate(
+      ({ BrowserWindow }, { folders, canonical, files }) => {
+        const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+        const original = fs.promises.opendir
+        fs.promises.opendir = (async (...args: Parameters<typeof original>) => {
+          if (canonical.slice(0, 2).includes(String(args[0]))) throw new Error('injected failure')
+          return original(...args)
+        }) as typeof original
+        const contents = BrowserWindow.getAllWindows().find((win) =>
+          win.webContents.getURL().endsWith('/index.html')
+        )!.webContents
+        contents.send('app:openPaths', [folders[0], files[0], folders[1], folders[2]])
+        contents.send('app:openPaths', [files[1]])
+      },
+      { folders, canonical, files }
+    )
+    await expect(run.page.locator('.toast--error').filter({ hasText: folders[0] })).toBeVisible()
+    await expect(run.page.locator('.toast--error').filter({ hasText: folders[1] })).toBeVisible()
+    await expect
+      .poll(async () => (await state(run.page)).tabs.map((tab) => tab.path).filter(Boolean))
+      .toEqual(files)
+    await expect
+      .poll(() =>
+        run.page.evaluate(() => window.api.explorer.state().then((s) => s.roots.map((r) => r.path)))
+      )
+      .toEqual([canonical[2]])
+  } finally {
+    await run.close()
+  }
+})
+
+test('batch больше 1000 обрабатывается целиком и не блокирует следующий batch', async () => {
+  test.setTimeout(90_000)
+  const run = await launchApp()
+  try {
+    const folders = ['first', 'last'].map((name) => path.join(run.workDir, name))
+    await Promise.all(folders.map((folder) => fs.mkdir(folder)))
+    const canonical = await Promise.all(folders.map((folder) => fs.realpath(folder)))
+    const files = ['repeated.mmd', 'next.mmd'].map((name) => path.join(run.workDir, name))
+    await Promise.all(files.map((file) => fs.writeFile(file, 'flowchart TD\n A-->B')))
+    const aliases = Array.from({ length: 997 }, (_, index) => path.join(run.workDir, `alias-${index}.mmd`))
+    await Promise.all(aliases.map((alias) => fs.symlink(files[0]!, alias)))
+    const bad = `${run.workDir}/bad\0path`
+    await run.app.evaluate(
+      ({ BrowserWindow }, { folders, files, aliases, bad }) => {
+        const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+        const stat = fs.promises.stat
+        const realpath = fs.promises.realpath
+        const targets = new Set(aliases)
+        const probe = { classified: [] as string[], opened: [] as string[] }
+        ;(globalThis as unknown as { largeBatchProbe: typeof probe }).largeBatchProbe = probe
+        fs.promises.stat = (async (...args: Parameters<typeof stat>) => {
+          if (targets.has(String(args[0]))) probe.classified.push(String(args[0]))
+          return stat(...args)
+        }) as typeof stat
+        fs.promises.realpath = (async (...args: Parameters<typeof realpath>) => {
+          if (targets.has(String(args[0]))) probe.opened.push(String(args[0]))
+          return realpath(...args)
+        }) as typeof realpath
+        const contents = BrowserWindow.getAllWindows().find((win) =>
+          win.webContents.getURL().endsWith('/index.html')
+        )!.webContents
+        const batch = [folders[0]!, files[0]!, ...aliases, bad, folders[1]!]
+        contents.send('app:openPaths', batch)
+        contents.send('app:openPaths', [files[1]])
+      },
+      { folders, files, aliases, bad }
+    )
+    await expect
+      .poll(
+        () => run.page.evaluate(() => window.api.explorer.state().then((s) => s.roots.map((r) => r.path))),
+        { timeout: 60_000 }
+      )
+      .toEqual(canonical)
+    await expect
+      .poll(async () => (await state(run.page)).tabs.map((tab) => tab.path).filter(Boolean))
+      .toEqual(files)
+    await expect(run.page.locator('.toast--error').filter({ hasText: 'bad' })).toBeVisible()
+    const probe = await run.app.evaluate(
+      () =>
+        (globalThis as unknown as { largeBatchProbe: { classified: string[]; opened: string[] } })
+          .largeBatchProbe
+    )
+    expect(probe.classified.filter((item, index, all) => item !== all[index - 1])).toEqual(aliases)
+    expect(probe.opened.filter((item, index, all) => item !== all[index - 1])).toEqual(aliases)
+  } finally {
+    await run.close()
+  }
+})
+
 test('настоящий second-instance с папками и ordered batches, затем native file drop сохраняет root', async () => {
   const run = await launchApp()
   try {
@@ -967,7 +1534,9 @@ test('настоящий second-instance с папками и ordered batches, �
     })
     try {
       await expect.poll(() => exited).toEqual({ code: 0, signal: null })
-      await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
+      await expect(
+        run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+      ).toBeVisible()
       await expect.poll(async () => (await activeTab(run.page)).path).toBe(path.join(root, 'top.mmd'))
     } finally {
       if (!exited) child.kill()
@@ -983,9 +1552,13 @@ test('настоящий second-instance с папками и ordered batches, �
       [other, root]
     )
     await expect
-      .poll(() => run.page.evaluate(() => window.api.explorer.state().then((s) => s.generation)))
-      .toBe(3)
-    await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
+      .poll(() =>
+        run.page.evaluate(() => window.api.explorer.state().then((s) => s.roots.map((root) => root.path)))
+      )
+      .toEqual([root, other])
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+    ).toBeVisible()
     const outside = path.join(run.workDir, 'drop.mermaid')
     await fs.writeFile(outside, 'flowchart LR')
     await run.page.evaluate(() => {
@@ -1004,7 +1577,9 @@ test('настоящий second-instance с папками и ordered batches, �
         .dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }))
     })
     await expect.poll(async () => (await activeTab(run.page)).path).toBe(outside)
-    await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+    ).toBeVisible()
   } finally {
     await run.close()
   }
@@ -1023,7 +1598,9 @@ test('исчезнувший root показывает retry; восстанов
     await fs.rm(root, { recursive: true })
     const retry = run.page.getByRole('button', { name: 'Повторить загрузку', exact: true })
     await expect(retry).toBeVisible()
-    await expect(run.page.getByRole('tree')).toHaveAttribute('aria-label', root)
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
+    ).toBeVisible()
     await fs.mkdir(root)
     await fs.writeFile(path.join(root, 'restored.mmd'), '')
     await retry.click()
@@ -1106,5 +1683,55 @@ test('repair1: collapse/re-expand до завершения Main read восст
       probe?.restore()
     })
     await run.close()
+  }
+})
+
+test('несколько корней сохраняются независимо от открытых документов', async () => {
+  let run = await launchApp()
+  const workDirs = [run.workDir]
+  try {
+    const first = await fixture(run)
+    const secondDir = path.join(run.workDir, 'second')
+    await fs.mkdir(secondDir)
+    const second = await fs.realpath(secondDir)
+    await fs.writeFile(path.join(second, 'top.mmd'), 'flowchart LR\nC-->D')
+    await choose(run, first)
+    await row(run.page, 'top.mmd').dblclick()
+    await choose(run, second)
+    await expect(run.page.locator('[role=treeitem][data-path=""]')).toHaveCount(2)
+    await run.page
+      .locator(`[role=treeitem][title=${JSON.stringify(path.join(second, 'top.mmd'))}]`)
+      .dblclick()
+    await expect.poll(async () => (await activeTab(run.page)).path).toBe(path.join(second, 'top.mmd'))
+    expect((await state(run.page)).tabs.some((tab) => tab.path === path.join(first, 'top.mmd'))).toBe(true)
+    const userData = run.userData
+    await quitApp(run)
+    run = await launchApp({ userData })
+    workDirs.push(run.workDir)
+    await expect
+      .poll(() =>
+        run.page
+          .locator('[role=treeitem][data-path=""]')
+          .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('title')))
+      )
+      .toEqual([first, second])
+    expect((await state(run.page)).tabs.some((tab) => tab.path === path.join(first, 'top.mmd'))).toBe(true)
+    expect((await state(run.page)).tabs.some((tab) => tab.path === path.join(second, 'top.mmd'))).toBe(true)
+    const firstRoot = run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(first)}]`)
+    await firstRoot.getByRole('button', { name: `Убрать папку из проводника ${first}` }).click()
+    await expect(run.page.locator('[role=treeitem][data-path=""]')).toHaveCount(1)
+    expect((await state(run.page)).tabs.some((tab) => tab.path === path.join(first, 'top.mmd'))).toBe(true)
+    expect((await state(run.page)).tabs.some((tab) => tab.path === path.join(second, 'top.mmd'))).toBe(true)
+    await quitApp(run)
+    run = await launchApp({ userData })
+    workDirs.push(run.workDir)
+    await expect(
+      run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(second)}]`)
+    ).toBeVisible()
+    expect((await state(run.page)).tabs.some((tab) => tab.path === path.join(first, 'top.mmd'))).toBe(true)
+    expect((await state(run.page)).tabs.some((tab) => tab.path === path.join(second, 'top.mmd'))).toBe(true)
+  } finally {
+    await run.close()
+    for (const dir of workDirs) await fs.rm(dir, { recursive: true, force: true })
   }
 })

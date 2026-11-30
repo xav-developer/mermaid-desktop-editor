@@ -44,12 +44,16 @@ test('недоверенный Mermaid-код не исполняет JS и не
       )
     ).toEqual(['app', 'dialog', 'doc', 'explorer', 'export', 'recovery', 'render'])
     expect(await page.evaluate(() => Object.keys(window.api.explorer).sort())).toEqual([
+      'addPath',
       'choose',
+      'classify',
       'external',
       'identity',
       'onChanged',
       'preferences',
       'read',
+      'remove',
+      'retry',
       'state',
       'subscribe'
     ])

@@ -53,7 +53,11 @@ vi.mock('../../src/main/services/SettingsStore', () => ({
     load = h.load
     flush = h.settingsFlush
     get() {
-      return { ui: { language: 'ru' }, recentFiles: [] }
+      return {
+        ui: { language: 'ru' },
+        recentFiles: [],
+        explorer: { rootPaths: [], visible: false, width: 240 }
+      }
     }
   }
 }))

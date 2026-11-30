@@ -11,7 +11,7 @@ import { isRecord, validateDocumentView } from './validators'
 import { EXPLORER_MIN_WIDTH, EXPLORER_MAX_WIDTH } from './explorer'
 
 export const DEFAULT_SETTINGS: Settings = {
-  explorer: { rootPath: null, visible: false, width: 240 },
+  explorer: { rootPaths: [], visible: false, width: 240 },
   version: 1,
   editor: { fontSize: 14, wrap: true, indent: 2 },
   ui: {
@@ -67,19 +67,21 @@ export function normalizeSettings(raw: unknown): Settings {
         })
         .slice(0, 100)
     : undefined
-  const explorer = input.explorer ?? defaults.explorer
+  const explorer = (input.explorer ?? defaults.explorer) as Partial<Settings['explorer']> & {
+    rootPath?: unknown
+  }
+  const validRoot = (value: unknown): value is string =>
+    typeof value === 'string' && value.length > 0 && value.length <= 4096 && !value.includes('\0')
 
   const theme = ui.theme === 'light' || ui.theme === 'dark' || ui.theme === 'system' ? ui.theme : 'system'
 
   return {
     explorer: {
-      rootPath:
-        typeof explorer.rootPath === 'string' &&
-        explorer.rootPath.length > 0 &&
-        explorer.rootPath.length <= 4096 &&
-        !explorer.rootPath.includes('\0')
-          ? explorer.rootPath
-          : null,
+      rootPaths: Array.isArray(explorer.rootPaths)
+        ? explorer.rootPaths.filter(validRoot)
+        : validRoot(explorer.rootPath)
+          ? [explorer.rootPath]
+          : [],
       visible: explorer.visible === true,
       width:
         typeof explorer.width === 'number' && Number.isFinite(explorer.width)

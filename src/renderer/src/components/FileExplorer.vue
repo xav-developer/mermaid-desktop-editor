@@ -3,11 +3,52 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { EXPLORER_MIN_WIDTH, EXPLORER_MAX_WIDTH, type ExplorerError } from '@shared/explorer'
 import type { ExplorerStore, ExplorerNode } from '../stores/explorerStore'
 import { t } from '../i18n'
+import { shortenExplorerRootPath } from './explorerRootPath'
 
 const props = defineProps<{ store: ExplorerStore; activePath: string | null }>()
-const emit = defineEmits<{ open: [path: string]; choose: [] }>()
+const emit = defineEmits<{ open: [path: string]; choose: []; error: [error: ExplorerError] }>()
 const panel = ref<HTMLElement | null>(null)
 const tree = ref<HTMLElement | null>(null)
+const chooseButton = ref<HTMLButtonElement | null>(null)
+let removeToken = 0
+let unmounted = false
+const removeListeners = new Set<() => void>()
+async function removeRoot(node: ExplorerNode): Promise<void> {
+  const token = ++removeToken
+  const initialFocus = document.activeElement
+  const restoreFocus = initialFocus === document.body || Boolean(panel.value?.contains(initialFocus))
+  let focusMoved = false
+  const trackFocus = (event: FocusEvent): void => {
+    if (event.target !== initialFocus) focusMoved = true
+  }
+  const trackPointer = (event: PointerEvent): void => {
+    if (event.target instanceof Node && !panel.value?.contains(event.target)) focusMoved = true
+  }
+  const trackBlur = (): void => {
+    focusMoved = true
+  }
+  const cleanup = (): void => {
+    document.removeEventListener('focusin', trackFocus)
+    document.removeEventListener('pointerdown', trackPointer, true)
+    window.removeEventListener('blur', trackBlur)
+    removeListeners.delete(cleanup)
+  }
+  document.addEventListener('focusin', trackFocus)
+  document.addEventListener('pointerdown', trackPointer, true)
+  window.addEventListener('blur', trackBlur)
+  removeListeners.add(cleanup)
+  try {
+    const error = await props.store.remove(node.rootId)
+    if (error) emit('error', error)
+  } catch {
+    emit('error', 'unavailable')
+  } finally {
+    await nextTick()
+    cleanup()
+    if (!unmounted && token === removeToken && !focusMoved && restoreFocus)
+      (tree.value ?? chooseButton.value)?.focus()
+  }
+}
 const available = ref(window.innerWidth)
 const maximum = computed(() =>
   Math.max(EXPLORER_MIN_WIDTH, Math.min(EXPLORER_MAX_WIDTH, available.value - 240))
@@ -17,7 +58,7 @@ let observer: ResizeObserver | undefined
 const drag = ref<{ x: number; width: number }>()
 const detailSpace = ref<{ node: ExplorerNode; height: number }>()
 const selectedIndex = computed(() =>
-  props.store.rows.value.findIndex(({ node }) => node.relativePath === props.store.state.selected)
+  props.store.rows.value.findIndex(({ node }) => node.key === props.store.state.selected)
 )
 const activeDescendant = computed(() =>
   selectedIndex.value < 0 ? undefined : `explorer-row-${selectedIndex.value}`
@@ -33,19 +74,19 @@ const errorText = (error: ExplorerError): string =>
   )
 
 function select(node: ExplorerNode): void {
-  props.store.select(node.relativePath)
+  props.store.select(node.key)
   tree.value?.focus()
 }
 async function activate(node: ExplorerNode): Promise<void> {
   select(node)
   if (node.kind === 'file') emit('open', node.path)
-  else if (node.kind === 'directory') await props.store.toggle(node.relativePath)
+  else if (node.kind === 'directory') await props.store.toggle(node.key)
 }
 function toggleNode(node: ExplorerNode, event: MouseEvent): void {
   select(node)
   // Второй click pointer gesture не отменяет первое переключение; detail=0 — native activation.
   if (event.detail > 1) return
-  void props.store.toggle(node.relativePath)
+  void props.store.toggle(node.key)
 }
 function holdDetail(node: ExplorerNode, event: PointerEvent): void {
   if (!event.isPrimary || event.button !== 0) return
@@ -56,9 +97,17 @@ function holdDetail(node: ExplorerNode, event: PointerEvent): void {
 function retryNode(node: ExplorerNode): void {
   if (node.loading) return
   select(node)
-  if (node.relativePath !== '' && !props.store.state.expanded.has(node.relativePath))
-    void props.store.toggle(node.relativePath)
-  else void props.store.load(node.relativePath)
+  if (node.relativePath === '' && node.error) {
+    void props.store.retry(node.rootId).then(
+      (error) => {
+        if (error) emit('error', error)
+      },
+      () => emit('error', 'unavailable')
+    )
+    return
+  }
+  if (node.relativePath !== '' && !props.store.state.expanded.has(node.key)) void props.store.toggle(node.key)
+  else void props.store.load(node.key)
 }
 async function keydown(event: KeyboardEvent): Promise<void> {
   if (event.target !== tree.value) return
@@ -76,10 +125,10 @@ async function keydown(event: KeyboardEvent): Promise<void> {
   else if (event.key === 'ArrowUp') select(rows[Math.max(0, index - 1)]!.node)
   else if (event.key === 'Enter') await activate(node)
   else if (event.key === 'ArrowRight' && node.kind === 'directory') {
-    if (!props.store.state.expanded.has(node.relativePath)) await props.store.toggle(node.relativePath)
+    if (!props.store.state.expanded.has(node.key)) await props.store.toggle(node.key)
     else if (rows[index + 1]?.depth === row.depth + 1) select(rows[index + 1]!.node)
   } else if (event.key === 'ArrowLeft') {
-    if (props.store.state.expanded.has(node.relativePath)) props.store.collapse(node.relativePath)
+    if (props.store.state.expanded.has(node.key)) props.store.collapse(node.key)
     else {
       const parent = rows
         .slice(0, index)
@@ -114,18 +163,16 @@ onMounted(() => {
   })
   observer.observe(parent)
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  unmounted = true
+  observer?.disconnect()
+  for (const cleanup of removeListeners) cleanup()
+})
 watch(
-  () => props.store.rows.value.map(({ node }) => node.relativePath),
+  () => props.store.rows.value.map(({ node }) => node.key),
   () => {
     if (detailSpace.value && !props.store.rows.value.some(({ node }) => node === detailSpace.value?.node))
       detailSpace.value = undefined
-    if (selectedIndex.value < 0 && props.store.state.selected !== null) {
-      let key = props.store.state.selected
-      while (key && !props.store.rows.value.some(({ node }) => node.relativePath === key))
-        key = key.slice(0, Math.max(0, key.lastIndexOf('/')))
-      props.store.select(key)
-    }
   }
 )
 </script>
@@ -163,7 +210,7 @@ watch(
         :title="t('collapseBranch')"
         :aria-label="t('collapseBranch')"
         :disabled="!store.selectedFolder.value"
-        @click="store.selectedFolder.value && store.collapse(store.selectedFolder.value.relativePath)"
+        @click="store.selectedFolder.value && store.collapse(store.selectedFolder.value.key)"
       >
         <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
           <path d="M2 2h9v2M5 5h9v9H5zM7 9.5h5" />
@@ -171,7 +218,8 @@ watch(
       </button>
     </div>
     <button
-      v-if="!store.state.rootPath"
+      v-if="!store.state.roots.length"
+      ref="chooseButton"
       class="tool-btn explorer__choose"
       type="button"
       @click="emit('choose')"
@@ -184,26 +232,27 @@ watch(
     <div v-if="store.state.partial" role="status">{{ t('explorerPartial') }}</div>
     <div v-if="store.state.error" role="alert">{{ errorText(store.state.error) }}</div>
     <div
-      v-if="store.state.rootPath"
+      v-if="store.state.roots.length"
       ref="tree"
       class="explorer__tree"
       role="tree"
       tabindex="0"
-      :aria-label="store.state.rootPath"
+      :aria-label="t('explorer')"
       :aria-activedescendant="activeDescendant"
       @keydown="keydown"
     >
       <div
         v-for="({ node, depth, position, size }, index) in store.rows.value"
         :id="`explorer-row-${index}`"
-        :key="node.relativePath"
+        :key="node.key"
         role="treeitem"
         :aria-level="depth"
         :aria-posinset="position"
         :aria-setsize="size"
-        :aria-selected="store.state.selected === node.relativePath"
-        :aria-expanded="node.kind === 'directory' ? store.state.expanded.has(node.relativePath) : undefined"
+        :aria-selected="store.state.selected === node.key"
+        :aria-expanded="node.kind === 'directory' ? store.state.expanded.has(node.key) : undefined"
         :aria-busy="node.loading"
+        :aria-label="node.relativePath === '' ? `${node.name} [ ${node.path} ]` : undefined"
         :data-path="node.relativePath"
         :data-active="node.kind === 'file' && node.canonicalPath === activePath"
         class="explorer__row"
@@ -212,19 +261,24 @@ watch(
         }"
         :title="`${node.path}${node.kind === 'directory-link' ? ` — ${t('explorerLink')}` : ''}`"
       >
-        <div class="explorer__label" @click="select(node)" @dblclick="activate(node)">
+        <div
+          class="explorer__label"
+          :class="{ 'explorer__label--root': node.relativePath === '' }"
+          @click="select(node)"
+          @dblclick="activate(node)"
+        >
           <button
             v-if="node.kind === 'directory'"
             class="tool-btn tool-btn--tree-chevron"
             type="button"
             tabindex="-1"
-            :title="t(store.state.expanded.has(node.relativePath) ? 'collapseFolder' : 'expandFolder')"
-            :aria-label="t(store.state.expanded.has(node.relativePath) ? 'collapseFolder' : 'expandFolder')"
+            :title="t(store.state.expanded.has(node.key) ? 'collapseFolder' : 'expandFolder')"
+            :aria-label="t(store.state.expanded.has(node.key) ? 'collapseFolder' : 'expandFolder')"
             @click.stop="toggleNode(node, $event)"
             @dblclick.stop
           >
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-              <path :d="store.state.expanded.has(node.relativePath) ? 'm4 6 4 4 4-4' : 'm6 4 4 4-4 4'" />
+              <path :d="store.state.expanded.has(node.key) ? 'm4 6 4 4 4-4' : 'm6 4 4 4-4 4'" />
             </svg>
           </button>
           <span v-else class="explorer__chevron-space" aria-hidden="true" />
@@ -236,13 +290,20 @@ watch(
           <svg v-else class="explorer__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path v-if="node.kind === 'file'" d="M9.5 1.5h-7v13h11v-9zm0 0v4h4M5 8h6M5 11h2m0-3v3m0-1h4" />
             <path
-              v-else-if="node.kind === 'directory' && store.state.expanded.has(node.relativePath)"
+              v-else-if="node.kind === 'directory' && store.state.expanded.has(node.key)"
               d="M14 6V4H7L5 2H1.5v12H13l1.5-8H4l-2.5 8"
             />
             <path v-else d="M1.5 3h4l1.5 2h7.5v9h-13z" />
             <path v-if="node.kind === 'directory-link'" d="M8 11l4-4m-4 0h4v4" />
           </svg>
-          <span class="explorer__name">{{ node.name }}</span>
+          <span class="explorer__name" dir="auto">{{ node.name }}</span>
+          <span v-if="node.relativePath === ''" class="explorer__root-path" aria-hidden="true" dir="ltr">
+            <span class="explorer__root-bracket">[ </span>
+            <span class="explorer__root-clip"
+              ><bdi dir="ltr">{{ shortenExplorerRootPath(node.path, store.state.platform) }}</bdi></span
+            >
+            <span class="explorer__root-bracket"> ]</span>
+          </span>
           <span
             v-if="node.kind === 'file' && node.canonicalPath === activePath"
             :title="t('explorerActive')"
@@ -251,6 +312,16 @@ watch(
             ><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" /></svg
           ></span>
         </div>
+        <button
+          v-if="node.relativePath === ''"
+          class="tool-btn explorer__remove"
+          type="button"
+          :aria-label="`${t('explorerRemove')} ${node.path}`"
+          :title="t('explorerRemove')"
+          @click.stop="removeRoot(node)"
+        >
+          ×
+        </button>
         <span
           v-if="node.error || detailSpace?.node === node"
           class="explorer__detail"

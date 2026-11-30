@@ -28,7 +28,7 @@ describe.skipIf(process.platform !== 'darwin')('адресный directory sampl
   let events: ExplorerInvalidation[]
   let natives: Native[]
   const actualLstat = fs.lstat
-  const request = () => ({ generation: explorer.snapshot().generation, relativePath: '' })
+  const request = () => ({ rootId: explorer.snapshot().roots[0]!.id, relativePath: '' })
   beforeEach(async () => {
     dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mde-dir-metadata-')))
     metadata = await actualLstat(dir)
@@ -41,12 +41,12 @@ describe.skipIf(process.platform !== 'darwin')('адресный directory sampl
       return native as unknown as FSWatcher
     })
     explorer = new DirectoryExplorer(
-      { rootPath: null, visible: false, width: 240 },
+      { rootPaths: [], visible: false, width: 240 },
       (event) => events.push(event),
       async () => undefined
     )
     await explorer.choose(dir)
-    explorer.setDisplayed(request().generation, [''])
+    explorer.setDisplayed([request()])
     vi.spyOn(fs, 'lstat').mockImplementation((async (...args: Parameters<typeof fs.lstat>) => {
       if (args[0] !== dir) return actualLstat(...args)
       if (metadata instanceof Error) throw metadata
@@ -101,17 +101,17 @@ describe.skipIf(process.platform !== 'darwin')('адресный directory sampl
   })
 
   it.each(['collapse', 'hide', 'root', 'dispose'] as const)(
-    'baseline await → %s: старый lease/generation не создаёт watcher',
+    'baseline await → %s: старый lease удалённого или скрытого root не создаёт watcher',
     async (action) => {
       const { entered, finish } = pauseBaseline()
       const pending = explorer.read(request())
       await entered.promise
       if (action === 'collapse') {
-        explorer.setDisplayed(request().generation, [])
-        explorer.setDisplayed(request().generation, [''])
+        explorer.setDisplayed([])
+        explorer.setDisplayed([request()])
       }
       if (action === 'hide') await explorer.preferences({ visible: false })
-      if (action === 'root') await explorer.choose(dir)
+      if (action === 'root') await explorer.removeRoot(request().rootId)
       if (action === 'dispose') await explorer.dispose()
       finish.resolve(metadata as Stats)
       expect(await pending).toMatchObject({ ok: false, error: 'canceled' })

@@ -17,6 +17,10 @@ export const messages = {
     'Папка недоступна. Повторите загрузку или выберите другую папку.',
     'Folder unavailable. Retry or choose another folder.'
   ],
+  explorerClassificationTimeout: [
+    'Не удалось определить тип пути: время ожидания истекло.',
+    'Could not determine the path type: timed out.'
+  ],
   explorerWatch: ['Наблюдение недоступно. Повторите загрузку.', 'Watching unavailable. Retry loading.'],
   explorerLimit: [
     'Достигнут предел ресурсов. Сверните другие ветки и повторите загрузку.',
@@ -27,11 +31,8 @@ export const messages = {
     'Directory is changing too quickly. Retry loading.'
   ],
   explorerRetry: ['Повторить загрузку', 'Retry loading'],
+  explorerRemove: ['Убрать папку из проводника', 'Remove folder from explorer'],
   explorerLink: ['Ссылка на каталог: обход отключён', 'Directory link: traversal disabled'],
-  explorerSingleRoot: [
-    'Проводник поддерживает одну корневую папку. Пропущено: {count}.',
-    'Explorer supports one root folder. Ignored: {count}.'
-  ],
   explorerResize: ['Ширина проводника', 'Explorer width'],
   explorerActive: ['Активный документ', 'Active document'],
   renderHostUnavailable: [

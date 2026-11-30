@@ -3,6 +3,7 @@ import { RENDER_IPC, type RenderRequest, type RenderOutcome } from '@shared/rend
 import type {
   ExplorerState,
   ExplorerRootResult,
+  ExplorerRemoveResult,
   ExplorerDirectoryRequest,
   ExplorerListing,
   ExplorerInvalidation,
@@ -59,6 +60,8 @@ const api = {
   explorer: {
     state: (): Promise<ExplorerState> => ipcRenderer.invoke(IPC.explorerState),
     choose: (): Promise<ExplorerRootResult> => ipcRenderer.invoke(IPC.explorerChoose),
+    remove: (rootId: string): Promise<ExplorerRemoveResult> => ipcRenderer.invoke(IPC.explorerRemove, rootId),
+    retry: (rootId: string): Promise<ExplorerRootResult> => ipcRenderer.invoke(IPC.explorerRetry, rootId),
     read: (request: ExplorerDirectoryRequest): Promise<ExplorerListing> =>
       ipcRenderer.invoke(IPC.explorerRead, request),
     subscribe: (request: ExplorerSubscriptions): Promise<void> =>
@@ -67,6 +70,8 @@ const api = {
       ipcRenderer.invoke(IPC.explorerPreferences, patch),
     external: (paths: string[]): Promise<ExplorerExternalResult> =>
       ipcRenderer.invoke(IPC.explorerExternal, paths),
+    classify: (path: string): Promise<boolean | 'timeout'> => ipcRenderer.invoke(IPC.explorerClassify, path),
+    addPath: (path: string): Promise<ExplorerRootResult> => ipcRenderer.invoke(IPC.explorerAddPath, path),
     identity: (docId: string | null): Promise<string | null> =>
       ipcRenderer.invoke(IPC.explorerIdentity, docId),
     onChanged: (cb: (event: ExplorerInvalidation) => void): Unsubscribe =>

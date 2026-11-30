@@ -80,6 +80,36 @@ describe('SettingsStore', () => {
     await logger.flush()
   })
 
+  it('мигрирует legacy rootPath из settings.json и отдаёт приоритет rootPaths', async () => {
+    const logger = new Logger(path.join(dir, 'logs'))
+    await fs.writeFile(
+      file,
+      JSON.stringify({ explorer: { rootPath: '/legacy/docs', visible: true, width: 300 } })
+    )
+    const store = new SettingsStore(file, logger)
+    expect((await store.load()).explorer).toEqual({
+      rootPaths: ['/legacy/docs'],
+      visible: true,
+      width: 300
+    })
+    await store.flush()
+    const saved = JSON.parse(await fs.readFile(file, 'utf8'))
+    expect(saved.explorer).toEqual({ rootPaths: ['/legacy/docs'], visible: true, width: 300 })
+    expect(saved.explorer).not.toHaveProperty('rootPath')
+    const reloaded = new SettingsStore(file, logger)
+    expect((await reloaded.load()).explorer.rootPaths).toEqual(['/legacy/docs'])
+
+    await fs.writeFile(file, JSON.stringify({ explorer: { rootPaths: [], rootPath: '/legacy' } }))
+    expect((await new SettingsStore(file, logger).load()).explorer.rootPaths).toEqual([])
+
+    await fs.writeFile(
+      file,
+      JSON.stringify({ explorer: { rootPaths: ['/new/a', '/new/b'], rootPath: '/legacy' } })
+    )
+    expect((await new SettingsStore(file, logger).load()).explorer.rootPaths).toEqual(['/new/a', '/new/b'])
+    await logger.flush()
+  })
+
   it('recovers from corrupted json', async () => {
     const logger = new Logger(path.join(dir, 'logs'))
     await fs.writeFile(file, '{ not json', 'utf8')

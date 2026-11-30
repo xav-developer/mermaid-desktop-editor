@@ -7,7 +7,11 @@
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-11-30
+
 ### Changed
+
+- Проводник поддерживает несколько независимых корней, показывает сокращённый путь, позволяет убрать или повторно загрузить отдельный корень и восстанавливает их список.
 
 - Документы ограничены `.mmd` / `.mermaid` на общей Main admission, включая
   canonical aliases. Markdown удалён из Open/Save As, live IPC, UI блоков и новых
@@ -29,7 +33,7 @@
 
 ### Added
 
-- Однокорневой проводник `.mmd` / `.mermaid`, отдельный диалог открытия папки,
+- Многокорневой проводник `.mmd` / `.mermaid`, отдельный диалог открытия папки,
   папки из argv/drop и меню; открытие файлов использует существующие вкладки.
 - Независимая кнопка «Проводник», доступный разделитель, сохранение корня,
   видимости и ширины без изменения document session.
@@ -210,7 +214,8 @@ Native приёмка новой сборки на Arch Linux/Wayland остаё
   (для максимальной совместимости используйте PNG).
 - Интерфейс на русском языке.
 
-[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/xav-developer/mermaid-desktop-editor/releases/tag/v0.1.0

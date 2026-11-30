@@ -35,6 +35,8 @@ let publish: ((event: ExplorerInvalidation) => void) | undefined
 let autoReady: boolean
 let created: ReturnType<typeof gate>
 let releases: Array<() => void>
+let rootId: string
+const key = (relativePath: string) => JSON.stringify([rootId, relativePath])
 
 beforeEach(async () => {
   dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'mde-explorer-policy-')))
@@ -54,15 +56,17 @@ beforeEach(async () => {
     return watcher as unknown as FSWatcher
   })
   explorer = new DirectoryExplorer(
-    { rootPath: null, visible: false, width: 240 },
+    { rootPaths: [], visible: false, width: 240 },
     (event) => {
       events.push(event)
       publish?.(event)
     },
     async () => undefined
   )
-  await explorer.choose(dir)
-  explorer.setDisplayed(explorer.snapshot().generation, [''])
+  const result = await explorer.choose(dir)
+  if (!result.ok) throw new Error('root unavailable')
+  rootId = result.rootId
+  explorer.setDisplayed([request()])
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 })
 
@@ -77,7 +81,7 @@ afterEach(async () => {
   await fs.rm(dir, { recursive: true, force: true })
 })
 
-const request = () => ({ generation: explorer.snapshot().generation, relativePath: '' })
+const request = () => ({ rootId, relativePath: '' })
 
 function pauseLists(count: number) {
   const steps = Array.from({ length: count }, () => ({ entered: gate(), finish: gate() }))
@@ -135,10 +139,14 @@ it.each(['notification-before-busy', 'busy-before-notification'] as const)(
     const api: PreloadApi['explorer'] = {
       state: async () => explorer.snapshot(),
       read: vi.fn((value) => explorer.read(value)),
-      subscribe: async (value) => explorer.setDisplayed(value.generation, value.paths),
+      subscribe: async (value) => explorer.setDisplayed(value.directories),
       preferences: (value) => explorer.preferences(value),
       choose: async () => ({ ok: false, canceled: true }),
-      external: async () => ({ files: [], ignoredFolders: 0 }),
+      remove: (id) => explorer.removeRoot(id),
+      retry: (id) => explorer.retry(id),
+      external: async () => ({ files: [], folders: [], state: explorer.snapshot() }),
+      classify: async () => false,
+      addPath: async () => ({ ok: false, canceled: true }),
       identity: async () => null,
       onChanged: (callback) => {
         publish = callback
@@ -162,7 +170,7 @@ it.each(['notification-before-busy', 'busy-before-notification'] as const)(
     }
     steps[2]!.finish.release()
     await init
-    expect(store.state.nodes.get('')).toMatchObject({ loading: false, error: 'busy' })
+    expect(store.state.nodes.get(key(''))).toMatchObject({ loading: false, error: 'busy' })
     expect(api.read).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(74)
     expect(api.read).toHaveBeenCalledTimes(1)
@@ -171,8 +179,8 @@ it.each(['notification-before-busy', 'busy-before-notification'] as const)(
     expect(api.read).toHaveBeenCalledTimes(2)
     await vi.mocked(api.read).mock.results[1]!.value
     await vi.advanceTimersByTimeAsync(0)
-    expect(store.state.nodes.get('')).toMatchObject({ loading: false, children: ['visible.mmd'] })
-    expect(store.state.nodes.get('')?.error).toBeUndefined()
+    expect(store.state.nodes.get(key(''))).toMatchObject({ loading: false, children: [key('visible.mmd')] })
+    expect(store.state.nodes.get(key(''))?.error).toBeUndefined()
     expect(watchers).toHaveLength(1)
     expect(watchers[0]!.close).not.toHaveBeenCalled()
   }
@@ -231,8 +239,8 @@ it('canceled reader старого lease не закрывает новую subs
   const { steps } = pauseLists(2)
   const old = explorer.read(request())
   await steps[0]!.entered.promise
-  explorer.setDisplayed(request().generation, [])
-  explorer.setDisplayed(request().generation, [''])
+  explorer.setDisplayed([])
+  explorer.setDisplayed([request()])
   const fresh = explorer.read(request())
   await steps[1]!.entered.promise
   steps[0]!.finish.release()

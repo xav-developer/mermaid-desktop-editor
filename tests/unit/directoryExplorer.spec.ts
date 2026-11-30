@@ -18,7 +18,7 @@ beforeEach(async () => {
   events = []
   onEvent = undefined
   explorer = new DirectoryExplorer(
-    { rootPath: null, visible: false, width: 240 },
+    { rootPaths: [], visible: false, width: 240 },
     (event) => {
       events.push(event)
       onEvent?.(event)
@@ -32,11 +32,16 @@ afterEach(async () => {
   await fs.rm(dir, { recursive: true, force: true })
 })
 async function root() {
-  expect((await explorer.choose(dir)).ok).toBe(true)
-  const generation = explorer.snapshot().generation
-  explorer.setDisplayed(generation, [''])
-  return { generation, relativePath: '' }
+  const result = await explorer.choose(dir)
+  expect(result.ok).toBe(true)
+  if (!result.ok) throw new Error('root unavailable')
+  const request = { rootId: result.rootId, relativePath: '' }
+  explorer.setDisplayed([request])
+  return request
 }
+const key = (rootId: string, relativePath: string) => JSON.stringify([rootId, relativePath])
+const displayed = (rootId: string, paths: string[]) =>
+  explorer.setDisplayed(paths.map((relativePath) => ({ rootId, relativePath })))
 
 it('реальное дерево: папки без исключений, регистр расширений, Unicode, folders-first', async () => {
   for (const name of ['node_modules', '.hidden', 'папка', 'empty']) await fs.mkdir(path.join(dir, name))
@@ -73,12 +78,15 @@ it('symlink cycle — лист; file alias — canonical target; промежу�
       })
     ])
   })
-  explorer.setDisplayed(request.generation, ['', 'cycle/normal', '../outside', '/absolute'])
-  for (const relativePath of ['cycle/normal', '../outside', '/absolute']) {
-    expect(await explorer.read({ ...request, relativePath })).toMatchObject({
-      ok: false,
-      error: 'unavailable'
-    })
+  displayed(request.rootId, ['', 'cycle/normal'])
+  expect(() => displayed(request.rootId, ['', '../outside'])).toThrow()
+  expect(() => displayed(request.rootId, ['', '/absolute'])).toThrow()
+  expect(await explorer.read({ ...request, relativePath: 'cycle/normal' })).toMatchObject({
+    ok: false,
+    error: 'unavailable'
+  })
+  for (const relativePath of ['../outside', '/absolute']) {
+    expect(await explorer.read({ ...request, relativePath })).toMatchObject({ ok: false, error: 'canceled' })
   }
 })
 
@@ -87,7 +95,7 @@ it('явно выбранный root symlink canonicalize; недоступны�
   const alias = path.join(dir, 'alias')
   await fs.mkdir(target)
   await fs.symlink(target, alias, 'dir')
-  expect(await explorer.choose(alias)).toMatchObject({ ok: true, state: { rootPath: target } })
+  expect(await explorer.choose(alias)).toMatchObject({ ok: true, state: { roots: [{ path: target }] } })
   const before = explorer.snapshot()
   expect(await explorer.choose(path.join(dir, 'missing'))).toMatchObject({ ok: false, error: 'unavailable' })
   expect(explorer.snapshot()).toEqual(before)
@@ -96,9 +104,10 @@ it('явно выбранный root symlink canonicalize; недоступны�
 it('пустой каталог отличается от удалённого root; retry восстанавливает чтение', async () => {
   const folder = path.join(dir, 'root')
   await fs.mkdir(folder)
-  await explorer.choose(folder)
-  const request = { generation: explorer.snapshot().generation, relativePath: '' }
-  explorer.setDisplayed(request.generation, [''])
+  const chosen = await explorer.choose(folder)
+  if (!chosen.ok) throw new Error('root unavailable')
+  const request = { rootId: chosen.rootId, relativePath: '' }
+  displayed(request.rootId, [''])
   expect(await explorer.read(request)).toMatchObject({ ok: true, entries: [] })
   await fs.rmdir(folder)
   expect(await explorer.read(request)).toMatchObject({ ok: false, error: 'unavailable' })
@@ -113,9 +122,10 @@ it('пустой каталог отличается от удалённого r
 it('repair1: retry удалённого root восстанавливает наблюдение последующих изменений', async () => {
   const folder = path.join(dir, 'root')
   await fs.mkdir(folder)
-  await explorer.choose(folder)
-  const request = { generation: explorer.snapshot().generation, relativePath: '' }
-  explorer.setDisplayed(request.generation, [''])
+  const chosen = await explorer.choose(folder)
+  if (!chosen.ok) throw new Error('root unavailable')
+  const request = { rootId: chosen.rootId, relativePath: '' }
+  displayed(request.rootId, [''])
   expect(await explorer.read(request)).toMatchObject({ ok: true, entries: [] })
   const closes = vi.spyOn(FSWatcher.prototype, 'close')
   await fs.rmdir(folder)
@@ -139,14 +149,19 @@ for (const phase of ['lstat', 'readdir'] as const) {
       const branch = path.join(dir, 'a')
       await fs.mkdir(branch)
       await fs.writeFile(path.join(branch, 'visible.mmd'), '')
-      await explorer.choose(dir)
+      const chosen = await explorer.choose(dir)
+      if (!chosen.ok) throw new Error('root unavailable')
       const api: PreloadApi['explorer'] = {
         state: async () => explorer.snapshot(),
         read: vi.fn((request) => explorer.read(request)),
-        subscribe: async (request) => explorer.setDisplayed(request.generation, request.paths),
+        subscribe: async (request) => explorer.setDisplayed(request.directories),
         preferences: (patch) => explorer.preferences(patch),
         choose: async () => ({ ok: false, canceled: true }),
-        external: async () => ({ files: [], ignoredFolders: 0 }),
+        remove: (id) => explorer.removeRoot(id),
+        retry: (id) => explorer.retry(id),
+        external: async () => ({ files: [], folders: [], state: explorer.snapshot() }),
+        classify: async () => false,
+        addPath: async () => ({ ok: false, canceled: true }),
         identity: async () => null,
         onChanged: (callback) => {
           onEvent = callback
@@ -193,24 +208,27 @@ for (const phase of ['lstat', 'readdir'] as const) {
           return result
         }) as typeof fs.readdir)
       }
-      const first = store.toggle('a')
+      const first = store.toggle(key(chosen.rootId, 'a'))
       let second: Promise<void> | undefined
       try {
         await expect.poll(() => oldEntered).toBe(true)
-        store.collapse('a')
-        second = store.toggle('a')
+        store.collapse(key(chosen.rootId, 'a'))
+        second = store.toggle(key(chosen.rootId, 'a'))
         await expect.poll(() => newEntered).toBe(true)
         if (oldFirst) {
           releaseOld()
           await first
-          expect(store.state.nodes.get('a')?.loading).toBe(true)
+          expect(store.state.nodes.get(key(chosen.rootId, 'a'))?.loading).toBe(true)
         }
         releaseNew()
         await second
         releaseOld()
         await first
-        expect(store.state.nodes.get('a')).toMatchObject({ children: ['a/visible.mmd'], loading: false })
-        expect(store.state.nodes.get('a')?.error).toBeUndefined()
+        expect(store.state.nodes.get(key(chosen.rootId, 'a'))).toMatchObject({
+          children: [key(chosen.rootId, 'a/visible.mmd')],
+          loading: false
+        })
+        expect(store.state.nodes.get(key(chosen.rootId, 'a'))?.error).toBeUndefined()
         await fs.writeFile(path.join(branch, 'after-reopen.mmd'), '')
         await expect
           .poll(() => store.rows.value.map(({ node }) => node.relativePath))
@@ -247,7 +265,7 @@ it('watcher: создание, rename, удаление, coalescing, закры�
   events.length = 0
   await fs.unlink(path.join(dir, 'two.mermaid'))
   await explorer.preferences({ visible: true })
-  explorer.setDisplayed(request.generation, [''])
+  displayed(request.rootId, [''])
   expect(await explorer.read(request)).toMatchObject({ ok: true, entries: [] })
   expect(events).toEqual([])
 })
@@ -256,16 +274,16 @@ it('watchers только отображаемых каталогов, collapse 
   await fs.mkdir(path.join(dir, 'child'))
   await fs.mkdir(path.join(dir, 'child', 'deep'))
   const request = await root()
-  explorer.setDisplayed(request.generation, ['', 'child'])
+  displayed(request.rootId, ['', 'child'])
   await explorer.read(request)
   await explorer.read({ ...request, relativePath: 'child' })
   const closes = vi.spyOn(FSWatcher.prototype, 'close')
-  explorer.setDisplayed(request.generation, [''])
+  displayed(request.rootId, [''])
   expect(closes).toHaveBeenCalledTimes(1)
   expect(await explorer.read({ ...request, relativePath: 'child/deep' })).toMatchObject({ error: 'canceled' })
 })
 
-it('старая generation и позднее чтение после hide не создают watchers', async () => {
+it('неизвестный rootId и позднее чтение после hide не создают watchers', async () => {
   const request = await root()
   const original = fs.lstat.bind(fs)
   let release!: () => void
@@ -289,7 +307,7 @@ it('старая generation и позднее чтение после hide не 
   expect(await pending).toMatchObject({ ok: false, error: 'canceled' })
   await explorer.dispose()
   expect(closes).not.toHaveBeenCalled()
-  expect(await explorer.read({ ...request, generation: request.generation - 1 })).toMatchObject({
+  expect(await explorer.read({ ...request, rootId: 'unknown' })).toMatchObject({
     error: 'canceled'
   })
 })
@@ -323,10 +341,8 @@ it('изменение во время snapshot перечитывается; с
   })
 })
 
-it('latest intent wins, включая отмену chooser; startup restore не заменяет поздний root', async () => {
-  const first = explorer.beginIntent()
-  explorer.beginIntent()
-  expect(await explorer.choose(dir, first)).toEqual({ ok: false, canceled: true })
+it('startup restore и поздний выбор добавляют независимые roots', async () => {
+  // Отмена chooser относится к IPC; восстановление больше не отменяется поздним выбором.
   const original = fs.realpath.bind(fs)
   let release!: () => void
   const gate = new Promise<void>((resolve) => {
@@ -337,36 +353,40 @@ it('latest intent wins, включая отмену chooser; startup restore н�
     return original(...args)
   }) as typeof fs.realpath)
   await explorer.dispose()
-  explorer = new DirectoryExplorer({ rootPath: dir, visible: false, width: 240 }, () => {}, persist)
+  explorer = new DirectoryExplorer({ rootPaths: [dir], visible: false, width: 240 }, () => {}, persist)
   const child = path.join(dir, 'new')
   await fs.mkdir(child)
   await explorer.choose(child)
   release()
   await explorer.ready
-  expect(explorer.snapshot()).toMatchObject({ rootPath: child, visible: true })
+  expect(explorer.snapshot()).toMatchObject({ roots: [{ path: dir }, { path: child }], visible: true })
 })
 
 it('недоступный сохранённый root остаётся видимым, без бесконечного retry', async () => {
   await explorer.dispose()
   explorer = new DirectoryExplorer(
-    { rootPath: path.join(dir, 'gone'), visible: true, width: 180 },
+    { rootPaths: [path.join(dir, 'gone')], visible: true, width: 180 },
     () => {},
     persist
   )
   await explorer.ready
   expect(explorer.snapshot()).toMatchObject({
-    rootPath: path.join(dir, 'gone'),
-    error: 'unavailable',
+    roots: [{ path: path.join(dir, 'gone'), error: 'unavailable' }],
     visible: true
   })
 })
 
 it('относительный root из повреждённых settings не разрешает listing относительно cwd', async () => {
   await explorer.dispose()
-  explorer = new DirectoryExplorer({ rootPath: 'node_modules', visible: true, width: 240 }, () => {}, persist)
+  explorer = new DirectoryExplorer(
+    { rootPaths: ['node_modules'], visible: true, width: 240 },
+    () => {},
+    persist
+  )
   await explorer.ready
-  explorer.setDisplayed(0, [''])
-  expect(await explorer.read({ generation: 0, relativePath: '' })).toMatchObject({
+  const request = { rootId: explorer.snapshot().roots[0]!.id, relativePath: '' }
+  explorer.setDisplayed([request])
+  expect(await explorer.read(request)).toMatchObject({
     ok: false,
     error: 'unavailable'
   })
@@ -417,7 +437,7 @@ it('большой каталог не обрезается; глубокий п
   const result = await explorer.read(request)
   expect(result.ok && result.entries.length).toBe(1201)
   const key = path.relative(dir, deep).split(path.sep).join('/')
-  explorer.setDisplayed(request.generation, ['', key])
+  displayed(request.rootId, ['', key])
   expect(await explorer.read({ ...request, relativePath: key })).toMatchObject({ ok: true, entries: [] })
   console.info(`Проводник: 1200 файлов + глубина 40, ${Math.round(performance.now() - start)} мс`)
 })
@@ -446,9 +466,10 @@ it('подмена промежуточного каталога внешней 
   await fs.mkdir(outside)
   await fs.mkdir(path.join(inside, 'branch'))
   await fs.writeFile(path.join(outside, 'secret.mmd'), '')
-  await explorer.choose(inside)
-  const request = { generation: explorer.snapshot().generation, relativePath: 'branch' }
-  explorer.setDisplayed(request.generation, ['', 'branch'])
+  const chosen = await explorer.choose(inside)
+  if (!chosen.ok) throw new Error('root unavailable')
+  const request = { rootId: chosen.rootId, relativePath: 'branch' }
+  displayed(request.rootId, ['', 'branch'])
   await explorer.read(request)
   const original = fs.readdir.bind(fs)
   vi.spyOn(fs, 'readdir').mockImplementationOnce((async (...args: Parameters<typeof fs.readdir>) => {
@@ -470,7 +491,7 @@ it('rev сохраняет монотонность после hide/show и ош
   expect(changed.revision).toBeGreaterThan(initial.revision)
   await explorer.preferences({ visible: false })
   await explorer.preferences({ visible: true })
-  explorer.setDisplayed(request.generation, [''])
+  displayed(request.rootId, [''])
   expect((await explorer.read(request)).revision).toBeGreaterThan(changed.revision)
   const denied = path.join(dir, 'denied')
   await fs.mkdir(denied)
@@ -479,8 +500,8 @@ it('rev сохраняет монотонность после hide/show и ош
     if (args[0] === denied) throw Object.assign(new Error('denied'), { code: 'EACCES' })
     return opendir(...args)
   }) as typeof fs.opendir)
-  expect(await explorer.choose(denied)).toEqual({ ok: false, error: 'unavailable' })
-  expect(explorer.snapshot().rootPath).toBe(dir)
+  expect(await explorer.choose(denied)).toMatchObject({ ok: false, error: 'unavailable' })
+  expect(explorer.snapshot().roots).toMatchObject([{ path: dir }])
 })
 
 it.skipIf(process.platform === 'win32')(
@@ -488,7 +509,7 @@ it.skipIf(process.platform === 'win32')(
   async () => {
     for (const name of ['a:b', 'a\\b']) await fs.mkdir(path.join(dir, name))
     const request = await root()
-    explorer.setDisplayed(request.generation, ['', 'a:b', 'a\\b'])
+    displayed(request.rootId, ['', 'a:b', 'a\\b'])
     for (const relativePath of ['a:b', 'a\\b'])
       expect(await explorer.read({ ...request, relativePath })).toMatchObject({ ok: true, entries: [] })
   }

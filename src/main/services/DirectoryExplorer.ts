@@ -1,5 +1,6 @@
 import { promises as fs, type Stats } from 'node:fs'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { watch, type FSWatcher } from 'chokidar'
 import {
   EXPLORER_MAX_WATCHERS,
@@ -10,6 +11,7 @@ import {
   type ExplorerInvalidation,
   type ExplorerListing,
   type ExplorerRootResult,
+  type ExplorerRemoveResult,
   type ExplorerState
 } from '@shared/explorer'
 import type { Settings } from '@shared/ipc'
@@ -56,14 +58,17 @@ interface Subscription {
 /** Один экземпляр принадлежит одному окну. Чтение не меняет раскрытие дерева. */
 export class DirectoryExplorer {
   private state: ExplorerState
-  private intent = 0
   private disposed = false
   private epoch = 0
   private desired = new Map<string, symbol>()
+  private limited = new Set<string>()
   private subscriptions = new Map<string, Subscription>()
   private closing = new Set<Promise<void>>()
   private readers = new Map<string, Promise<ExplorerListing>>()
   private revisions = new Map<string, number>()
+  private identities = new Map<string, string>()
+  private restoring = new Map<string, symbol>()
+  private mutations: Promise<unknown> = Promise.resolve()
   readonly ready: Promise<void>
 
   constructor(
@@ -71,74 +76,304 @@ export class DirectoryExplorer {
     private readonly publish: (event: ExplorerInvalidation) => void,
     private readonly persist: (patch: Partial<Settings['explorer']>) => Promise<unknown>
   ) {
-    this.state = { ...initial, generation: 0 }
-    this.ready = this.restore()
+    this.state = { roots: [], visible: initial.visible, width: initial.width, revision: 0 }
+    this.ready = this.restore(initial.rootPaths)
+    // publish может бросить при закрытом окне; ready остаётся наблюдаемым,
+    // но отклонение не должно становиться unhandled rejection.
+    void this.ready.catch(() => undefined)
   }
 
   snapshot(): ExplorerState {
-    return { ...this.state }
+    return { ...this.state, roots: this.state.roots.map((root) => ({ ...root })) }
   }
 
-  private async restore(): Promise<void> {
-    const root = this.state.rootPath
-    if (!root) return
-    const intent = this.intent
-    try {
-      const canonical = await this.validateRoot(root)
-      if (this.disposed || intent !== this.intent) return
-      this.state.rootPath = canonical
-      this.state.generation++
-    } catch {
-      if (!this.disposed && intent === this.intent) this.state.error = 'unavailable'
-    }
-  }
-
-  beginIntent(): number {
-    return ++this.intent
-  }
-
-  private async validateRoot(target: string): Promise<string> {
-    if (!path.isAbsolute(target) || target.includes('\0') || target.length > 4096)
-      throw new ExplorerFailure('unavailable')
-    return bounded(
-      (async () => {
-        const canonical = await fs.realpath(target)
-        const handle = await fs.opendir(canonical)
-        await handle.close()
-        return canonical
-      })(),
-      READ_TIMEOUT
+  private async restore(paths: string[]): Promise<void> {
+    const roots = paths.map((target) => ({ id: randomUUID(), path: target, error: 'busy' as const }))
+    this.state.roots = roots
+    await Promise.all(
+      roots.map(async (root) => {
+        const token = Symbol()
+        const target = root.path
+        this.restoring.set(root.id, token)
+        let validated: { canonical: string; identity: string } | undefined
+        try {
+          validated = await this.validateRoot(target)
+        } catch {
+          // Ошибка относится только к этой попытке восстановления.
+        }
+        const commit = async (collision: ExplorerState['roots'][number] | undefined): Promise<void> => {
+          if (this.disposed || this.restoring.get(root.id) !== token) return
+          const index = this.state.roots.findIndex((item) => item.id === root.id)
+          if (index < 0 || this.state.roots[index]!.path !== target) return
+          if (!validated) {
+            this.state.roots[index]!.error = 'unavailable'
+          } else {
+            const { canonical, identity } = validated
+            const collisionIndex = collision ? this.state.roots.indexOf(collision) : -1
+            if (collisionIndex >= 0 && collisionIndex < index) {
+              this.state.roots.splice(index, 1)
+              this.invalidateRoot(root.id)
+            } else {
+              if (collisionIndex >= 0) {
+                const duplicate = this.state.roots[collisionIndex]!
+                this.state.roots.splice(collisionIndex, 1)
+                this.restoring.delete(duplicate.id)
+                this.identities.delete(duplicate.id)
+                this.invalidateRoot(duplicate.id)
+              }
+              const current = this.state.roots.find((item) => item.id === root.id)!
+              current.path = canonical
+              delete current.error
+              this.identities.set(root.id, identity)
+            }
+          }
+          this.restoring.delete(root.id)
+          this.state.revision++
+          this.publish({ rootId: root.id, relativePath: '', revision: 0, state: this.snapshot() })
+        }
+        try {
+          if (validated)
+            await this.withCollision(validated.canonical, validated.identity, root.id, () => true, commit)
+          else await this.enqueue(() => commit(undefined))
+        } catch {
+          validated = undefined
+          await this.enqueue(() => commit(undefined))
+        }
+      })
     )
   }
 
-  async choose(target: string, intent = this.beginIntent()): Promise<ExplorerRootResult> {
-    try {
-      const rootPath = await this.validateRoot(target)
-      if (this.disposed || intent !== this.intent) return { ok: false, canceled: true }
-      this.invalidateSubscriptions()
-      this.revisions.clear()
-      this.state = { ...this.state, rootPath, visible: true, generation: this.state.generation + 1 }
-      delete this.state.error
-      await this.persist({ rootPath, visible: true })
-      if (this.disposed || intent !== this.intent) return { ok: false, canceled: true }
-      return { ok: true, state: this.snapshot() }
-    } catch {
-      return this.disposed || intent !== this.intent
-        ? { ok: false, canceled: true }
-        : { ok: false, error: 'unavailable' }
+  private async withCollision<T>(
+    canonical: string,
+    identity: string,
+    exclude: string | undefined,
+    canMutate: () => boolean,
+    commit: (collision: ExplorerState['roots'][number] | undefined) => Promise<T>
+  ): Promise<T> {
+    const retry = Symbol()
+    for (;;) {
+      if (this.disposed) throw new ExplorerFailure('canceled')
+      const candidates = this.state.roots
+        .filter((root) => root.id !== exclude && identity !== '' && this.identities.get(root.id) === identity)
+        .map((root) => ({ root, path: root.path }))
+      const exact = this.state.roots.find((root) => root.id !== exclude && root.path === canonical)
+      // Проверяем только возможные совпадения, вне очереди и с обычным timeout.
+      // Непроверенная identity не считается подтверждённым совпадением: недоступный
+      // посторонний root не должен мешать добавить существующую папку. Отмену владельца
+      // это не ослабляет — она по-прежнему прерывает операцию.
+      const checked = exact
+        ? []
+        : await Promise.all(
+            candidates.map(async ({ path }) => {
+              try {
+                return await this.validateRoot(path, canMutate)
+              } catch (error) {
+                if (
+                  this.disposed ||
+                  !canMutate() ||
+                  (error instanceof ExplorerFailure && error.code === 'canceled')
+                )
+                  throw error
+                return undefined
+              }
+            })
+          )
+      const result = await this.enqueue(async () => {
+        if (this.disposed || !canMutate()) throw new ExplorerFailure('canceled')
+        const currentExact = this.state.roots.find((root) => root.id !== exclude && root.path === canonical)
+        if (currentExact) return commit(currentExact)
+        if (exact) return retry
+        const current = this.state.roots.filter(
+          (root) => root.id !== exclude && identity !== '' && this.identities.get(root.id) === identity
+        )
+        if (
+          current.length !== candidates.length ||
+          current.some(
+            (root, index) => root !== candidates[index]?.root || root.path !== candidates[index]?.path
+          )
+        )
+          return retry
+        const match = candidates.find((_, index) => checked[index]?.identity === identity)
+        return commit(match?.root)
+      })
+      if (result !== retry) return result as T
     }
   }
 
-  async preferences(patch: { visible?: boolean; width?: number }): Promise<ExplorerState> {
-    if (this.disposed) throw new ExplorerFailure('canceled')
-    if (patch.visible === false) this.invalidateSubscriptions()
-    Object.assign(this.state, patch)
-    await this.persist(patch)
-    return this.snapshot()
+  private async validateRoot(
+    target: string,
+    canMutate: () => boolean = () => true
+  ): Promise<{ canonical: string; identity: string }> {
+    if (!path.isAbsolute(target) || target.includes('\0') || target.length > 4096)
+      throw new ExplorerFailure('unavailable')
+    let expired = false
+    const check = (): void => {
+      if (expired || this.disposed || !canMutate()) throw new ExplorerFailure('canceled')
+    }
+    try {
+      return await bounded(
+        (async () => {
+          const canonical = await fs.realpath(target)
+          check()
+          const handle = await fs.opendir(canonical)
+          try {
+            check()
+          } finally {
+            await handle.close()
+          }
+          check()
+          const stat = await fs.stat(canonical)
+          check()
+          const identity =
+            Number.isSafeInteger(stat.dev) && Number.isSafeInteger(stat.ino) && stat.dev > 0 && stat.ino > 0
+              ? `${stat.dev}:${stat.ino}`
+              : ''
+          return { canonical, identity }
+        })(),
+        READ_TIMEOUT
+      )
+    } finally {
+      expired = true
+    }
   }
 
-  private current(generation: number, epoch: number): boolean {
-    return !this.disposed && generation === this.state.generation && epoch === this.epoch
+  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const next = this.mutations.then(async () => {
+      return operation()
+    })
+    this.mutations = next.catch(() => undefined)
+    return next
+  }
+
+  private paths(): string[] {
+    return this.state.roots.map((root) => root.path)
+  }
+
+  async choose(target: string, canMutate: () => boolean = () => true): Promise<ExplorerRootResult> {
+    try {
+      const { canonical, identity } = await this.validateRoot(target, canMutate)
+      return await this.withCollision(canonical, identity, undefined, canMutate, async (collision) => {
+        if (this.disposed || !canMutate()) return { ok: false, canceled: true }
+        let root = collision
+        if (!root) {
+          root = { id: randomUUID(), path: canonical }
+          this.identities.set(root.id, identity)
+          this.state.roots.push(root)
+          this.state.revision++
+        } else if (root.error) {
+          root.path = canonical
+          delete root.error
+          this.identities.set(root.id, identity)
+          this.state.revision++
+        }
+        this.restoring.delete(root.id)
+        if (!this.state.visible) {
+          this.state.visible = true
+          this.state.revision++
+        }
+        await this.persist({ rootPaths: this.paths(), visible: true })
+        if (this.disposed || !canMutate()) return { ok: false, canceled: true }
+        return { ok: true, rootId: root.id, state: this.snapshot() }
+      })
+    } catch {
+      return this.disposed || !canMutate()
+        ? { ok: false, canceled: true }
+        : { ok: false, error: 'unavailable', state: this.snapshot() }
+    }
+  }
+
+  removeRoot(rootId: string): Promise<ExplorerRemoveResult> {
+    return this.enqueue(async () => {
+      const index = this.state.roots.findIndex((root) => root.id === rootId)
+      if (this.disposed || index < 0) return { ok: false, error: 'unavailable', state: this.snapshot() }
+      this.state.roots.splice(index, 1)
+      this.restoring.delete(rootId)
+      this.identities.delete(rootId)
+      this.invalidateRoot(rootId)
+      this.state.revision++
+      try {
+        await this.persist({ rootPaths: this.paths() })
+        return { ok: true, state: this.snapshot() }
+      } catch {
+        return { ok: false, error: 'unavailable', state: this.snapshot() }
+      }
+    })
+  }
+
+  async retry(rootId: string): Promise<ExplorerRootResult> {
+    const root = this.state.roots.find((item) => item.id === rootId)
+    if (!root || this.disposed) return { ok: false, error: 'unavailable', state: this.snapshot() }
+    const target = root.path
+    const token = Symbol()
+    this.restoring.set(rootId, token)
+    let validated: { canonical: string; identity: string } | undefined
+    try {
+      validated = await this.validateRoot(target)
+    } catch {
+      // Проверка актуальности попытки выполняется внутри очереди.
+    }
+    try {
+      const commit = async (
+        collision: ExplorerState['roots'][number] | undefined
+      ): Promise<ExplorerRootResult> => {
+        if (
+          this.disposed ||
+          this.restoring.get(rootId) !== token ||
+          !this.state.roots.includes(root) ||
+          root.path !== target
+        )
+          return { ok: false, canceled: true }
+        this.restoring.delete(rootId)
+        if (!validated) {
+          if (root.error === 'busy') {
+            root.error = 'unavailable'
+            this.state.revision++
+          }
+          return { ok: false, error: 'unavailable', state: this.snapshot() }
+        }
+        const { canonical, identity } = validated
+        if (collision) {
+          this.state.roots = this.state.roots.filter((item) => item.id !== rootId)
+          this.identities.delete(rootId)
+          this.invalidateRoot(rootId)
+        } else {
+          root.path = canonical
+          delete root.error
+          this.identities.set(rootId, identity)
+        }
+        this.state.revision++
+        await this.persist({ rootPaths: this.paths() })
+        if (this.disposed) return { ok: false, canceled: true }
+        return { ok: true, rootId: collision?.id ?? rootId, state: this.snapshot() }
+      }
+      return validated
+        ? await this.withCollision(validated.canonical, validated.identity, rootId, () => true, commit)
+        : await this.enqueue(() => commit(undefined))
+    } catch {
+      return this.disposed
+        ? { ok: false, canceled: true }
+        : { ok: false, error: 'unavailable', state: this.snapshot() }
+    }
+  }
+
+  preferences(patch: { visible?: boolean; width?: number }): Promise<ExplorerState> {
+    return this.enqueue(async () => {
+      if (this.disposed) throw new ExplorerFailure('canceled')
+      if (patch.visible === false) this.invalidateSubscriptions()
+      if (
+        (patch.visible !== undefined && patch.visible !== this.state.visible) ||
+        (patch.width !== undefined && patch.width !== this.state.width)
+      ) {
+        Object.assign(this.state, patch)
+        this.state.revision++
+      }
+      await this.persist(patch)
+      return this.snapshot()
+    })
+  }
+
+  private current(rootId: string, epoch: number): boolean {
+    return !this.disposed && this.state.roots.some((root) => root.id === rootId) && epoch === this.epoch
   }
 
   /** Проверка каждого компонента исключает обход промежуточной ссылки, даже внутри root. */
@@ -159,19 +394,53 @@ export class DirectoryExplorer {
     return target
   }
 
-  setDisplayed(generation: number, paths: string[]): void {
-    if (this.disposed || generation !== this.state.generation) throw new ExplorerFailure('canceled')
-    if (paths.length > EXPLORER_MAX_WATCHERS) throw new ExplorerFailure('limit')
-    const next = new Map(
-      (this.state.visible ? paths : []).map((key) => [key, this.desired.get(key) ?? Symbol()])
+  setDisplayed(directories: ExplorerDirectoryRequest[]): void {
+    if (
+      this.disposed ||
+      directories.some(
+        ({ rootId, relativePath }) =>
+          !this.state.roots.some((root) => root.id === rootId) ||
+          !isExplorerRelativePath(relativePath, process.platform)
+      )
     )
+      throw new ExplorerFailure('canceled')
+    const keys = [...new Set(directories.map((item) => JSON.stringify([item.rootId, item.relativePath])))]
+    const requested = this.state.visible
+      ? keys.filter((key) => {
+          const [rootId] = JSON.parse(key) as [string, string]
+          return !this.state.roots.find((root) => root.id === rootId)?.error
+        })
+      : []
+    const requestedSet = new Set(requested)
+    // Сначала сохраняем действующие leases: порядок нового snapshot не вытесняет их.
+    const retained = [...this.desired.keys()].filter((key) => requestedSet.has(key))
+    const retainedSet = new Set(retained)
+    const admitted = [...retained, ...requested.filter((key) => !retainedSet.has(key))]
+    const next = new Map(
+      admitted.slice(0, EXPLORER_MAX_WATCHERS).map((key) => [key, this.desired.get(key) ?? Symbol()])
+    )
+    this.limited = new Set(admitted.slice(EXPLORER_MAX_WATCHERS))
     // Повторное раскрытие получает новый lease, даже если старое I/O ещё выполняется.
     for (const key of this.desired.keys()) {
-      if (!next.has(key)) this.readers.delete(`${generation}:${this.epoch}:${key}`)
+      if (!next.has(key)) this.readers.delete(`${this.epoch}:${key}`)
     }
     this.desired = next
     for (const [key, sub] of this.subscriptions) {
       if (!this.desired.has(key)) this.remove(key, sub)
+    }
+  }
+
+  private invalidateRoot(rootId: string): void {
+    for (const key of this.limited) {
+      if ((JSON.parse(key) as string[])[0] === rootId) this.limited.delete(key)
+    }
+    for (const key of this.desired.keys()) {
+      if ((JSON.parse(key) as string[])[0] !== rootId) continue
+      this.desired.delete(key)
+      this.readers.delete(`${this.epoch}:${key}`)
+      const sub = this.subscriptions.get(key)
+      if (sub) this.remove(key, sub)
+      this.revisions.delete(key)
     }
   }
 
@@ -193,6 +462,7 @@ export class DirectoryExplorer {
   private invalidateSubscriptions(): void {
     this.epoch++
     this.desired.clear()
+    this.limited.clear()
     this.readers.clear()
     for (const [key, sub] of this.subscriptions) this.remove(key, sub)
   }
@@ -220,7 +490,7 @@ export class DirectoryExplorer {
   private subscribe(
     key: string,
     target: string,
-    generation: number,
+    request: ExplorerDirectoryRequest,
     epoch: number,
     metadata?: Subscription['metadata']
   ): Subscription {
@@ -258,7 +528,7 @@ export class DirectoryExplorer {
     void ready.catch(() => undefined)
     this.subscriptions.set(key, sub)
     this.revisions.set(key, sub.revision)
-    const live = (): boolean => this.current(generation, epoch) && this.subscriptions.get(key) === sub
+    const live = (): boolean => this.current(request.rootId, epoch) && this.subscriptions.get(key) === sub
     const changed = (): void => {
       if (!live()) return
       sub.revision++
@@ -268,8 +538,7 @@ export class DirectoryExplorer {
         sub.timer = undefined
         if (live())
           this.publish({
-            generation,
-            relativePath: key,
+            ...request,
             revision: sub.revision,
             ...(sub.error ? { error: sub.error } : {})
           })
@@ -305,9 +574,9 @@ export class DirectoryExplorer {
   }
 
   read(request: ExplorerDirectoryRequest): Promise<ExplorerListing> {
-    const { generation, relativePath } = request
+    const { rootId, relativePath } = request
     const epoch = this.epoch
-    const key = `${generation}:${epoch}:${relativePath}`
+    const key = `${epoch}:${JSON.stringify([rootId, relativePath])}`
     const existing = this.readers.get(key)
     if (existing) return existing
     const pending = this.readDirectory(request, epoch)
@@ -319,11 +588,17 @@ export class DirectoryExplorer {
   }
 
   private async readDirectory(request: ExplorerDirectoryRequest, epoch: number): Promise<ExplorerListing> {
-    const { generation, relativePath } = request
-    const root = this.state.rootPath
-    const lease = this.desired.get(relativePath)
+    const { rootId, relativePath } = request
+    const rootState = this.state.roots.find((item) => item.id === rootId)
+    const root = rootState?.path
+    const key = JSON.stringify([rootId, relativePath])
+    if (rootState?.error && !this.disposed && this.state.visible && epoch === this.epoch)
+      return { ...request, revision: 0, ok: false, error: rootState.error }
+    if (root && !this.disposed && epoch === this.epoch && this.limited.has(key))
+      return { ...request, revision: 0, ok: false, error: 'limit' }
+    const lease = this.desired.get(key)
     const live = (): boolean =>
-      this.current(generation, epoch) && lease !== undefined && this.desired.get(relativePath) === lease
+      this.current(rootId, epoch) && lease !== undefined && this.desired.get(key) === lease
     let revision = 0
     let sub: Subscription | undefined
     let revisionExhaustion = false
@@ -334,36 +609,35 @@ export class DirectoryExplorer {
       check()
       const target = await bounded(this.directory(relativePath, root!), READ_TIMEOUT)
       check()
-      const existing = this.subscriptions.get(relativePath)
+      const existing = this.subscriptions.get(key)
       let metadata: Subscription['metadata']
       if (process.platform === 'darwin' && (!existing || existing.error || existing.needsReplacement)) {
         metadata = await bounded(this.directoryMetadata(target), READ_TIMEOUT)
         check()
       }
-      sub = this.subscribe(relativePath, target, generation, epoch, metadata)
+      sub = this.subscribe(key, target, request, epoch, metadata)
       await bounded(sub.ready, READY_TIMEOUT)
       check()
       for (let attempt = 0; attempt < 3; attempt++) {
-        if (this.subscriptions.get(relativePath) !== sub) throw new ExplorerFailure('canceled')
+        if (this.subscriptions.get(key) !== sub) throw new ExplorerFailure('canceled')
         if (sub.error) throw new ExplorerFailure(sub.error)
         revision = sub.revision
         const entries = await bounded(this.list(relativePath, root!), READ_TIMEOUT)
         check()
-        if (this.subscriptions.get(relativePath) !== sub) throw new ExplorerFailure('canceled')
+        if (this.subscriptions.get(key) !== sub) throw new ExplorerFailure('canceled')
         if (sub.error) throw new ExplorerFailure(sub.error)
         if (revision !== sub.revision) continue
-        if (relativePath === '') delete this.state.error
         return { ...request, revision, ok: true, entries }
       }
       revisionExhaustion = true
       throw new ExplorerFailure('busy')
     } catch (error) {
       const code = !live() ? 'canceled' : error instanceof ExplorerFailure ? error.code : 'unavailable'
-      const active = this.subscriptions.get(relativePath)
+      const active = this.subscriptions.get(key)
       // directory() может завершиться ошибкой до присваивания sub; retry нужен новый watcher.
       const retain = revisionExhaustion && code === 'busy' && active === sub && sub && !sub.error
       if (active && !retain && code !== 'canceled' && (!sub || active === sub)) {
-        this.remove(relativePath, active)
+        this.remove(key, active)
       }
       return { ...request, revision, ok: false, error: code }
     }
@@ -416,7 +690,6 @@ export class DirectoryExplorer {
   /** Синхронная инвалидизация предшествует любому await в shutdown. */
   dispose(): Promise<void> {
     this.disposed = true
-    this.intent++
     this.invalidateSubscriptions()
     return Promise.all(this.closing).then(() => undefined)
   }
