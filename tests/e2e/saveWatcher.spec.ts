@@ -76,11 +76,18 @@ async function captureWatcher(run: LaunchedApp): Promise<void> {
 }
 
 async function releaseBarrier(run: LaunchedApp): Promise<void> {
-  await run.app.evaluate(() => {
-    const probe = (globalThis as unknown as { renameProbe?: RenameProbe }).renameProbe
-    probe?.release()
-    probe?.restore()
-  })
+  // Ограниченное и непадающее снятие: иначе finally не дойдёт до close() и
+  // приложение останется жить, блокируя завершение воркера Playwright.
+  await Promise.race([
+    run.app
+      .evaluate(() => {
+        const probe = (globalThis as unknown as { renameProbe?: RenameProbe }).renameProbe
+        probe?.release()
+        probe?.restore()
+      })
+      .catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 5_000))
+  ])
 }
 
 async function classified(run: LaunchedApp, docId: string, size: number): Promise<void> {
@@ -223,11 +230,16 @@ test('repair2: rename после временной reservation повторяе
   const run = await launchApp()
   const { page, app } = run
   const release = () =>
-    app.evaluate(() => {
-      const probe = (globalThis as unknown as { reservationProbe?: RenameProbe }).reservationProbe
-      probe?.release()
-      probe?.restore()
-    })
+    Promise.race([
+      app
+        .evaluate(() => {
+          const probe = (globalThis as unknown as { reservationProbe?: RenameProbe }).reservationProbe
+          probe?.release()
+          probe?.restore()
+        })
+        .catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 5_000))
+    ])
   try {
     const root = await fs.realpath(run.workDir),
       watched = path.join(root, 'watched')
