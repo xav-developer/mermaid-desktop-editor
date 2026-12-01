@@ -1,8 +1,16 @@
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright'
+import { test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+
+// Диагностика утечки соединений: приложения, для которых close ещё не вызывался.
+const liveLaunches = new Map<number, string>()
+
+export function pendingLaunches(): string[] {
+  return [...liveLaunches.values()]
+}
 
 export interface LaunchOptions {
   args?: string[]
@@ -55,6 +63,17 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   await page.waitForSelector('.app')
   await page.waitForFunction(() => Boolean((window as unknown as { __MDE_TEST__?: unknown }).__MDE_TEST__))
 
+  const pid = app.process().pid
+  if (pid) {
+    let title = 'unknown'
+    try {
+      title = test.info().title
+    } catch {
+      /* вне теста */
+    }
+    liveLaunches.set(pid, title)
+  }
+
   return {
     app,
     page,
@@ -62,7 +81,9 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     workDir,
     close: async (closeOptions = {}) => {
       const closed = app.close().catch(() => undefined)
-      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 10_000))])
+      // Windows-приложение иногда не успевает штатно завершиться за 10 секунд,
+      // и SIGKILL оставляет половину сокета инспектора. Даём больше времени.
+      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 30_000))])
       try {
         app.process().kill('SIGKILL')
       } catch {
@@ -71,6 +92,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       // Дать Playwright закрыть соединение с Electron: иначе на Windows остаются
       // открытые сокеты, и воркер не завершается (Worker teardown timeout).
       await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5_000))])
+      if (pid) liveLaunches.delete(pid)
       if (!closeOptions.keepFiles) {
         await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
       }

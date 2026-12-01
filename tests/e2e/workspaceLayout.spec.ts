@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { launchApp, activeTab, state, waitForRender, type LaunchedApp } from './helpers'
+import { launchApp, activeTab, pendingLaunches, state, waitForRender, type LaunchedApp } from './helpers'
 
 async function resize(run: LaunchedApp, width: number, height: number): Promise<void> {
   const contentSize = await run.app.evaluate(
@@ -247,4 +247,8 @@ test.afterAll(() => {
     return `${name}${child}${socket}`
   })
   console.log(`ACTIVE_HANDLES ${JSON.stringify(described)}`)
+})
+
+test.afterAll(() => {
+  console.log(`PENDING_LAUNCHES ${JSON.stringify(pendingLaunches())}`)
 })
