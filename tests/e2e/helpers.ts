@@ -215,6 +215,14 @@ export async function crashApp(launched: LaunchedApp): Promise<void> {
   if (alive()) killTree()
   await new Promise((resolve) => setTimeout(resolve, 300))
   if (alive()) throw new Error('Не удалось завершить процесс приложения')
+  // Процесс убит принудительно, поэтому Playwright не получил штатного выхода.
+  // Без явного close соединение инспектора остаётся открытым, и на Windows воркер
+  // не завершается (Worker teardown timeout).
+  await Promise.race([
+    launched.app.close().catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 10_000))
+  ])
+  if (pid) liveLaunches.delete(pid)
 }
 
 export async function state(page: Page): Promise<AppState> {
