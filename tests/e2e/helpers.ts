@@ -61,15 +61,16 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     userData,
     workDir,
     close: async (closeOptions = {}) => {
-      await Promise.race([
-        app.close().catch(() => undefined),
-        new Promise((resolve) => setTimeout(resolve, 10_000))
-      ])
+      const closed = app.close().catch(() => undefined)
+      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 10_000))])
       try {
         app.process().kill('SIGKILL')
       } catch {
         /* уже завершён */
       }
+      // Дать Playwright закрыть соединение с Electron: иначе на Windows остаются
+      // открытые сокеты, и воркер не завершается (Worker teardown timeout).
+      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5_000))])
       if (!closeOptions.keepFiles) {
         await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
       }
