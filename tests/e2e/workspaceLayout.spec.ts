@@ -230,3 +230,21 @@ test('табы: без селектора, горизонтальный дост
     await run.close()
   }
 })
+
+// Диагностика утечки хендлов: печатает активные handle воркера перед его завершением.
+test.afterAll(() => {
+  const handles = (process as unknown as { _getActiveHandles: () => unknown[] })._getActiveHandles()
+  const described = handles.map((handle) => {
+    const value = handle as {
+      constructor?: { name?: string }
+      spawnfile?: string
+      localAddress?: string
+      remoteAddress?: string
+    }
+    const name = value.constructor?.name ?? 'unknown'
+    const child = value.spawnfile ? ` child:${value.spawnfile}` : ''
+    const socket = value.remoteAddress ? ` remote:${value.remoteAddress}` : ''
+    return `${name}${child}${socket}`
+  })
+  console.log(`ACTIVE_HANDLES ${JSON.stringify(described)}`)
+})

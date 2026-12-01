@@ -376,10 +376,12 @@ test('N14: clipboard SVG roundtrip и batch skip сохраняют готовы
         run.app.evaluate(async ({ clipboard }) => (await clipboard.read()).flatMap((item) => item.types))
       )
       .toContain('image/svg+xml')
+    // Тоаст автоскрывается: проверяем его до медленного чтения нативного буфера
+    // (powershell на Windows занимает секунды).
+    await expect(run.page.getByText('Диаграмма скопирована', { exact: true })).toBeVisible()
     const svg = await readNativeSvg(run.app)
     expect(svg).toContain('<svg')
     expect(svg).toContain('viewBox')
-    await expect(run.page.getByText('Диаграмма скопирована', { exact: true })).toBeVisible()
     await fs.writeFile(path.join(run.workDir, 'batch-block-001.svg'), 'existing')
     await run.app.evaluate(({ dialog }, folder) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] })
