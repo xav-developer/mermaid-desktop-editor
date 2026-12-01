@@ -55,6 +55,9 @@ test('N05/N09: cold argv, настоящий second-instance, dedup и reorder �
     })
     child.once('exit', (code, signal) => {
       exit = { code, signal }
+      // На Windows дочерние процессы Electron наследуют stderr-pipe. Если не закрыть
+      // свой конец, воркер Playwright не завершается (Worker teardown timeout).
+      child.stderr?.destroy()
     })
     try {
       await expect
@@ -81,6 +84,7 @@ test('N05/N09: cold argv, настоящий second-instance, dedup и reorder �
       throw new Error(`second-instance: ${JSON.stringify({ exit, error, stderr })}`, { cause })
     } finally {
       if (!exit) child.kill()
+      child.stderr?.destroy()
     }
     await expect(run.page.locator('.tab__title').filter({ hasText: first })).toHaveCount(1)
     await expect(run.page.locator('.tab__title').filter({ hasText: second })).toHaveCount(1)
