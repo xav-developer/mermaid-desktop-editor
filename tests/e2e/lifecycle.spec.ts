@@ -73,7 +73,10 @@ test('отмена закрытия оставляет окно и докуме�
     expect(current.tabs).toHaveLength(1)
     expect(current.tabs[0]?.saveState).toBe('dirty')
   } finally {
+    // app.exit(0) убивает процесс, но не закрывает соединение Playwright: без close()
+    // на Windows остаётся сокет инспектора и воркер не завершается.
     await launched.app.evaluate(({ app }) => app.exit(0)).catch(() => undefined)
+    await launched.close()
   }
 })
 

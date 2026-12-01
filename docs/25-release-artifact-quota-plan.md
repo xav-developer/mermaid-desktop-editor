@@ -3,6 +3,7 @@
 **Дата:** 2026-12-01
 **Репозиторий:** `xav-developer/mermaid-desktop-editor` (`private`, план GitHub Free)
 **Статус:** реализовано (workflow-файлы изменены, релиз не публиковался)
+**Блокеры релиза:** [docs/26-release-blockers/README.md](26-release-blockers/README.md)
 
 ## Цель
 
