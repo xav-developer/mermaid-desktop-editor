@@ -90,12 +90,16 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     userData,
     workDir,
     close: async (closeOptions = {}) => {
-      // Штатный quit может блокироваться диалогом несохранённых изменений, после чего
-      // приходится убивать процесс и остаётся полусокет. app.exit(0) завершает Electron
-      // сразу и даёт Playwright увидеть нормальный выход.
+      // Диалог несохранённых изменений блокирует штатный quit, из-за чего позже
+      // приходится убивать процесс и остаётся полусокет. destroy() закрывает окна
+      // без beforeunload.
       await Promise.race([
-        app.evaluate(({ app }) => app.exit(0)).catch(() => undefined),
-        new Promise((resolve) => setTimeout(resolve, 5_000))
+        app
+          .evaluate(({ BrowserWindow }) => {
+            for (const win of BrowserWindow.getAllWindows()) win.destroy()
+          })
+          .catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 3_000))
       ])
       const closed = app.close().catch(() => undefined)
       let timer: NodeJS.Timeout | undefined
