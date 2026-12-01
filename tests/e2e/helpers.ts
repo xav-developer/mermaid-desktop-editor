@@ -8,13 +8,17 @@ import path from 'node:path'
 // Диагностика утечки соединений: приложения, для которых close ещё не вызывался,
 // и статистика: штатное завершение против SIGKILL.
 const liveLaunches = new Map<number, string>()
-const closeStats = { graceful: 0, killed: 0 }
+const closeStats: { graceful: number; killed: number; killedTitles: string[] } = {
+  graceful: 0,
+  killed: 0,
+  killedTitles: []
+}
 
 export function pendingLaunches(): string[] {
   return [...liveLaunches.values()]
 }
 
-export function closeCounters(): { graceful: number; killed: number } {
+export function closeCounters(): { graceful: number; killed: number; killedTitles: string[] } {
   return { ...closeStats }
 }
 
@@ -96,7 +100,19 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       ])
       clearTimeout(timer)
       if (settled) closeStats.graceful++
-      else closeStats.killed++
+      else {
+        closeStats.killed++
+        closeStats.killedTitles.push((pid && liveLaunches.get(pid)) || 'unknown')
+        // app.exit() завершает Electron сразу, минуя диалоги. В отличие от SIGKILL,
+        // процесс выходит штатно, и Playwright успевает закрыть сокет инспектора.
+        await Promise.race([
+          app
+            .evaluate(({ app }) => app.exit(0))
+            .then(() => closed)
+            .catch(() => undefined),
+          new Promise((resolve) => setTimeout(resolve, 10_000))
+        ])
+      }
       try {
         app.process().kill('SIGKILL')
       } catch {
