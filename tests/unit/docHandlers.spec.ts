@@ -4,6 +4,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { IPC, EVENTS, type SaveRequest, type SaveResult } from '@shared/ipc'
+import { AppError, ERROR_MESSAGES } from '@shared/errors'
 import { FileService } from '../../src/main/services/FileService'
 import { DocumentRegistry } from '../../src/main/services/DocumentRegistry'
 import { FileWatcher } from '../../src/main/services/FileWatcher'
@@ -93,6 +94,19 @@ it.each(['md', 'MD', 'mD'])(
   }
 )
 
+it('нестабильное открытие показывает ошибку и не создаёт документ или watcher', async () => {
+  const target = path.join(dir, 'unstable.mmd')
+  vi.spyOn(ctx.files, 'readTextFile').mockRejectedValue(new AppError('OPEN_UNSTABLE'))
+  const watch = vi.spyOn(ctx.watcher, 'watch')
+  expect(await openDocument(ctx, target, false)).toBeNull()
+  expect(ctx.dialogs.showError).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ message: new AppError('OPEN_UNSTABLE').message })
+  )
+  expect(ctx.registry.all()).toEqual([])
+  expect(watch).not.toHaveBeenCalled()
+})
+
 it('mixed OpenDialog продолжает допустимые файлы после Markdown', async () => {
   const paths = ['a.mmd', 'old.MD', 'b.mermaid'].map((name) => path.join(dir, name))
   for (const target of paths) await fs.writeFile(target, 'flowchart LR')
@@ -110,37 +124,40 @@ it.each(['markdown', 'unknown', null])('docNew format=%s отклоняется 
   expect(ctx.registry.all()).toEqual([])
 })
 
-it('canonical .MD закрыт для open/SaveAs/rebind/read/write, другие aliases допустимы', async () => {
-  const markdown = path.join(dir, 'original.MD')
-  const alias = path.join(dir, 'alias.mmd')
-  const bytes = Buffer.from('\uFEFF# user\r\n```mermaid\nA-->B\n```\n')
-  await fs.writeFile(markdown, bytes)
-  await fs.symlink(markdown, alias)
-  const reading = vi.spyOn(fs, 'readFile')
-  expect(await openDocument(ctx, alias, true)).toBeNull()
-  expect(reading).not.toHaveBeenCalled()
-  const record = ctx.registry.createRecord()
-  vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(alias)
-  expect(
-    await handlers.get(IPC.docSaveAs)!(event, {
-      docId: record.docId,
-      content: 'changed',
-      eol: 'lf',
-      bom: false
-    })
-  ).toMatchObject({ ok: false })
-  vi.mocked(ctx.dialogs.openDocuments).mockResolvedValue([alias])
-  expect(await handlers.get(IPC.docRebind)!(event, { docId: record.docId })).toBeNull()
-  await expect(ctx.files.writeAtomic(alias, 'changed', 'lf', false)).rejects.toThrow()
-  expect(await ctx.files.tryReadTextFile(alias)).toBeNull()
-  expect(await fs.readFile(markdown)).toEqual(bytes)
-  expect(record.path).toBeNull()
-  const backing = path.join(dir, 'backing.txt'),
-    allowed = path.join(dir, 'allowed.mermaid')
-  await fs.writeFile(backing, 'flowchart LR')
-  await fs.symlink(backing, allowed)
-  expect(await openDocument(ctx, allowed, true)).toMatchObject({ content: 'flowchart LR', path: allowed })
-})
+it.skipIf(process.platform === 'win32')(
+  'canonical .MD закрыт для open/SaveAs/rebind/read/write, другие aliases допустимы',
+  async () => {
+    const markdown = path.join(dir, 'original.MD')
+    const alias = path.join(dir, 'alias.mmd')
+    const bytes = Buffer.from('\uFEFF# user\r\n```mermaid\nA-->B\n```\n')
+    await fs.writeFile(markdown, bytes)
+    await fs.symlink(markdown, alias)
+    const reading = vi.spyOn(fs, 'readFile')
+    expect(await openDocument(ctx, alias, true)).toBeNull()
+    expect(reading).not.toHaveBeenCalled()
+    const record = ctx.registry.createRecord()
+    vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(alias)
+    expect(
+      await handlers.get(IPC.docSaveAs)!(event, {
+        docId: record.docId,
+        content: 'changed',
+        eol: 'lf',
+        bom: false
+      })
+    ).toMatchObject({ ok: false })
+    vi.mocked(ctx.dialogs.openDocuments).mockResolvedValue([alias])
+    expect(await handlers.get(IPC.docRebind)!(event, { docId: record.docId })).toBeNull()
+    await expect(ctx.files.writeAtomic(alias, 'changed', 'lf', false)).rejects.toThrow()
+    expect(await ctx.files.tryReadTextFile(alias)).toBeNull()
+    expect(await fs.readFile(markdown)).toEqual(bytes)
+    expect(record.path).toBeNull()
+    const backing = path.join(dir, 'backing.txt'),
+      allowed = path.join(dir, 'allowed.mermaid')
+    await fs.writeFile(backing, 'flowchart LR')
+    await fs.symlink(backing, allowed)
+    expect(await openDocument(ctx, allowed, true)).toMatchObject({ content: 'flowchart LR', path: allowed })
+  }
+)
 
 it('SaveAs отвергает явный .md до ensureExtension; bare name получает .mmd', async () => {
   const record = ctx.registry.createRecord()
@@ -400,7 +417,7 @@ it.each(['reserved', 'throw'] as const)(
     const source = path.join(dir, 'a.mmd'),
       target = path.join(dir, 'b.mmd')
     await fs.writeFile(source, 'base')
-    const reading = vi.spyOn(ctx.files, 'tryReadTextFile')
+    const reading = vi.spyOn(ctx.files, 'readTextFile')
     const opened = (await openDocument(ctx, source, true))!
     await vi.waitFor(() => expect(reading).toHaveBeenCalledWith(source, 'mermaid'))
     const reconcile = () =>
@@ -456,11 +473,435 @@ it.each(['reserved', 'throw'] as const)(
   }
 )
 
+it('missing после неудачного renamed-rebind публикуется один раз за эпизод', async () => {
+  const source = path.join(dir, 'a.mmd')
+  const target = path.join(dir, 'a.txt')
+  await fs.writeFile(source, 'base')
+  const opened = (await openDocument(ctx, source, true))!
+  const entries = Reflect.get(ctx.watcher, 'entries') as Map<string, unknown>
+  const reconcile = () =>
+    ctx.watcher.readSnapshot(opened.docId, () => readDisk(ctx, opened.docId).then((disk) => disk!))
+  await reconcile()
+  await fs.rename(source, target)
+  await vi.waitFor(() =>
+    expect(ctx.send).toHaveBeenCalledWith(
+      EVENTS.fileMissing,
+      expect.objectContaining({ docId: opened.docId, reason: 'renamed' })
+    )
+  )
+  // Повторные poll находят того же кандидата (.txt не открывается как документ),
+  // но missing для этого эпизода уже опубликован.
+  for (let i = 0; i < 3; i++) {
+    triggerCheck(entries, opened.docId)
+    await reconcile()
+    await ctx.registry.operations.run(opened.docId, async () => undefined)
+  }
+  const published = vi.mocked(ctx.send).mock.calls.filter(([channel]) => channel === EVENTS.fileMissing)
+  expect(published).toHaveLength(1)
+  expect(ctx.registry.get(opened.docId)?.path).toBe(source)
+})
+
 async function externalWrite(target: string, content: string): Promise<void> {
   const temporary = `${target}.external`
   await fs.writeFile(temporary, content)
   await fs.rename(temporary, target)
 }
+
+async function confirmedRenameWithUnstableRebind() {
+  const source = path.join(dir, 'a.mmd')
+  const target = path.join(dir, 'b.mmd')
+  await fs.writeFile(source, 'base')
+  const originalRead = ctx.files.readTextFile.bind(ctx.files)
+  const originalTry = ctx.files.tryReadTextFile.bind(ctx.files)
+  const opened = (await openDocument(ctx, source, true))!
+  const reconcile = () =>
+    ctx.watcher.readSnapshot(opened.docId, () => readDisk(ctx, opened.docId).then((disk) => disk!))
+  await reconcile()
+  const markUnverified = vi.spyOn(ctx.watcher, 'markUnverified')
+
+  let failRebind = true
+  let unstableRebind = false
+  const originalTarget = ctx.files.assertDocumentTarget.bind(ctx.files)
+  vi.spyOn(ctx.files, 'assertDocumentTarget').mockImplementation(async (file) => {
+    if (failRebind && file === target) unstableRebind = true
+    return originalTarget(file)
+  })
+  const reading = vi.spyOn(ctx.files, 'readTextFile').mockImplementation(async (file, format) => {
+    if (unstableRebind && file === target) throw new AppError('OPEN_UNSTABLE')
+    return originalRead(file, format)
+  })
+  const trying = vi.spyOn(ctx.files, 'tryReadTextFile').mockImplementation(async (file, format) => {
+    if (unstableRebind && file === target) return null
+    return originalTry(file, format)
+  })
+
+  await fs.rename(source, target)
+  await reconcile()
+  await vi.waitFor(() => expect(markUnverified).toHaveBeenCalled(), { timeout: 2_000 })
+  await ctx.registry.operations.run(opened.docId, async () => undefined)
+  const entries = Reflect.get(ctx.watcher, 'entries') as Map<string, unknown>
+  return {
+    source,
+    target,
+    opened,
+    markUnverified,
+    entries,
+    reading,
+    trying,
+    stabilize: () => {
+      failRebind = false
+      unstableRebind = false
+    }
+  }
+}
+
+function triggerCheck(entries: Map<string, unknown>, docId: string): void {
+  const check = Reflect.get(ctx.watcher, 'check') as (entry: unknown, poll: boolean) => void
+  check.call(ctx.watcher, entries.get(docId), true)
+}
+
+it('неустойчивый rebind подтверждённого rename не публикует missing и повторяется на poll', async () => {
+  const { source, target, opened, markUnverified, entries, reading, trying, stabilize } =
+    await confirmedRenameWithUnstableRebind()
+  expect(markUnverified).toHaveBeenCalledWith(
+    opened.docId,
+    expect.objectContaining({ binding: expect.any(Number) })
+  )
+  expect(markUnverified.mock.results.some((result) => result.value === true)).toBe(true)
+  expect(ctx.send).toHaveBeenCalledWith(
+    EVENTS.fileWatchError,
+    expect.objectContaining({ docId: opened.docId, message: new AppError('OPEN_UNSTABLE').message })
+  )
+  expect(ctx.send).not.toHaveBeenCalledWith(
+    EVENTS.fileMissing,
+    expect.objectContaining({ docId: opened.docId })
+  )
+  expect(ctx.registry.get(opened.docId)?.path).toBe(source)
+
+  stabilize()
+  triggerCheck(entries, opened.docId)
+  await vi.waitFor(() =>
+    expect(ctx.send).toHaveBeenCalledWith(
+      EVENTS.fileRebound,
+      expect.objectContaining({
+        docId: opened.docId,
+        oldPath: source,
+        disk: expect.objectContaining({ path: target })
+      })
+    )
+  )
+  expect(ctx.registry.get(opened.docId)?.path).toBe(target)
+  expect(ctx.send).not.toHaveBeenCalledWith(
+    EVENTS.fileMissing,
+    expect.objectContaining({ docId: opened.docId })
+  )
+  reading.mockRestore()
+  trying.mockRestore()
+})
+
+it('после неустойчивого rebind удаление кандидата публикует missing', async () => {
+  const { source, opened, target, entries, reading, trying, stabilize } =
+    await confirmedRenameWithUnstableRebind()
+  stabilize()
+  await fs.unlink(target)
+  triggerCheck(entries, opened.docId)
+  await vi.waitFor(() =>
+    expect(ctx.send).toHaveBeenCalledWith(
+      EVENTS.fileMissing,
+      expect.objectContaining({ docId: opened.docId })
+    )
+  )
+  expect(ctx.registry.get(opened.docId)?.path).toBe(source)
+  reading.mockRestore()
+  trying.mockRestore()
+})
+
+it.each([
+  ['OPEN_TOO_LARGE', 'TOO_LARGE', ERROR_MESSAGES.SAVE_TOO_LARGE],
+  ['OPEN_UNSTABLE', 'UNKNOWN', ERROR_MESSAGES.SAVE_UNKNOWN],
+  ['OPEN_READ_FAILED', 'UNKNOWN', ERROR_MESSAGES.SAVE_UNKNOWN]
+] as const)(
+  'Save не записывает файл при ошибке строгой проверки hash %s',
+  async (code, expectedCode, message) => {
+    const target = path.join(dir, 'checked.mmd')
+    await fs.writeFile(target, 'base')
+    const opened = (await openDocument(ctx, target, true))!
+    const strict = vi.spyOn(ctx.files, 'hashFileStrict').mockRejectedValue(new AppError(code))
+    const write = vi.spyOn(ctx.files, 'writeAtomic')
+    expect(
+      await handlers.get(IPC.docSave)!(event, {
+        docId: opened.docId,
+        content: 'new',
+        eol: 'lf',
+        bom: false,
+        format: 'mermaid',
+        expectedHash: opened.hash,
+        expectedMtimeMs: opened.mtimeMs
+      })
+    ).toMatchObject({ ok: false, code: expectedCode, message })
+    expect(strict).toHaveBeenCalledWith(target)
+    expect(write).not.toHaveBeenCalled()
+    expect(await fs.readFile(target, 'utf8')).toBe('base')
+    strict.mockRestore()
+  }
+)
+
+it('Save не пишет, если beginWrite пометил наблюдение unverified', async () => {
+  const target = path.join(dir, 'unverified-save.mmd')
+  await fs.writeFile(target, 'base')
+  const opened = (await openDocument(ctx, target, true))!
+  vi.spyOn(ctx.files, 'readTextFile').mockRejectedValue(new AppError('OPEN_UNSTABLE'))
+  const write = vi.spyOn(ctx.files, 'writeAtomic')
+  expect(
+    await handlers.get(IPC.docSave)!(event, {
+      docId: opened.docId,
+      content: 'new',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid',
+      expectedHash: opened.hash,
+      expectedMtimeMs: opened.mtimeMs
+    })
+  ).toMatchObject({ ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.SAVE_UNKNOWN })
+  expect(write).not.toHaveBeenCalled()
+  expect(await fs.readFile(target, 'utf8')).toBe('base')
+})
+
+it('Save As не пишет, если beginWrite пометил наблюдение unverified', async () => {
+  const target = path.join(dir, 'unverified-save-as.mmd')
+  await fs.writeFile(target, 'base')
+  vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(target)
+  const record = ctx.registry.createRecord()
+  const originalRead = ctx.files.readTextFile.bind(ctx.files)
+  const originalStat = ctx.files.statStrict.bind(ctx.files)
+  let failWatcherReads = true
+  vi.mocked(ctx.dialogs.confirmOverwrite).mockImplementation(async () => {
+    vi.spyOn(ctx.files, 'readTextFile').mockImplementation(async (file, format) => {
+      if (failWatcherReads && file === target) throw new AppError('OPEN_UNSTABLE')
+      return originalRead(file, format)
+    })
+    vi.spyOn(ctx.files, 'statStrict').mockImplementation(async (file) => {
+      // После guard начинается повторная проверка диска; она должна быть читаема,
+      // чтобы mutation без guard дошла до writeAtomic.
+      failWatcherReads = false
+      return originalStat(file)
+    })
+    return true
+  })
+  const write = vi.spyOn(ctx.files, 'writeAtomic')
+  expect(
+    await handlers.get(IPC.docSaveAs)!(event, {
+      docId: record.docId,
+      content: 'new',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid'
+    })
+  ).toMatchObject({ ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.SAVE_UNKNOWN })
+  expect(write).not.toHaveBeenCalled()
+  expect(await fs.readFile(target, 'utf8')).toBe('base')
+})
+
+it('Save создаёт заново подтверждённо отсутствующий файл, не считая удаление конфликтом', async () => {
+  const target = path.join(dir, 'removed.mmd')
+  await fs.writeFile(target, 'base')
+  const opened = (await openDocument(ctx, target, true))!
+  await fs.unlink(target)
+  expect(
+    await handlers.get(IPC.docSave)!(event, {
+      docId: opened.docId,
+      content: 'recreated',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid',
+      expectedHash: opened.hash,
+      expectedMtimeMs: opened.mtimeMs
+    })
+  ).toMatchObject({ ok: true })
+  expect(await fs.readFile(target, 'utf8')).toBe('recreated')
+})
+
+it('Save пересоздаёт файл, исчезнувший между stat и hash (ENOENT race, §7.3)', async () => {
+  const target = path.join(dir, 'race.mmd')
+  await fs.writeFile(target, 'base')
+  const opened = (await openDocument(ctx, target, true))!
+  const originalStat = ctx.files.statStrict.bind(ctx.files)
+  let removed = false
+  vi.spyOn(ctx.files, 'statStrict').mockImplementationOnce(async (file) => {
+    const result = await originalStat(file)
+    await fs.unlink(target)
+    removed = true
+    return result
+  })
+  expect(
+    await handlers.get(IPC.docSave)!(event, {
+      docId: opened.docId,
+      content: 'recreated',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid',
+      expectedHash: opened.hash,
+      expectedMtimeMs: opened.mtimeMs
+    })
+  ).toMatchObject({ ok: true })
+  expect(removed).toBe(true)
+  expect(await fs.readFile(target, 'utf8')).toBe('recreated')
+})
+
+it('Save As возвращает CONFLICT, если файл исчез между stat и чтением повторной проверки', async () => {
+  const target = path.join(dir, 'target-race.mmd')
+  await fs.writeFile(target, 'D1')
+  const record = ctx.registry.createRecord()
+  vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(target)
+  const originalStat = ctx.files.statStrict.bind(ctx.files)
+  let calls = 0
+  vi.spyOn(ctx.files, 'statStrict').mockImplementation(async (file) => {
+    const result = await originalStat(file)
+    // Первый stat — показанный снимок, второй — повторная проверка после
+    // подтверждения перезаписи. Файл удаляется уже после второго stat.
+    if (++calls === 2) await fs.unlink(target)
+    return result
+  })
+  const write = vi.spyOn(ctx.files, 'writeAtomic')
+  expect(
+    await handlers.get(IPC.docSaveAs)!(event, {
+      docId: record.docId,
+      content: 'local',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid'
+    })
+  ).toMatchObject({ ok: false, code: 'CONFLICT', message: ERROR_MESSAGES.SAVE_CONFLICT })
+  expect(write).not.toHaveBeenCalled()
+  expect(record.path).toBeNull()
+  expect(await ctx.files.exists(target)).toBe(false)
+})
+
+it.each(['remove', 'rename'] as const)(
+  'Save после исчезновения parent (%s) не блокируется непроверенным состоянием',
+  async (operation) => {
+    const folder = path.join(dir, 'parent')
+    const target = path.join(folder, 'doc.mmd')
+    await fs.mkdir(folder)
+    await fs.writeFile(target, 'base')
+    const opened = (await openDocument(ctx, target, true))!
+    if (operation === 'remove') await fs.rm(folder, { recursive: true })
+    else await fs.rename(folder, path.join(dir, 'moved'))
+    const entries = Reflect.get(ctx.watcher, 'entries') as Map<string, unknown>
+    const check = Reflect.get(ctx.watcher, 'check') as (entry: unknown, poll: boolean) => void
+    check.call(ctx.watcher, entries.get(opened.docId), true)
+    await vi.waitFor(() =>
+      expect(ctx.send).toHaveBeenCalledWith(
+        EVENTS.fileMissing,
+        expect.objectContaining({ docId: opened.docId, reason: 'deleted' })
+      )
+    )
+    const request = {
+      docId: opened.docId,
+      content: 'new',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid',
+      expectedHash: opened.hash,
+      expectedMtimeMs: opened.mtimeMs
+    }
+    expect(await handlers.get(IPC.docSave)!(event, request)).toMatchObject({ ok: false, code: 'ENOENT' })
+    await fs.mkdir(folder)
+    expect(await handlers.get(IPC.docSave)!(event, request)).toMatchObject({ ok: true })
+    expect(await fs.readFile(target, 'utf8')).toBe('new')
+  }
+)
+
+it.each(['EACCES', 'EIO'])('Save не принимает ошибку stat %s за отсутствие файла', async (code) => {
+  const target = path.join(dir, 'unknown.mmd')
+  await fs.writeFile(target, 'base')
+  const opened = (await openDocument(ctx, target, true))!
+  const stat = vi.spyOn(ctx.files, 'statStrict').mockRejectedValue(Object.assign(new Error(code), { code }))
+  const write = vi.spyOn(ctx.files, 'writeAtomic')
+  expect(
+    await handlers.get(IPC.docSave)!(event, {
+      docId: opened.docId,
+      content: 'new',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid',
+      expectedHash: opened.hash,
+      expectedMtimeMs: opened.mtimeMs
+    })
+  ).toMatchObject({ ok: false })
+  expect(write).not.toHaveBeenCalled()
+  expect(await fs.readFile(target, 'utf8')).toBe('base')
+  stat.mockRestore()
+})
+
+it.each([1, 2])('Save As не записывает файл при ошибке stat на проверке %i', async (failingCall) => {
+  const target = path.join(dir, 'target.mmd')
+  await fs.writeFile(target, 'base')
+  const record = ctx.registry.createRecord()
+  const original = ctx.files.statStrict.bind(ctx.files)
+  let calls = 0
+  vi.spyOn(ctx.files, 'statStrict').mockImplementation(async (file) => {
+    if (++calls === failingCall) throw new Error('EIO')
+    return original(file)
+  })
+  const write = vi.spyOn(ctx.files, 'writeAtomic')
+  expect(
+    await handlers.get(IPC.docSaveAs)!(event, {
+      docId: record.docId,
+      content: 'new',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid'
+    })
+  ).toMatchObject({ ok: false })
+  expect(write).not.toHaveBeenCalled()
+  expect(await fs.readFile(target, 'utf8')).toBe('base')
+})
+
+it.each([
+  [1, 'OPEN_TOO_LARGE', 'TOO_LARGE', ERROR_MESSAGES.SAVE_TOO_LARGE],
+  [2, 'OPEN_TOO_LARGE', 'TOO_LARGE', ERROR_MESSAGES.SAVE_TOO_LARGE],
+  [1, 'OPEN_UNSTABLE', 'UNKNOWN', ERROR_MESSAGES.SAVE_UNKNOWN],
+  [2, 'OPEN_UNSTABLE', 'UNKNOWN', ERROR_MESSAGES.SAVE_UNKNOWN],
+  [1, 'OPEN_READ_FAILED', 'UNKNOWN', ERROR_MESSAGES.SAVE_UNKNOWN],
+  [2, 'OPEN_READ_FAILED', 'UNKNOWN', ERROR_MESSAGES.SAVE_UNKNOWN]
+] as const)(
+  'Save As не записывает файл при ошибке чтения на проверке %i (%s)',
+  async (failingCheck, code, expectedCode, message) => {
+    const target = path.join(dir, 'target.mmd')
+    await fs.writeFile(target, 'base')
+    const record = ctx.registry.createRecord()
+    let statCalls = 0
+    let failNextRead = false
+    const originalStat = ctx.files.statStrict.bind(ctx.files)
+    vi.spyOn(ctx.files, 'statStrict').mockImplementation(async (file) => {
+      const result = await originalStat(file)
+      if (++statCalls === failingCheck) failNextRead = true
+      return result
+    })
+    const originalRead = ctx.files.readTextFile.bind(ctx.files)
+    const reading = vi.spyOn(ctx.files, 'readTextFile').mockImplementation(async (...args) => {
+      if (failNextRead) {
+        failNextRead = false
+        throw new AppError(code)
+      }
+      return originalRead(...args)
+    })
+    const write = vi.spyOn(ctx.files, 'writeAtomic')
+    expect(
+      await handlers.get(IPC.docSaveAs)!(event, {
+        docId: record.docId,
+        content: 'new',
+        eol: 'lf',
+        bom: false,
+        format: 'mermaid'
+      })
+    ).toMatchObject({ ok: false, code: expectedCode, message })
+    expect(write).not.toHaveBeenCalled()
+    expect(await fs.readFile(target, 'utf8')).toBe('base')
+    reading.mockRestore()
+  }
+)
 
 it('snapshot, уже прочитанный до beginWrite, входит в Save outcome и публикуется один раз', async () => {
   const target = path.join(dir, 'observed.mmd')
@@ -468,8 +909,8 @@ it('snapshot, уже прочитанный до beginWrite, входит в Sav
   const opened = (await openDocument(ctx, target, true))!
   const checking = barrier(),
     proceed = barrier()
-  const originalHash = ctx.files.hashFile.bind(ctx.files)
-  vi.spyOn(ctx.files, 'hashFile').mockImplementationOnce(async (file) => {
+  const originalHash = ctx.files.hashFileStrict.bind(ctx.files)
+  vi.spyOn(ctx.files, 'hashFileStrict').mockImplementationOnce(async (file) => {
     const hash = await originalHash(file)
     checking.release()
     await proceed.promise
@@ -647,7 +1088,7 @@ it('Save As освобождает reservation даже при ошибке fina
 it('Save после подтверждения CONFLICT snapshot не считает этот же snapshot новым внешним изменением', async () => {
   const target = path.join(dir, 'confirmed.mmd')
   await fs.writeFile(target, 'base')
-  const watcherRead = vi.spyOn(ctx.files, 'tryReadTextFile')
+  const watcherRead = vi.spyOn(ctx.files, 'readTextFile')
   const opened = (await openDocument(ctx, target, true))!
   await vi.waitFor(() => expect(watcherRead).toHaveBeenCalledWith(target, 'mermaid'))
   await ctx.watcher.readSnapshot(opened.docId, () => readDisk(ctx, opened.docId).then((disk) => disk!))
@@ -717,7 +1158,7 @@ it.each(['appeared', 'rebound'] as const)(
           ).toHaveLength(2)
         )
       } else {
-        const read = vi.spyOn(ctx.files, 'tryReadTextFile')
+        const read = vi.spyOn(ctx.files, 'readTextFile')
         await fs.rename(source, moved)
         // Ожидание реального чтения candidate, затем barrier той же очереди классификации.
         await vi.waitFor(() => expect(read).toHaveBeenCalledWith(moved))
@@ -783,8 +1224,8 @@ for (const operation of ['save', 'saveAsSame', 'saveAsNew'] as const) {
       })
       const log = vi.spyOn(ctx.logger, 'info')
       const snapshots: string[] = []
-      const originalRead = ctx.files.tryReadTextFile.bind(ctx.files)
-      vi.spyOn(ctx.files, 'tryReadTextFile').mockImplementation(async (...args) => {
+      const originalRead = ctx.files.readTextFile.bind(ctx.files)
+      vi.spyOn(ctx.files, 'readTextFile').mockImplementation(async (...args) => {
         const file = await originalRead(...args)
         if (args[0] === target && file) snapshots.push(file.content)
         return file

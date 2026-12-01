@@ -4,9 +4,11 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { DiskSnapshot } from '@shared/ipc'
+import { AppError } from '@shared/errors'
 import { FileService, encodeContent, sha256 } from '../../src/main/services/FileService'
-import { FileWatcher, type WatcherEvent } from '../../src/main/services/FileWatcher'
+import { FileWatcher, findRenamedFile, type WatcherEvent } from '../../src/main/services/FileWatcher'
 import { Logger } from '../../src/main/services/Logger'
+import { SerialQueue } from '@shared/SerialQueue'
 
 let dir: string
 let watcher: FileWatcher
@@ -75,6 +77,310 @@ async function fixture() {
   await drain()
   return { source, files, known, events, native, logger, disk }
 }
+
+function checkNow(poll = true): void {
+  const entries = Reflect.get(watcher, 'entries') as Map<string, unknown>
+  const check = Reflect.get(watcher, 'check') as (entry: unknown, poll: boolean) => void
+  check.call(watcher, entries.get('document'), poll)
+}
+
+it('нестабильный файл повторно проверяется poll при прежних size и mtime без native event', async () => {
+  const { source, files, events, native, known } = await fixture()
+  await native.close()
+  const reading = vi.spyOn(files, 'readTextFile').mockRejectedValue(new AppError('OPEN_UNSTABLE'))
+  checkNow(false)
+  await vi.waitFor(() => expect(events).toContainEqual(expect.objectContaining({ type: 'error' })))
+  expect(events.some((event) => event.type === 'missing' || event.type === 'changed')).toBe(false)
+  reading.mockRestore()
+  await fs.writeFile(source, 'next')
+  const stat = vi.spyOn(files, 'statStrict').mockResolvedValue({
+    exists: true,
+    size: known.size,
+    mtimeMs: known.mtimeMs
+  })
+  checkNow()
+  await vi.waitFor(() =>
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'changed', file: expect.objectContaining({ content: 'next' }) })
+    )
+  )
+  expect(stat).not.toHaveBeenCalled()
+})
+
+it('markUnverified применяется только к текущей binding', async () => {
+  const { source, known } = await fixture()
+  const observation = watcher.watch('document', source, known)
+  const entries = Reflect.get(watcher, 'entries') as Map<string, { unverified: boolean }>
+  expect(watcher.markUnverified('document', { ...observation, binding: observation.binding + 1 })).toBe(false)
+  expect(entries.get('document')?.unverified).toBe(false)
+  expect(watcher.markUnverified('document', observation)).toBe(true)
+  expect(entries.get('document')?.unverified).toBe(true)
+})
+
+it('повторный poll не накапливается за медленным чтением и закрытие исключает публикацию', async () => {
+  const { files, events, native } = await fixture()
+  await native.close()
+  const entered = barrier()
+  const release = barrier()
+  const read = files.readTextFile.bind(files)
+  const reading = vi.spyOn(files, 'readTextFile').mockImplementation(async (...args) => {
+    entered.release()
+    await release.promise
+    return read(...args)
+  })
+  checkNow(false)
+  await entered.promise
+  for (let i = 0; i < 10; i++) checkNow()
+  watcher.unwatch('document')
+  release.release()
+  await vi.waitFor(() => expect(reading).toHaveReturnedTimes(1))
+  expect(events).toEqual([])
+})
+
+it('native burst во время чтения объединяется, но следующая проверка видит последнюю версию', async () => {
+  const { source, files, events, native } = await fixture()
+  const listeners = ['change', 'add', 'unlink'].map((name) => native.listeners(name)[0] as () => void)
+  await native.close()
+  const entries = Reflect.get(watcher, 'entries') as Map<string, { metadataPoll?: NodeJS.Timeout }>
+  clearInterval(entries.get('document')?.metadataPoll)
+  const entered = barrier()
+  const release = barrier()
+  const blocked = barrier()
+  const read = files.readTextFile.bind(files)
+  const reading = vi.spyOn(files, 'readTextFile').mockImplementation(async (...args) => {
+    const result = await read(...args)
+    if (reading.mock.calls.length === 1) {
+      entered.release()
+      await release.promise
+    }
+    return result
+  })
+  const queued = vi.spyOn(SerialQueue.prototype, 'run')
+  try {
+    listeners[0]!()
+    for (let i = 0; i < 300; i++) listeners[i % 3]!()
+    await entered.promise
+    await fs.writeFile(source, 'latest')
+    for (let i = 0; i < 300; i++) listeners[i % 3]!()
+    expect(queued).toHaveBeenCalledTimes(2)
+    release.release()
+    await vi.waitFor(() =>
+      expect(events).toContainEqual(
+        expect.objectContaining({ type: 'changed', file: expect.objectContaining({ content: 'latest' }) })
+      )
+    )
+    expect(reading).toHaveBeenCalledTimes(2)
+    const enteredAgain = barrier()
+    const completed = barrier()
+    reading.mockImplementationOnce(async (...args) => {
+      const result = await read(...args)
+      enteredAgain.release()
+      await blocked.promise
+      completed.release()
+      return result
+    })
+    listeners[0]!()
+    await enteredAgain.promise
+    for (let i = 0; i < 300; i++) listeners[i % 3]!()
+    const count = events.length
+    watcher.unwatch('document')
+    blocked.release()
+    await completed.promise
+    const queue = Reflect.get(watcher, 'queue') as SerialQueue
+    await queue.run('document', async () => undefined)
+    expect(events).toHaveLength(count)
+    expect(reading).toHaveBeenCalledTimes(3)
+  } finally {
+    release.release()
+    blocked.release()
+    reading.mockRestore()
+  }
+})
+
+it.each(['remove', 'rename'] as const)(
+  'исчезновение parent (%s) подтверждает missing, а восстановление пути обнаруживается poll',
+  async (operation) => {
+    const { source, known, events, native } = await fixture()
+    await native.close()
+    const folder = path.dirname(source)
+    if (operation === 'remove') await fs.rm(folder, { recursive: true })
+    else await fs.rename(folder, `${folder}-moved`)
+    checkNow()
+    await vi.waitFor(() => expect(events).toContainEqual(expect.objectContaining({ type: 'missing' })))
+    expect(events.filter((event) => event.type === 'error')).toEqual([])
+    const token = await watcher.beginWrite('document', source, known, sha256(Buffer.from('new')))
+    expect(token.entry.unverified).toBe(false)
+    await watcher.finishWrite(token, false)
+    checkNow()
+    await fs.mkdir(folder)
+    await fs.writeFile(source, 'returned')
+    checkNow()
+    await vi.waitFor(() =>
+      expect(events).toContainEqual(
+        expect.objectContaining({ type: 'appeared', file: expect.objectContaining({ content: 'returned' }) })
+      )
+    )
+  }
+)
+
+it.each(['exists', 'EACCES', 'EIO'] as const)(
+  'ENOENT от readdir не подтверждает отсутствие parent при проверке %s',
+  async (state) => {
+    const { source, known } = await fixture()
+    const missing = Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
+    vi.spyOn(fs, 'lstat').mockRejectedValueOnce(missing)
+    vi.spyOn(fs, 'readdir').mockRejectedValueOnce(missing)
+    if (state !== 'exists')
+      vi.spyOn(fs, 'stat').mockRejectedValueOnce(Object.assign(new Error(state), { code: state }))
+    await expect(findRenamedFile(source, known.identity)).rejects.toMatchObject({
+      code: state === 'exists' ? 'ENOENT' : state
+    })
+  }
+)
+
+it('путь, появившийся после проверки отсутствующего parent, не публикуется как missing', async () => {
+  const { source, files, events, native } = await fixture()
+  await native.close()
+  const folder = path.dirname(source)
+  await fs.rm(folder, { recursive: true })
+  const stat = files.statStrict.bind(files)
+  let calls = 0
+  const checking = vi.spyOn(files, 'statStrict').mockImplementation(async (target) => {
+    if (++calls === 2) {
+      await fs.mkdir(folder)
+      await fs.writeFile(source, 'returned')
+    }
+    return stat(target)
+  })
+  checkNow(false)
+  await vi.waitFor(() => expect(events).toContainEqual(expect.objectContaining({ type: 'error' })))
+  expect(events.some((event) => event.type === 'missing')).toBe(false)
+  checking.mockRestore()
+  checkNow()
+  await vi.waitFor(() =>
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'changed', file: expect.objectContaining({ content: 'returned' }) })
+    )
+  )
+})
+
+it.each(['readdir', 'lstat'] as const)(
+  'нестабильный rename и ошибка %s не публикуют удаление; poll повторяет поиск',
+  async (failure) => {
+    const { source, files, events, native } = await fixture()
+    await native.close()
+    const target = path.join(path.dirname(source), 'renamed.mmd')
+    await fs.rename(source, target)
+    const read = files.readTextFile.bind(files)
+    const reading = vi.spyOn(files, 'readTextFile').mockImplementation(async (file, format) => {
+      if (file === target) throw new AppError('OPEN_UNSTABLE')
+      return read(file, format)
+    })
+    checkNow()
+    await vi.waitFor(() => expect(events.filter((event) => event.type === 'error')).toHaveLength(1))
+    expect(events.some((event) => event.type === 'missing')).toBe(false)
+    reading.mockRestore()
+    const error = Object.assign(new Error('I/O'), { code: 'EIO' })
+    const search =
+      failure === 'readdir'
+        ? vi.spyOn(fs, 'readdir').mockRejectedValueOnce(error)
+        : vi.spyOn(fs, 'lstat').mockRejectedValueOnce(error)
+    checkNow()
+    await vi.waitFor(() => expect(events.filter((event) => event.type === 'error')).toHaveLength(2))
+    expect(events.some((event) => event.type === 'missing')).toBe(false)
+    search.mockRestore()
+    checkNow()
+    await vi.waitFor(() =>
+      expect(events).toContainEqual(
+        expect.objectContaining({ type: 'renamed', file: expect.objectContaining({ realPath: target }) })
+      )
+    )
+  }
+)
+
+it.each([
+  'OPEN_UNSUPPORTED_EXT',
+  'OPEN_BINARY',
+  'OPEN_UTF16',
+  'OPEN_NOT_UTF8',
+  'OPEN_TOO_LARGE',
+  'OPEN_IS_DIRECTORY'
+] as const)('непригодный rename-кандидат %s подтверждает missing reason renamed без error', async (code) => {
+  const { source, files, events, native } = await fixture()
+  await native.close()
+  const target = path.join(path.dirname(source), 'renamed.mmd')
+  const originalRead = files.readTextFile.bind(files)
+  const reading = vi.spyOn(files, 'readTextFile').mockImplementation(async (file, format) => {
+    if (file === target) throw new AppError(code)
+    return originalRead(file, format)
+  })
+  await fs.rename(source, target)
+  checkNow()
+  await vi.waitFor(() =>
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'missing', reason: 'renamed', path: source })
+    )
+  )
+  expect(events.some((event) => event.type === 'error')).toBe(false)
+  expect(events.some((event) => event.type === 'renamed')).toBe(false)
+  expect(reading).toHaveBeenCalledWith(target)
+  expect(await files.exists(source)).toBe(false)
+})
+
+it.each(['OPEN_UNSTABLE', 'OPEN_READ_FAILED'] as const)(
+  'retryable ошибка rename-кандидата %s оставляет unverified без missing',
+  async (code) => {
+    const { source, files, events, native } = await fixture()
+    await native.close()
+    const target = path.join(path.dirname(source), 'renamed.mmd')
+    const originalRead = files.readTextFile.bind(files)
+    vi.spyOn(files, 'readTextFile').mockImplementation(async (file, format) => {
+      if (file === target) throw new AppError(code)
+      return originalRead(file, format)
+    })
+    await fs.rename(source, target)
+    checkNow()
+    await vi.waitFor(() =>
+      expect(events).toContainEqual(
+        expect.objectContaining({
+          type: 'error',
+          message: code === 'OPEN_UNSTABLE' ? new AppError(code).message : expect.any(String)
+        })
+      )
+    )
+    expect(events.some((event) => event.type === 'missing')).toBe(false)
+    const entries = Reflect.get(watcher, 'entries') as Map<string, { unverified: boolean }>
+    expect(entries.get('document')?.unverified).toBe(true)
+  }
+)
+
+it('rename в неподдерживаемый .md подтверждает missing без бесконечной ошибки', async () => {
+  const { source, events, native } = await fixture()
+  await native.close()
+  const target = path.join(path.dirname(source), 'renamed.md')
+  await fs.rename(source, target)
+  checkNow()
+  await vi.waitFor(() =>
+    expect(events).toContainEqual(expect.objectContaining({ type: 'missing', reason: 'renamed' }))
+  )
+  expect(events.some((event) => event.type === 'error')).toBe(false)
+})
+
+it('исчезающая запись каталога при поиске rename не даёт error и подтверждает missing', async () => {
+  const { source, events, native } = await fixture()
+  await native.close()
+  const neighbor = path.join(path.dirname(source), 'vanished.tmp')
+  await fs.writeFile(neighbor, 'temp')
+  await fs.unlink(source)
+  const lstat = fs.lstat.bind(fs)
+  vi.spyOn(fs, 'lstat').mockImplementation((async (...args: Parameters<typeof fs.lstat>) => {
+    if (args[0] === neighbor) throw Object.assign(new Error('vanished'), { code: 'ENOENT' })
+    return lstat(...args)
+  }) as typeof fs.lstat)
+  checkNow()
+  await vi.waitFor(() => expect(events).toContainEqual(expect.objectContaining({ type: 'missing' })))
+  expect(events.some((event) => event.type === 'error')).toBe(false)
+})
 
 it.each(['unwatch', 'replace', 'finishWrite'] as const)(
   'shutdown ждёт pending native close после %s',
@@ -189,7 +495,7 @@ it('repair1: missing → rename того же inode публикуется; по
   const identity = await fs.stat(source)
   await fs.rename(source, intermediate)
   await vi.waitFor(() => expect(events).toContainEqual(expect.objectContaining({ type: 'missing' })))
-  const reading = vi.spyOn(files, 'tryReadTextFile')
+  const reading = vi.spyOn(files, 'readTextFile')
   await fs.rename(intermediate, target)
   await vi.waitFor(() => expect(reading).toHaveBeenCalledWith(target))
   await watcher.readSnapshot('document', disk)

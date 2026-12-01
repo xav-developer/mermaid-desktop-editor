@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { trustedIpc } from './trusted'
 import path from 'node:path'
 import { t } from '@shared/i18n'
-import { AppError, ERROR_MESSAGES } from '@shared/errors'
+import { AppError, ERROR_MESSAGES, toAppError } from '@shared/errors'
 import {
   IPC,
   EVENTS,
@@ -52,8 +52,38 @@ function saveErrorCode(error: AppError): SaveErrorCode {
   }
 }
 
-async function diskSnapshot(ctx: AppContext, target: string, format?: DocumentFormat): Promise<DiskSnapshot> {
-  const stat = await ctx.files.stat(target)
+/** Причина проверки диска не должна превращаться в EACCES из-за null-обёртки. */
+function saveFailure(error: unknown): { code: SaveErrorCode; message: string } {
+  const appError = toAppError(error, 'SAVE_UNKNOWN')
+  if (appError.code === 'OPEN_TOO_LARGE' || appError.code === 'SAVE_TOO_LARGE')
+    return { code: 'TOO_LARGE', message: ERROR_MESSAGES.SAVE_TOO_LARGE }
+  if (appError.code.startsWith('OPEN_')) return { code: 'UNKNOWN', message: ERROR_MESSAGES.SAVE_UNKNOWN }
+  return { code: saveErrorCode(appError), message: appError.message }
+}
+
+async function diskSnapshot(
+  ctx: AppContext,
+  target: string,
+  format?: DocumentFormat,
+  strict = false
+): Promise<DiskSnapshot> {
+  let stat: Awaited<ReturnType<AppContext['files']['statStrict']>>
+  try {
+    stat = await ctx.files.statStrict(target)
+  } catch (error) {
+    if (strict) throw error
+    return {
+      exists: true,
+      path: target,
+      content: null,
+      eol: 'lf',
+      bom: false,
+      mtimeMs: null,
+      size: null,
+      hash: null,
+      readOnly: true
+    }
+  }
   if (!stat.exists) {
     return {
       exists: false,
@@ -67,7 +97,33 @@ async function diskSnapshot(ctx: AppContext, target: string, format?: DocumentFo
       readOnly: false
     }
   }
-  const file = await ctx.files.tryReadTextFile(target, format)
+  // strict-проверка Save As сохраняет причину отказа чтения вместо null.
+  let file: TextFileData | null
+  if (strict) {
+    try {
+      file = await ctx.files.readTextFile(target, format)
+    } catch (error) {
+      // stat уже подтвердил существование, а чтение обнаружило ENOENT —
+      // это подтверждённое исчезновение между проверками, не ошибка чтения.
+      // Save As сравнит снимки и вернёт CONFLICT, не выполняя запись.
+      if (error instanceof AppError && error.code === 'OPEN_NOT_FOUND') {
+        return {
+          exists: false,
+          path: target,
+          content: null,
+          eol: 'lf',
+          bom: false,
+          mtimeMs: null,
+          size: null,
+          hash: null,
+          readOnly: false
+        }
+      }
+      throw error
+    }
+  } else {
+    file = await ctx.files.tryReadTextFile(target, format)
+  }
   if (!file) {
     return {
       exists: true,
@@ -125,13 +181,28 @@ export async function publishWatcherEvent(
       if (record.path !== event.oldPath || (await ctx.files.stat(event.oldPath)).exists) return null
       if (!ctx.canMutate(owner)) return null
       const target = path.join(path.dirname(displayPath), path.basename(event.file.realPath))
-      const disk = await rebindDocument(ctx, docId, target, event.file.identity, event.file)
-      published = disk
-        ? {
-            type: 'rebound',
-            event: { docId, oldPath: displayPath, disk, observation: disk.observation }
-          }
-        : { type: 'missing', event: { docId, path: displayPath, reason: 'renamed', observation } }
+      let disk: DiskSnapshot | null
+      try {
+        disk = await rebindDocument(ctx, docId, target, event.file.identity, event.file)
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error
+        // Кандидат уже подтверждён watcher'ом, но повторная проверка не удалась.
+        // Не публикуем missing/deleted: следующий poll повторит поиск.
+        if (ctx.watcher.markUnverified(docId, observation))
+          ctx.send(EVENTS.fileWatchError, { docId, message: error.message })
+        return null
+      }
+      if (disk) {
+        published = {
+          type: 'rebound',
+          event: { docId, oldPath: displayPath, disk, observation: disk.observation }
+        }
+      } else {
+        // rebind не состоялся: missing публикуем один раз за эпизод, иначе
+        // повторный renamed на следующем poll снова пришлёт fileMissing.
+        if (!ctx.watcher.markMissingPublished(docId, observation)) return null
+        published = { type: 'missing', event: { docId, path: displayPath, reason: 'renamed', observation } }
+      }
     } finally {
       ctx.watcher.finishRename(docId, observation)
     }
@@ -285,10 +356,9 @@ async function saveAsFlow(
   let write: LocalWrite | undefined
   let finishMutation: (() => void) | undefined
   try {
-    const shownDisk = await diskSnapshot(ctx, realTarget, record.format)
+    const shownDisk = await diskSnapshot(ctx, realTarget, record.format, true)
     if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
     if (shownDisk.exists) {
-      if (!shownDisk.hash) return { ok: false, code: 'EACCES', message: ERROR_MESSAGES.SAVE_EACCES }
       if (!(await ctx.dialogs.confirmOverwrite(win, shownDisk))) return { ok: false, canceled: true }
     }
     if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
@@ -299,7 +369,8 @@ async function saveAsFlow(
       { ...shownDisk, format: record.format },
       sha256(encodeContent(content, eol, bom, record.format))
     )
-    const checkedDisk = await diskSnapshot(ctx, realTarget, record.format)
+    if (write.entry.unverified) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.SAVE_UNKNOWN }
+    const checkedDisk = await diskSnapshot(ctx, realTarget, record.format, true)
     if (
       checkedDisk.exists !== shownDisk.exists ||
       checkedDisk.hash !== shownDisk.hash ||
@@ -338,8 +409,7 @@ async function saveAsFlow(
       bom
     }
   } catch (error) {
-    const appError = error instanceof AppError ? error : new AppError('SAVE_UNKNOWN')
-    return { ok: false, code: saveErrorCode(appError), message: appError.message }
+    return { ok: false, ...saveFailure(error) }
   } finally {
     try {
       if (write) await finishWrite(ctx, docId, write, false)
@@ -404,7 +474,11 @@ export function registerDocHandlers(ctx: AppContext): void {
     const target = chosen?.[0]
     if (!target || !validateOpenPath(target, process.platform).ok || !ctx.canMutate(_event.sender))
       return null
-    return rebindDocument(ctx, parsed.value, target)
+    try {
+      return await rebindDocument(ctx, parsed.value, target)
+    } catch {
+      return null
+    }
   })
 
   ipcMain.handle(IPC.docOpenDialog, async (event) => {
@@ -445,8 +519,8 @@ export function registerDocHandlers(ctx: AppContext): void {
       return { ok: false, code: 'UNKNOWN', message: t('formatMismatch') }
     }
 
-    {
-      const stat = await ctx.files.stat(record.path)
+    try {
+      const stat = await ctx.files.statStrict(record.path)
       if (stat.exists && request.expectedMtimeMs !== null && stat.mtimeMs !== request.expectedMtimeMs) {
         const disk = await ctx.watcher.readSnapshot(request.docId, () =>
           diskSnapshot(ctx, record.path!, record.format)
@@ -459,8 +533,16 @@ export function registerDocHandlers(ctx: AppContext): void {
         }
       }
       if (stat.exists && request.expectedHash) {
-        const hash = await ctx.files.hashFile(record.path)
-        if (hash && hash !== request.expectedHash) {
+        let hash: string | null = null
+        try {
+          hash = await ctx.files.hashFileStrict(record.path)
+        } catch (error) {
+          // stat видел файл, но hash прочитал ENOENT — файл исчез между
+          // проверками. Это подтверждённое отсутствие: пересоздаём файл
+          // (спецификация §7.3), а не возвращаем SAVE_UNKNOWN.
+          if (!(error instanceof AppError && error.code === 'OPEN_NOT_FOUND')) throw error
+        }
+        if (hash !== null && hash !== request.expectedHash) {
           const disk = await ctx.watcher.readSnapshot(request.docId, () =>
             diskSnapshot(ctx, record.path!, record.format)
           )
@@ -472,6 +554,11 @@ export function registerDocHandlers(ctx: AppContext): void {
           }
         }
       }
+    } catch (error) {
+      ctx.logger.error('doc.save_check_failed', {
+        code: error instanceof AppError ? error.code : 'UNKNOWN'
+      })
+      return { ok: false, ...saveFailure(error) }
     }
 
     let write: LocalWrite | undefined
@@ -487,6 +574,7 @@ export function registerDocHandlers(ctx: AppContext): void {
         { ...record, format: record.format },
         sha256(encodeContent(request.content, request.eol, request.bom, record.format))
       )
+      if (write.entry.unverified) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.SAVE_UNKNOWN }
       if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
       const written = await ctx.files.writeAtomic(
         savedPath,
@@ -517,9 +605,10 @@ export function registerDocHandlers(ctx: AppContext): void {
         bom: request.bom
       }
     } catch (error) {
-      const appError = error instanceof AppError ? error : new AppError('SAVE_UNKNOWN')
-      ctx.logger.error('doc.save_failed', { code: appError.code })
-      return { ok: false, code: saveErrorCode(appError), message: appError.message }
+      ctx.logger.error('doc.save_failed', {
+        code: error instanceof AppError ? error.code : 'UNKNOWN'
+      })
+      return { ok: false, ...saveFailure(error) }
     } finally {
       try {
         if (write) await finishWrite(ctx, request.docId, write, false)
@@ -606,7 +695,16 @@ export async function rebindDocument(
   } catch {
     return null
   }
-  const current = await ctx.files.tryReadTextFile(target)
+  let current: TextFileData | null
+  try {
+    current = await ctx.files.readTextFile(target)
+  } catch (error) {
+    // Подтверждённый watcher'ом кандидат нельзя превращать в missing только
+    // из-за неустойчивого повторного чтения — вызывающий повторит попытку.
+    if (error instanceof AppError && error.code === 'OPEN_NOT_FOUND') current = null
+    else if (error instanceof AppError) throw error
+    else throw new AppError('OPEN_READ_FAILED')
+  }
   if (!ctx.canMutate(owner)) return null
   const file = observed ?? current
   if (!file || file.format !== record.format) return null

@@ -7,6 +7,7 @@ import { FileService, type TextFileData } from '../../src/main/services/FileServ
 import type { Logger } from '../../src/main/services/Logger'
 import type { DiskSnapshot } from '@shared/ipc'
 import { SerialQueue } from '@shared/SerialQueue'
+import { AppError } from '@shared/errors'
 
 vi.mock('chokidar', () => ({ watch: vi.fn() }))
 
@@ -77,6 +78,12 @@ describe.skipIf(process.platform !== 'darwin')('адресный document sample
     files = new FileService()
     vi.spyOn(files, 'tryReadTextFile').mockImplementation(async () => file)
     vi.spyOn(files, 'stat').mockResolvedValue({ exists: true, size: 4, mtimeMs: 1 })
+    vi.spyOn(files, 'readTextFile').mockImplementation(async (target, format) => {
+      const result = await files.tryReadTextFile(target, format)
+      if (!result) throw new AppError('OPEN_NOT_FOUND')
+      return result
+    })
+    vi.spyOn(files, 'statStrict').mockImplementation((target) => files.stat(target))
     events = []
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as Logger
     watcher = new FileWatcher(files, logger, (_docId, event) => events.push(event))

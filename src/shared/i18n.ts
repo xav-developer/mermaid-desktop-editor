@@ -332,6 +332,10 @@ export const messages = {
   OPEN_NOT_UTF8: ['Файл не в UTF-8. Пересохраните его в UTF-8.', 'The file is not UTF-8. Save it as UTF-8.'],
   OPEN_UTF16: ['Файл в UTF-16. Пересохраните его в UTF-8.', 'The file is UTF-16. Save it as UTF-8.'],
   OPEN_READ_FAILED: ['Не удалось прочитать файл.', 'Could not read file.'],
+  OPEN_UNSTABLE: [
+    'Файл изменяется во время чтения. Повторите попытку.',
+    'The file is changing while being read. Please try again.'
+  ],
   SAVE_EACCES: ['Нет прав на запись. Используйте «Сохранить как…».', 'No write permission. Use Save as.'],
   SAVE_ENOSPC: [
     'На диске недостаточно места. Правки остаются в редакторе; проверьте статус recovery.',

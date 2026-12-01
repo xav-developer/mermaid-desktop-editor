@@ -11,6 +11,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  filesystem:
+    name: Filesystem tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run tests/unit/fileService.spec.ts tests/unit/fileWatcher.spec.ts tests/unit/docHandlers.spec.ts
+      - name: macOS-only filesystem tests
+        if: matrix.os == 'macos-15'
+        run: npx vitest run tests/unit/fileMetadataCoherence.spec.ts tests/unit/fileMetadataPolicy.spec.ts tests/unit/stagedFileMetadata.spec.ts
+
   quality:
     name: Lint, typecheck, unit
     runs-on: ubuntu-24.04

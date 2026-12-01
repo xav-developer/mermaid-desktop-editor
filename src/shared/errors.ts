@@ -29,6 +29,9 @@ export const ERROR_MESSAGES = {
   get OPEN_READ_FAILED() {
     return t('OPEN_READ_FAILED')
   },
+  get OPEN_UNSTABLE() {
+    return t('OPEN_UNSTABLE')
+  },
   get SAVE_EACCES() {
     return t('SAVE_EACCES')
   },

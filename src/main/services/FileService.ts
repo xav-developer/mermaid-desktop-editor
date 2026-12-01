@@ -1,4 +1,4 @@
-import { constants as fsConstants, promises as fs } from 'node:fs'
+import { constants as fsConstants, promises as fs, type Stats } from 'node:fs'
 import type { FileHandle } from 'node:fs/promises'
 import { createHash, randomBytes } from 'node:crypto'
 import path from 'node:path'
@@ -72,6 +72,21 @@ function decodeUtf8OrThrow(buffer: Buffer): string {
   }
 }
 
+function sameIdentity(a: Stats, b: Stats): boolean {
+  if (a.ino && b.ino && a.dev && b.dev) return a.ino === b.ino && a.dev === b.dev
+  return true
+}
+
+function sameMetadata(a: Stats, b: Stats): boolean {
+  return (
+    sameIdentity(a, b) &&
+    a.nlink === b.nlink &&
+    a.size === b.size &&
+    a.mtimeMs === b.mtimeMs &&
+    a.ctimeMs === b.ctimeMs
+  )
+}
+
 export class FileService {
   async assertDocumentTarget(target: string): Promise<string> {
     if (/\.md$/i.test(target)) throw new AppError('OPEN_UNSUPPORTED_EXT')
@@ -82,24 +97,7 @@ export class FileService {
 
   async readTextFile(inputPath: string, format: DocumentFormat = 'mermaid'): Promise<TextFileData> {
     if (format !== 'mermaid') throw new AppError('OPEN_UNSUPPORTED_EXT')
-    const realPath = await this.assertDocumentTarget(inputPath)
-    let stat
-    try {
-      stat = await fs.stat(inputPath)
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code
-      if (code === 'ENOENT') throw new AppError('OPEN_NOT_FOUND')
-      throw new AppError('OPEN_READ_FAILED')
-    }
-    if (!stat.isFile()) throw new AppError('OPEN_IS_DIRECTORY')
-    if (stat.size > MAX_FILE_BYTES) throw new AppError('OPEN_TOO_LARGE')
-
-    let buffer: Buffer
-    try {
-      buffer = await fs.readFile(inputPath)
-    } catch {
-      throw new AppError('OPEN_READ_FAILED')
-    }
+    const { realPath, stat, buffer } = await this.readStable(inputPath)
 
     // UTF-16 BOM — не поддерживается, не пытаемся «угадать».
     if (buffer.length >= 2) {
@@ -129,6 +127,75 @@ export class FileService {
       size: stat.size,
       readOnly: await isReadOnly(realPath)
     }
+  }
+
+  private async readStable(inputPath: string): Promise<{ realPath: string; stat: Stats; buffer: Buffer }> {
+    if (/\.md$/i.test(inputPath)) throw new AppError('OPEN_UNSUPPORTED_EXT')
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let handle: FileHandle | undefined
+      let resolved = false
+      try {
+        const realPath = await fs.realpath(inputPath)
+        resolved = true
+        if (/\.md$/i.test(realPath)) throw new AppError('OPEN_UNSUPPORTED_EXT')
+        const beforeOpen = await fs.stat(realPath)
+        if (!beforeOpen.isFile()) throw new AppError('OPEN_IS_DIRECTORY')
+        const flags = fsConstants.O_RDONLY | (process.platform === 'win32' ? 0 : fsConstants.O_NONBLOCK)
+        handle = await fs.open(realPath, flags)
+        const before = await handle.stat()
+        if (!before.isFile()) throw new AppError('OPEN_IS_DIRECTORY')
+        if (!sameIdentity(beforeOpen, before)) continue
+        if (before.size > MAX_FILE_BYTES) throw new AppError('OPEN_TOO_LARGE')
+        const buffer = await this.readBounded(handle, before.size)
+        const length = buffer.length
+        if (length > MAX_FILE_BYTES) throw new AppError('OPEN_TOO_LARGE')
+        const after = await handle.stat()
+        const target = await fs.realpath(inputPath)
+        if (/\.md$/i.test(target)) throw new AppError('OPEN_UNSUPPORTED_EXT')
+        const current = await fs.stat(target)
+        if (
+          target !== realPath ||
+          !current.isFile() ||
+          !sameMetadata(before, after) ||
+          !sameMetadata(after, current) ||
+          length !== after.size
+        )
+          continue
+        return { realPath, stat: after, buffer }
+      } catch (error) {
+        if (error instanceof AppError) throw error
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          if (attempt === 0 && !resolved) throw new AppError('OPEN_NOT_FOUND')
+          continue
+        }
+        throw new AppError('OPEN_READ_FAILED')
+      } finally {
+        if (handle) await handle.close().catch(() => undefined)
+      }
+    }
+    throw new AppError('OPEN_UNSTABLE')
+  }
+
+  /**
+   * Читает не более MAX_FILE_BYTES + 1 bytes. Начинает с размера, полученного
+   * из metadata, и удваивает буфер только при росте файла, чтобы обычное
+   * открытие маленького документа не выделяло предельный буфер.
+   */
+  private async readBounded(handle: FileHandle, sizeHint: number): Promise<Buffer> {
+    const limit = MAX_FILE_BYTES + 1
+    let buffer = Buffer.allocUnsafe(Math.min(limit, Math.max(1, sizeHint + 1)))
+    let length = 0
+    while (length < limit) {
+      if (length === buffer.length) {
+        const grown = Buffer.allocUnsafe(Math.min(limit, buffer.length * 2))
+        buffer.copy(grown, 0, 0, length)
+        buffer = grown
+      }
+      const { bytesRead } = await handle.read(buffer, length, buffer.length - length, null)
+      if (!bytesRead) break
+      length += bytesRead
+    }
+    return buffer.subarray(0, length)
   }
 
   /** Безопасное чтение для watcher'а: ошибки не выбрасываются наружу. */
@@ -172,11 +239,28 @@ export class FileService {
     }
   }
 
+  async statStrict(
+    target: string
+  ): Promise<{ exists: boolean; mtimeMs: number | null; size: number | null }> {
+    try {
+      const stat = await fs.stat(target)
+      return { exists: true, mtimeMs: stat.mtimeMs, size: stat.size }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+        return { exists: false, mtimeMs: null, size: null }
+      throw error
+    }
+  }
+
+  /** Строгая проверка hash: причина ошибки чтения сохраняется в AppError. */
+  async hashFileStrict(target: string): Promise<string> {
+    const { buffer } = await this.readStable(target)
+    return sha256(buffer)
+  }
+
   async hashFile(target: string): Promise<string | null> {
     try {
-      await this.assertDocumentTarget(target)
-      const buffer = await fs.readFile(target)
-      return sha256(buffer)
+      return await this.hashFileStrict(target)
     } catch {
       return null
     }

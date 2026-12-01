@@ -657,7 +657,11 @@ onMounted(async () => {
   unsubscribers.push(api.doc.onMissing((event) => documents.handleMissing(event)))
   unsubscribers.push(api.doc.onAppeared((event) => void documents.handleAppeared(event)))
   unsubscribers.push(api.doc.onRebound(documents.handleRebound))
-  unsubscribers.push(api.doc.onWatchError(() => ui.toast(t('watchFailed'), 'error')))
+  unsubscribers.push(
+    api.doc.onWatchError((event) =>
+      ui.toast(event.message === t('OPEN_UNSTABLE') ? event.message : t('watchFailed'), 'error')
+    )
+  )
 
   const session = await api.app.getSession()
   let opened = 0

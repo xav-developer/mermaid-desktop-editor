@@ -3,6 +3,7 @@ import { promises as nodeFs } from 'node:fs'
 import path from 'node:path'
 import { SerialQueue } from '@shared/SerialQueue'
 import { t } from '@shared/i18n'
+import { AppError } from '@shared/errors'
 import type { DiskSnapshot, DocumentFormat, FileObservationVersion } from '@shared/ipc'
 import type { TextFileData } from './FileService'
 import type { FileService } from './FileService'
@@ -11,7 +12,7 @@ import type { Logger } from './Logger'
 type WatcherChange =
   | { type: 'renamed'; oldPath: string; file: TextFileData }
   | { type: 'changed'; file: TextFileData }
-  | { type: 'missing'; reason: 'deleted' | 'unavailable' }
+  | { type: 'missing'; reason: 'deleted' | 'unavailable' | 'renamed' }
   | { type: 'appeared'; file: TextFileData }
   | { type: 'error'; message: string }
 
@@ -37,6 +38,8 @@ type KnownState = {
 
 interface WatchEntry {
   missing: boolean
+  /** Событие missing уже опубликовано для текущего эпизода отсутствия. */
+  missingPublished: boolean
   renamed?: Pick<TextFileData, 'realPath' | 'hash' | 'mtimeMs'> & { observation: FileObservationVersion }
   format: DocumentFormat | undefined
   identity: TextFileData['identity'] | null
@@ -54,6 +57,9 @@ interface WatchEntry {
   poll: NodeJS.Timeout
   metadataPoll?: NodeJS.Timeout
   sampleQueued: boolean
+  checkQueued: boolean
+  pendingCheck?: 'poll' | 'native'
+  unverified: boolean
   sample?: Promise<void>
   processedMetadata?: { stamp: string; exists: boolean }
   candidateMetadata?: { stamp: string; exists: boolean }
@@ -63,6 +69,25 @@ interface WatchEntry {
 
 const POLL_INTERVAL_MS = 30_000
 const METADATA_INTERVAL_MS = 250
+
+/**
+ * Кандидат существует, но не может быть открыт как документ.
+ * OPEN_NOT_UTF8 входит в список: содержимое не станет документом без правки
+ * пользователем, поэтому unverified/error и повторный poll не помогут.
+ * OPEN_UNSTABLE и OPEN_READ_FAILED остаются retryable: EACCES/EIO могут быть
+ * временными, поэтому для них сохраняем unverified и повторяем поиск на poll.
+ */
+function isUnusableCandidateError(error: unknown): boolean {
+  if (!(error instanceof AppError)) return false
+  return (
+    error.code === 'OPEN_UNSUPPORTED_EXT' ||
+    error.code === 'OPEN_BINARY' ||
+    error.code === 'OPEN_NOT_UTF8' ||
+    error.code === 'OPEN_UTF16' ||
+    error.code === 'OPEN_IS_DIRECTORY' ||
+    error.code === 'OPEN_TOO_LARGE'
+  )
+}
 
 /**
  * Отслеживание внешних изменений открытых файлов.
@@ -91,6 +116,8 @@ export class FileWatcher {
   private createEntry(docId: string, realPath: string, known: KnownState): WatchEntry {
     const entry: WatchEntry = {
       missing: known.hash === null,
+      // Изначально отсутствующий target не публикует отдельное missing.
+      missingPublished: known.hash === null,
       format: known.format,
       identity: known.identity ?? null,
       docId,
@@ -105,6 +132,8 @@ export class FileWatcher {
       lastSize: known.size,
       poll: setInterval(() => this.check(entry, true), POLL_INTERVAL_MS),
       sampleQueued: false,
+      checkQueued: false,
+      unverified: false,
       candidateSince: 0,
       closed: false
     }
@@ -129,11 +158,18 @@ export class FileWatcher {
   }
 
   private check(entry: WatchEntry, poll = false): void {
+    if (entry.closed) return
+    if (!poll || !entry.pendingCheck) entry.pendingCheck = poll ? 'poll' : 'native'
+    if (entry.checkQueued) return
+    entry.checkQueued = true
     void this.queue
       .run(entry.docId, async () => {
+        const pending = entry.pendingCheck
+        entry.pendingCheck = undefined
+        entry.checkQueued = false
         if (entry.closed) return
-        if (poll) {
-          const stat = await this.fs.stat(entry.realPath)
+        if (pending === 'poll' && !entry.unverified) {
+          const stat = await this.fs.statStrict(entry.realPath)
           if (
             !entry.missing &&
             stat.exists &&
@@ -144,7 +180,10 @@ export class FileWatcher {
         }
         await this.handleChange(entry)
       })
-      .catch(() => this.publish(entry, { type: 'error', message: t('watchFailed') }))
+      .catch(() => {
+        entry.unverified = true
+        this.publish(entry, { type: 'error', message: t('watchFailed') })
+      })
   }
 
   private sampleMetadata(entry: WatchEntry): void {
@@ -188,6 +227,7 @@ export class FileWatcher {
         await this.handleChange(entry)
       })
       .catch(() => {
+        entry.unverified = true
         this.publish(entry, { type: 'error', message: t('watchFailed') })
       })
       .finally(() => {
@@ -245,10 +285,16 @@ export class FileWatcher {
       tentative: []
     }
     entry.write = token
-    await entry.ready
-    await this.queue.run(docId, () => this.handleChange(entry))
-    token.created ||= entry.missing
-    return token
+    try {
+      await entry.ready
+      await this.queue.run(docId, () => this.handleChange(entry))
+      token.created ||= entry.missing
+      return token
+    } catch (error) {
+      entry.write = undefined
+      if (staged) this.closeEntry(entry)
+      throw error
+    }
   }
 
   async finishWrite(
@@ -289,6 +335,28 @@ export class FileWatcher {
     return true
   }
 
+  /** Помечает наблюдение непроверенным, если оно относится к текущей binding. */
+  markUnverified(docId: string, observation: FileObservationVersion): boolean {
+    const entry = this.entries.get(docId)
+    if (!entry || entry.closed || entry.binding !== observation.binding) return false
+    entry.unverified = true
+    return true
+  }
+
+  /**
+   * Отмечает missing опубликованным для текущего эпизода отсутствия. Нужен,
+   * когда missing публикует не watcher, а решение о rebind: иначе следующий
+   * poll снова пришлёт missing для того же отсутствующего пути.
+   * Возвращает false, если эпизод уже помечен или binding устарел.
+   */
+  markMissingPublished(docId: string, observation: FileObservationVersion): boolean {
+    const entry = this.entries.get(docId)
+    if (!entry || entry.closed || entry.binding !== observation.binding || entry.missingPublished)
+      return false
+    entry.missingPublished = true
+    return true
+  }
+
   finishRename(docId: string, observation: FileObservationVersion): void {
     const entry = this.entries.get(docId)
     if (entry?.binding !== observation.binding || entry.renamed?.observation.version !== observation.version)
@@ -304,6 +372,11 @@ export class FileWatcher {
       const entry = this.entries.get(docId)
       if (!entry) return disk
       const observation = { binding: entry.binding, version: ++this.sequence }
+      if (disk.exists) entry.missingPublished = false
+      if (disk.exists && (disk.content === null || disk.hash === null)) {
+        entry.unverified = true
+        return { ...disk, observation }
+      }
       // Snapshot возвращается вызывающему как конфликт. Повторное чтение тех же
       // bytes watcher не должно превращать keep(D1) в якобы новую D2.
       entry.knownHash = disk.hash
@@ -351,6 +424,7 @@ export class FileWatcher {
       entry.lastSize = state.size
       this.confirmExistence(entry, true)
       entry.missing = false
+      entry.missingPublished = false
       await this.handleChange(entry)
     })
   }
@@ -391,16 +465,68 @@ export class FileWatcher {
   private async handleChange(entry: WatchEntry): Promise<void> {
     if (entry.closed) return
     const docId = entry.docId
-    const file = await this.fs.tryReadTextFile(entry.realPath, entry.format)
+    let file: TextFileData | null = null
+    try {
+      file = await this.fs.readTextFile(entry.realPath, entry.format)
+    } catch (error) {
+      if (!(error instanceof AppError) || error.code !== 'OPEN_NOT_FOUND') {
+        if (!entry.closed) {
+          entry.unverified = true
+          this.publish(entry, {
+            type: 'error',
+            message:
+              error instanceof AppError && error.code === 'OPEN_UNSTABLE' ? error.message : t('watchFailed')
+          })
+        }
+        return
+      }
+    }
     if (entry.closed) return
     if (!file) {
-      const stat = await this.fs.stat(entry.realPath)
+      let unusableCandidate = false
+      let stat: Awaited<ReturnType<FileService['statStrict']>>
+      try {
+        stat = await this.fs.statStrict(entry.realPath)
+      } catch {
+        entry.unverified = true
+        this.publish(entry, { type: 'error', message: t('watchFailed') })
+        return
+      }
       if (entry.closed) return
-      this.confirmExistence(entry, stat.exists)
+      if (stat.exists) {
+        entry.unverified = true
+        this.publish(entry, { type: 'error', message: t('watchFailed') })
+        return
+      }
       if (!stat.exists) {
-        const moved = await findRenamedFile(entry.realPath, entry.identity)
+        let moved: string | null
+        try {
+          moved = await findRenamedFile(entry.realPath, entry.identity)
+        } catch {
+          entry.unverified = true
+          this.publish(entry, { type: 'error', message: t('watchFailed') })
+          return
+        }
         if (entry.closed) return
-        const candidate = moved ? await this.fs.tryReadTextFile(moved) : null
+        let candidate: TextFileData | null = null
+        if (moved) {
+          try {
+            candidate = await this.fs.readTextFile(moved)
+          } catch (error) {
+            if (isUnusableCandidateError(error)) unusableCandidate = true
+            else {
+              entry.unverified = true
+              this.publish(entry, {
+                type: 'error',
+                message:
+                  error instanceof AppError && error.code === 'OPEN_UNSTABLE'
+                    ? error.message
+                    : t('watchFailed')
+              })
+              return
+            }
+          }
+        }
         if (entry.closed) return
         if (
           candidate &&
@@ -408,6 +534,7 @@ export class FileWatcher {
           candidate.identity.dev === entry.identity.dev &&
           candidate.identity.nlink === 1
         ) {
+          this.confirmExistence(entry, false)
           if (
             entry.renamed?.realPath !== candidate.realPath ||
             entry.renamed.hash !== candidate.hash ||
@@ -427,15 +554,38 @@ export class FileWatcher {
               }
           }
           entry.missing = true
+          // missingPublished не сбрасываем: если missing уже опубликован для эпизода,
+          // повторный renamed на следующем poll не должен порождать второй missing.
+          entry.unverified = false
+          return
+        }
+        if (candidate) {
+          entry.unverified = true
+          this.publish(entry, { type: 'error', message: t('watchFailed') })
+          return
+        }
+        try {
+          if ((await this.fs.statStrict(entry.realPath)).exists) {
+            entry.unverified = true
+            this.publish(entry, { type: 'error', message: t('watchFailed') })
+            return
+          }
+        } catch {
+          entry.unverified = true
+          this.publish(entry, { type: 'error', message: t('watchFailed') })
           return
         }
       }
       if (entry.closed) return
+      this.confirmExistence(entry, false)
       entry.renamed = undefined
-      this.handleMissing(entry)
+      entry.unverified = false
+      this.handleMissing(entry, unusableCandidate ? 'renamed' : 'deleted')
       return
     }
     this.confirmExistence(entry, true)
+    entry.unverified = false
+    entry.missingPublished = false
     entry.renamed = undefined
     entry.identity = file.identity
     const appeared = entry.missing
@@ -452,11 +602,12 @@ export class FileWatcher {
     )
   }
 
-  private handleMissing(entry: WatchEntry): void {
-    if (entry.closed || entry.missing) return
+  private handleMissing(entry: WatchEntry, reason: 'deleted' | 'renamed' = 'deleted'): void {
+    if (entry.closed || entry.missingPublished) return
     entry.missing = true
+    entry.missingPublished = true
     this.logger.info('watch.missing', { docId: entry.docId.slice(0, 8) })
-    this.publish(entry, { type: 'missing', reason: 'deleted' })
+    this.publish(entry, { type: 'missing', reason })
   }
 }
 
@@ -465,13 +616,37 @@ export async function findRenamedFile(
   identity: TextFileData['identity'] | null
 ): Promise<string | null> {
   if (!identity || !identity.ino || identity.nlink !== 1) return null
-  if (await nodeFs.lstat(oldPath).catch(() => null)) return null
+  try {
+    await nodeFs.lstat(oldPath)
+    return null
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
   const dir = path.dirname(oldPath)
-  const names = await nodeFs.readdir(dir).catch(() => [])
+  let names: string[]
+  try {
+    names = await nodeFs.readdir(dir)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    try {
+      await nodeFs.stat(dir)
+    } catch (statError) {
+      if ((statError as NodeJS.ErrnoException).code === 'ENOENT') return null
+      throw statError
+    }
+    throw error
+  }
   const matches: string[] = []
   for (const name of names) {
     const candidate = path.join(dir, name)
-    const stat = await nodeFs.lstat(candidate).catch(() => null)
+    let stat: Awaited<ReturnType<typeof nodeFs.lstat>>
+    try {
+      stat = await nodeFs.lstat(candidate)
+    } catch (error) {
+      // Запись каталога могла исчезнуть между readdir и lstat.
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
+      throw error
+    }
     if (stat?.isFile() && stat.dev === identity.dev && stat.ino === identity.ino) {
       if (stat.nlink !== 1) return null
       matches.push(candidate)

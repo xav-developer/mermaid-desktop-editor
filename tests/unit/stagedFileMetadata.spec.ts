@@ -63,7 +63,7 @@ describe.skipIf(process.platform !== 'darwin')('real FS: staged missing metadata
       const files = new FileService()
       const events: Array<{ ms: number; docId: string; event: WatcherEvent }> = []
       const started = performance.now()
-      const read = vi.spyOn(files, 'tryReadTextFile')
+      const read = vi.spyOn(files, 'readTextFile')
       watcher = new FileWatcher(files, logger, (docId, event) => {
         events.push({ ms: performance.now() - started, docId, event })
       })
