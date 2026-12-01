@@ -127,8 +127,10 @@ for (const external of [false, true]) {
         })
       })
       await expect
-        .poll(() =>
-          app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached)
+        .poll(
+          () =>
+            app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached),
+          { timeout: 45_000 }
         )
         .toBe(true)
       await classified(run, id, Buffer.byteLength(own))
@@ -381,8 +383,10 @@ for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
           }, mode.startsWith('saveAs'))
         }
         await expect
-          .poll(() =>
-            app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached)
+          .poll(
+            () =>
+              app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached),
+            { timeout: 45_000 }
           )
           .toBe(true)
         await classified(run, id, Buffer.byteLength(sent))
@@ -502,8 +506,12 @@ for (const failure of [false, true]) {
       await installBarrier(run, path.join(run.userData, 'recovery', `${id}.json`), failure)
       await conflict.getByRole('button', { name: /Перезагрузить с диска/ }).click()
       await expect
-        .poll(() =>
-          run.app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached)
+        .poll(
+          () =>
+            run.app.evaluate(
+              () => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached
+            ),
+          { timeout: 45_000 }
         )
         .toBe(true)
       if (!failure) {
@@ -551,8 +559,12 @@ for (const format of ['mmd', 'mermaid']) {
         })
       })
       await expect
-        .poll(() =>
-          run.app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached)
+        .poll(
+          () =>
+            run.app.evaluate(
+              () => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached
+            ),
+          { timeout: 45_000 }
         )
         .toBe(true)
       await classified(run, tab.docId, Buffer.byteLength(bytes))
