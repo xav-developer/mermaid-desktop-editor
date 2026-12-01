@@ -120,7 +120,13 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       }
       // Дать Playwright закрыть соединение с Electron: иначе на Windows остаются
       // открытые сокеты, и воркер не завершается (Worker teardown timeout).
-      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 30_000))])
+      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5_000))])
+      // Первый close мог зависнуть на уже убитом процессе; повторный вызов
+      // освобождает соединение.
+      await Promise.race([
+        app.close().catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 10_000))
+      ])
       if (pid) liveLaunches.delete(pid)
       if (!closeOptions.keepFiles) {
         await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
@@ -142,6 +148,8 @@ export async function quitApp(launched: LaunchedApp): Promise<void> {
     })
   })
   await Promise.all([launched.app.close(), exited])
+  const pid = proc.pid
+  if (pid) liveLaunches.delete(pid)
 }
 
 export interface TabState {
