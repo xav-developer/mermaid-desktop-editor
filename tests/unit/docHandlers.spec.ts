@@ -504,7 +504,18 @@ it('missing после неудачного renamed-rebind публикуетс�
 async function externalWrite(target: string, content: string): Promise<void> {
   const temporary = `${target}.external`
   await fs.writeFile(temporary, content)
-  await fs.rename(temporary, target)
+  // На Windows rename поверх файла, который в этот момент читает watcher или
+  // сканирует Defender, может транзиентно вернуть EPERM/EBUSY/EACCES.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await fs.rename(temporary, target)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (attempt >= 20 || !['EPERM', 'EBUSY', 'EACCES'].includes(code ?? '')) throw error
+      await new Promise((resolve) => setTimeout(resolve, 20 + attempt * 10))
+    }
+  }
 }
 
 async function confirmedRenameWithUnstableRebind() {

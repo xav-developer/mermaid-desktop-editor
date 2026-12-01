@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import license from '../../../../LICENSE?raw'
+import rawLicense from '../../../../LICENSE?raw'
 import { t } from '../i18n'
 import BaseDialog from './BaseDialog.vue'
 import type { AppInfo } from '@shared/ipc'
+
+// В Windows checkout файл приходит с CRLF; нормализуем один раз, чтобы textContent,
+// Selection.toString() и копирование всегда отдавали LF.
+const license = rawLicense.replace(/\r\n/g, '\n')
 
 defineProps<{ info: AppInfo | null }>()
 const emit = defineEmits<{ close: [] }>()

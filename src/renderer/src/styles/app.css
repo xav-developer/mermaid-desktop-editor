@@ -402,7 +402,9 @@ svg {
 @container (max-width: 200px) {
   .explorer__label--root {
     padding-left: 1px;
-    padding-right: 29px;
+    /* 32px вместо 29px: на Linux кнопка Remove шире из-за метрик шрифта,
+       и путь начинал перекрывать её примерно на 1px. */
+    padding-right: 32px;
     gap: 0;
   }
   .explorer__label--root .explorer__icon {

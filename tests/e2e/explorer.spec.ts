@@ -7,6 +7,8 @@ import { launchApp, launchEnvironment, activeTab, setContent, state, quitApp } f
 type Run = Awaited<ReturnType<typeof launchApp>>
 type ExplorerReadProbe = { entered: boolean; finished: boolean; release: () => void; restore: () => void }
 const row = (page: Page, key: string) => page.locator(`[role="treeitem"][data-path=${JSON.stringify(key)}]`)
+// Приложение печатает сокращённый путь нативным разделителем: `\` на Windows.
+const SEP = process.platform === 'win32' ? '\\' : '/'
 
 test('основная строка: немедленный selection, реальные click/dblclick, dirty dedup и directory link', async () => {
   const run = await launchApp()
@@ -665,8 +667,8 @@ test('wide root: визуальный порядок компонентов RTL-
     const root = await fs.realpath(folder)
     const item = run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
     const wide = item.locator('.explorer__root-path')
-    await expect(wide).toHaveText('[ .../מסמכים/docs ]')
-    const positions = await wide.evaluate((element) => {
+    await expect(wide).toHaveText(`[ ...${SEP}מסמכים${SEP}docs ]`)
+    const positions = await wide.evaluate((element, separator) => {
       const text = element.querySelector('bdi')!.firstChild!
       const value = text.textContent!
       const measure = (start: number, length: number): number => {
@@ -679,10 +681,10 @@ test('wide root: визуальный порядок компонентов RTL-
         measure(0, 3),
         measure(3, 1),
         measure(value.indexOf('מסמכים'), 'מסמכים'.length),
-        measure(value.lastIndexOf('/'), 1),
+        measure(value.lastIndexOf(separator), 1),
         measure(value.indexOf('docs'), 4)
       ]
-    })
+    }, SEP)
     for (let i = 1; i < positions.length; i++) expect(positions[i]).toBeGreaterThan(positions[i - 1]!)
   } finally {
     await run.close()
@@ -754,7 +756,7 @@ test('при ширине 200 помещающийся путь сохраняе
         clipRight: container.right
       }
     })
-    expect(geometry.text).toBe('.../a/docs')
+    expect(geometry.text).toBe(`...${SEP}a${SEP}docs`)
     expect(geometry.left).toBeGreaterThanOrEqual(geometry.clipLeft)
     expect(geometry.right).toBeLessThanOrEqual(geometry.clipRight)
   } finally {
@@ -773,7 +775,7 @@ test('repair2: узкий root не перекрывается Remove в обе�
     const root = await fs.realpath(folder)
     const item = run.page.locator(`[role=treeitem][data-path=""][title=${JSON.stringify(root)}]`)
     await expect(item.locator('.explorer__root-path')).toHaveText(
-      '[ .../long-parent-directory-for-explorer/docs ]'
+      `[ ...${SEP}long-parent-directory-for-explorer${SEP}docs ]`
     )
     await expect(item.locator('.explorer__root-path')).toBeVisible()
     const separator = run.page.getByRole('separator', { name: 'Ширина проводника' })
@@ -784,14 +786,14 @@ test('repair2: узкий root не перекрывается Remove в обе�
     for (let theme = 0; theme < 2; theme++) {
       const dark = await run.page.locator('html').evaluate((html) => html.classList.contains('theme-dark'))
       await expect(item).toHaveAttribute('title', root)
-      const geometry = await item.evaluate((element) => {
+      const geometry = await item.evaluate((element, separator) => {
         const name = element.querySelector('.explorer__name')!.getBoundingClientRect()
         const pathElement = element.querySelector('.explorer__root-path')!
         const pathBox = pathElement.getBoundingClientRect()
         const remove = element.querySelector('.explorer__remove')!.getBoundingClientRect()
         const text = pathElement.querySelector('bdi')!.firstChild!
         const value = text.textContent!
-        const start = value.lastIndexOf('/docs')
+        const start = value.lastIndexOf(`${separator}docs`)
         const range = document.createRange()
         range.setStart(text, start)
         range.setEnd(text, start + 5)
@@ -826,7 +828,7 @@ test('repair2: узкий root не перекрывается Remove в обе�
               .elementFromPoint(remove.left + remove.width / 2, remove.top + remove.height / 2)
               ?.closest('.explorer__remove') !== null
         }
-      })
+      }, SEP)
       expect(geometry.nameWidth).toBeGreaterThan(14)
       expect(geometry.pathWidth).toBeGreaterThan(0)
       expect(geometry.nameRight).toBeLessThanOrEqual(geometry.removeLeft)
@@ -835,7 +837,7 @@ test('repair2: узкий root не перекрывается Remove в обе�
       expect(geometry.suffixRight).toBeLessThanOrEqual(geometry.pathRight)
       expect(geometry.fullNameLeft).toBeGreaterThanOrEqual(geometry.pathLeft - geometry.nameWidth)
       expect(geometry.fullNameRight).toBeLessThanOrEqual(geometry.nameRight)
-      expect(geometry.text).toBe('[ .../long-parent-directory-for-explorer/docs ]')
+      expect(geometry.text).toBe(`[ ...${SEP}long-parent-directory-for-explorer${SEP}docs ]`)
       expect(geometry.openLeft).toBeGreaterThanOrEqual(geometry.pathLeft)
       expect(geometry.openRight).toBeLessThanOrEqual(geometry.suffixLeft)
       expect(geometry.closeLeft).toBeGreaterThanOrEqual(geometry.suffixRight)
@@ -869,11 +871,14 @@ test('папка, формат, dedup, alias active marker, внешний фа�
     await expect(row(run.page, 'ignored.md')).toHaveCount(0)
     await expect(row(run.page, 'cycle')).not.toHaveAttribute('aria-expanded')
     await row(run.page, 'top.mmd').dblclick()
+    await expect
+      .poll(async () => (await state(run.page)).tabs.filter((tab) => Boolean(tab.path)).length)
+      .toBe(1)
     const opened = (await state(run.page)).tabs.length
     await row(run.page, 'alias.mmd').dblclick()
-    expect((await state(run.page)).tabs.length).toBe(opened)
     await expect(row(run.page, 'top.mmd')).toHaveAttribute('data-active', 'true')
     await expect(row(run.page, 'alias.mmd')).toHaveAttribute('data-active', 'true')
+    expect((await state(run.page)).tabs.length).toBe(opened)
     await setContent(run.page, 'flowchart TD\n Dirty-->Preserved')
     const dirty = await activeTab(run.page)
     await row(run.page, 'a').click()
@@ -1069,6 +1074,7 @@ test('watchers create/rename/unlink, selected removal, missing document и Save 
     await expect(row(run.page, 'added.mmd')).toHaveCount(0)
     await expect(row(run.page, '')).toHaveAttribute('aria-selected', 'true')
     await row(run.page, 'top.mmd').dblclick()
+    await expect.poll(async () => (await activeTab(run.page)).path).toBe(path.join(root, 'top.mmd'))
     await fs.unlink(path.join(root, 'top.mmd'))
     await expect(row(run.page, 'top.mmd')).toHaveCount(0)
     await expect.poll(async () => (await activeTab(run.page)).diskState).toBe('deleted')
@@ -1128,13 +1134,14 @@ test('keyboard, full path, большой каталог, минимальное
         contents.send('menu:command', { command: 'view.toggleTheme' })
       }, language)
       await expect(run.page.locator('html')).toHaveAttribute('lang', language)
-      expect(
-        await run.page.evaluate(
-          () =>
-            document.documentElement.scrollWidth <= window.innerWidth &&
-            document.querySelector('.explorer-workspace')!.getBoundingClientRect().right <= window.innerWidth
-        )
-      ).toBe(true)
+      const layout = await run.page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        workspaceRight: document.querySelector('.explorer-workspace')!.getBoundingClientRect().right
+      }))
+      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth)
+      // Рамка окна и zoom 1.5 дают дробную CSS-ширину viewport; допускаем субпиксельную границу.
+      expect(layout.workspaceRight).toBeLessThanOrEqual(layout.innerWidth + 1)
     }
   } finally {
     await run.close()
@@ -1504,8 +1511,11 @@ test('batch больше 1000 обрабатывается целиком и н�
         (globalThis as unknown as { largeBatchProbe: { classified: string[]; opened: string[] } })
           .largeBatchProbe
     )
-    expect(probe.classified.filter((item, index, all) => item !== all[index - 1])).toEqual(aliases)
-    expect(probe.opened.filter((item, index, all) => item !== all[index - 1])).toEqual(aliases)
+    // Порядок обхода зависит от ФС (readdir на ext4 не сохраняет порядок создания),
+    // поэтому проверяем полноту набора, а не последовательность.
+    const distinct = (items: string[]) => [...new Set(items)].sort()
+    expect(distinct(probe.classified)).toEqual(distinct(aliases))
+    expect(distinct(probe.opened)).toEqual(distinct(aliases))
   } finally {
     await run.close()
   }

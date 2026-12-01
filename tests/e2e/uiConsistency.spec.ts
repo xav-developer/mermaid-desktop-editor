@@ -33,7 +33,12 @@ async function geometry(page: Page) {
     Object.fromEntries(
       ['.tab-strip', '.workspace-toolbar', '.workspace', '.explorer-workspace'].map((selector) => {
         const rect = document.querySelector(selector)!.getBoundingClientRect()
-        return [selector, { y: rect.y, height: rect.height, bottom: rect.bottom }]
+        // Округление до целых CSS-пикселей: при devicePixelRatio=1 и zoom 1.5
+        // Chromium отдаёт дробные rect (52/1.5 = 34.666…), хотя layout не менялся.
+        return [
+          selector,
+          { y: Math.round(rect.y), height: Math.round(rect.height), bottom: Math.round(rect.bottom) }
+        ]
       })
     )
   )
@@ -96,9 +101,13 @@ test('UI17: пустые/unsupported-only папки без detail; watcher до
     await run.app.evaluate((_, root) => {
       process.env['MDE_E2E_OPEN_FOLDER'] = root
       const fs = process.getBuiltinModule('node:fs')!
+      const path = process.getBuiltinModule('node:path')!
+      const unreadable = path.join(root, 'error')
       const readdir = fs.promises.readdir
       fs.promises.readdir = (async (...args: Parameters<typeof readdir>) => {
-        if (String(args[0]) === `${root}/error`) throw Object.assign(new Error('fixture'), { code: 'EACCES' })
+        // Сравнение нормализованных путей: на Windows разделитель — `\`, а не `/`.
+        if (path.resolve(String(args[0])) === unreadable)
+          throw Object.assign(new Error('fixture'), { code: 'EACCES' })
         return readdir(...args)
       }) as typeof readdir
     }, root)
@@ -209,9 +218,12 @@ test('UI17: кнопки проводника используют общий va
     await run.app.evaluate((_, root) => {
       process.env['MDE_E2E_OPEN_FOLDER'] = root
       const fs = process.getBuiltinModule('node:fs')!
+      const path = process.getBuiltinModule('node:path')!
+      const unreadable = path.join(root, 'error')
       const readdir = fs.promises.readdir
       fs.promises.readdir = (async (...args: Parameters<typeof readdir>) => {
-        if (String(args[0]) === `${root}/error` && typeof args[1] === 'object' && !args[1]?.encoding)
+        // Сравнение нормализованных путей: на Windows разделитель — `\`, а не `/`.
+        if (path.resolve(String(args[0])) === unreadable && typeof args[1] === 'object' && !args[1]?.encoding)
           throw Object.assign(new Error('fixture'), { code: 'EACCES' })
         return readdir(...args)
       }) as typeof readdir
