@@ -53,6 +53,7 @@ jobs:
             release/*.dmg
             release/SHA256SUMS.txt
           if-no-files-found: error
+          retention-days: 1
 
   win:
     if: inputs.platform == 'win' || inputs.platform == 'both'
@@ -78,3 +79,4 @@ jobs:
             release/*.exe
             release/SHA256SUMS.txt
           if-no-files-found: error
+          retention-days: 1

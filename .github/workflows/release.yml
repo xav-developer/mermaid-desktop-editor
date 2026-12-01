@@ -7,12 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Тег релиза (например, v0.1.0)'
+        description: 'Тег релиза (например, v0.5.0)'
         required: true
 
 permissions:
   contents: write
   actions: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   prepare:
@@ -34,25 +38,62 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: node scripts/release-preflight.mjs
+      - name: Создать draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.preflight.outputs.tag }}
+        run: |
+          draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft' 2>/dev/null)" || {
+            rc=$?
+            if [ "$rc" -ne 1 ]; then
+              echo "::error::Не удалось получить статус релиза $RELEASE_TAG (gh exit $rc)"
+              exit "$rc"
+            fi
+            draft=""
+          }
+          case "$draft" in
+            true)
+              echo "Draft $RELEASE_TAG уже существует"
+              gh release edit "$RELEASE_TAG" --notes-file .github/release-notes.md
+              ;;
+            false)
+              echo "::error::Релиз $RELEASE_TAG уже опубликован"
+              exit 1
+              ;;
+            *)
+              gh release create "$RELEASE_TAG" --draft --verify-tag \
+                --title "Mermaid Desktop Editor $RELEASE_TAG" \
+                --notes-file .github/release-notes.md
+              ;;
+          esac
 
   build:
     name: Build (${{ matrix.os }})
     needs: prepare
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: macos-15
             script: dist:mac
+            artifact: 'release/*.dmg'
+            packaged: npx playwright test tests/e2e/packaged.spec.ts
           - os: ubuntu-24.04
             script: dist:linux
+            artifact: 'release/*.AppImage'
+            packaged: xvfb-run -a npx playwright test tests/e2e/packaged.spec.ts
           - os: windows-2025
             script: dist:win
+            artifact: 'release/*.exe'
+            packaged: npx playwright test tests/e2e/packaged.spec.ts
     runs-on: ${{ matrix.os }}
     env:
       ELECTRON_CACHE: ${{ github.workspace }}/.cache/electron
       electron_config_cache: ${{ github.workspace }}/.cache/electron
       CSC_IDENTITY_AUTO_DISCOVERY: false
+      MDE_E2E_NO_SANDBOX: '1'
+      MDE_PACKAGED_REQUIRED: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,63 +102,59 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64
       - run: npm ci
       - run: npm run ${{ matrix.script }}
         shell: bash
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ matrix.os }}
-          path: |
-            release/*.dmg
-            release/*.AppImage
-            release/*.exe
-          if-no-files-found: error
-          retention-days: 7
+      - run: npm run checksums
+        shell: bash
+      - run: npm run verify:artifacts
+        shell: bash
+      - name: Smoke-тест упакованного приложения
+        run: ${{ matrix.packaged }}
+        shell: bash
+      - name: Загрузить артефакт в draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$RELEASE_TAG" ${{ matrix.artifact }} --clobber
+        shell: bash
 
-  checksums:
-    name: SHA-256 sums
+  finalize:
+    name: Проверка и публикация релиза
     needs: [prepare, build]
     runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@v4
-        with:
-          path: release
-          pattern: release-*
-          merge-multiple: true
-      - run: node scripts/checksums.mjs release
-      - run: node scripts/verify-artifacts.mjs release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: checksums
-          path: release/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 7
-
-  publish:
-    name: Publish GitHub Release
-    needs: [prepare, checksums]
-    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          path: release
-          pattern: release-*
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          name: checksums
-          path: release
+          node-version: 24
+      - name: Скачать ассеты draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          mkdir -p release
+          gh release download "$RELEASE_TAG" --dir release --clobber \
+            --pattern '*.dmg' --pattern '*.AppImage' --pattern '*.exe'
+      - name: Проверить комплект
+        run: |
+          count=$(find release -maxdepth 1 -type f \
+            \( -name '*.dmg' -o -name '*.AppImage' -o -name '*.exe' \) | wc -l | tr -d ' ')
+          test "$count" -eq 3 || {
+            echo "::error::Ожидалось 3 артефакта, найдено $count"
+            exit 1
+          }
+      - run: node scripts/checksums.mjs release
+      - run: node scripts/verify-artifacts.mjs release
       - name: Повторно проверить тег перед публикацией
         env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
@@ -129,23 +166,13 @@ jobs:
             echo "::error::Тег релиза переместился после preflight"
             exit 1
           fi
-      - name: Publish
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.prepare.outputs.tag }}
-          name: Mermaid Desktop Editor ${{ needs.prepare.outputs.tag }}
-          draft: false
-          prerelease: false
-          files: |
-            release/*.dmg
-            release/*.AppImage
-            release/*.exe
-            release/SHA256SUMS.txt
-          body: |
-            Сборки без Developer ID/notarization и Authenticode. macOS использует ad-hoc подпись для запуска на Apple Silicon; системные предупреждения при установке ожидаемы.
-
-            - macOS arm64: `.dmg` (ad-hoc, без notarization)
-            - Linux x86_64: `.AppImage` (`chmod +x`, при отсутствии FUSE — `--appimage-extract-and-run`)
-            - Windows x64: portable `.exe` (без Authenticode)
-
-            Проверка контрольных сумм: см. `SHA256SUMS.txt`.
+      - name: Загрузить SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$RELEASE_TAG" release/SHA256SUMS.txt --clobber
+      - name: Опубликовать релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release edit "$RELEASE_TAG" --draft=false

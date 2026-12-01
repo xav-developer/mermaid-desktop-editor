@@ -25,7 +25,11 @@ test('упакованная сборка загружает app:// и ренд�
     .access(executablePath)
     .then(() => true)
     .catch(() => false)
-  test.skip(!exists, 'Нет упакованной сборки: выполните npm run dist:dir')
+  test.skip(
+    !exists && !['1', 'true'].includes((process.env['MDE_PACKAGED_REQUIRED'] ?? '').toLowerCase()),
+    'Нет упакованной сборки: выполните npm run dist:dir'
+  )
+  expect(exists, `Нет упакованной сборки: ${executablePath}`).toBe(true)
 
   const userData = await fs.mkdtemp(path.join(os.tmpdir(), 'mde-packaged-'))
   const app = await electron.launch({
