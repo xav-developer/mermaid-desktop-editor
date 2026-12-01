@@ -5,11 +5,17 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-// Диагностика утечки соединений: приложения, для которых close ещё не вызывался.
+// Диагностика утечки соединений: приложения, для которых close ещё не вызывался,
+// и статистика: штатное завершение против SIGKILL.
 const liveLaunches = new Map<number, string>()
+const closeStats = { graceful: 0, killed: 0 }
 
 export function pendingLaunches(): string[] {
   return [...liveLaunches.values()]
+}
+
+export function closeCounters(): { graceful: number; killed: number } {
+  return { ...closeStats }
 }
 
 export interface LaunchOptions {
@@ -81,9 +87,16 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     workDir,
     close: async (closeOptions = {}) => {
       const closed = app.close().catch(() => undefined)
-      // Windows-приложение иногда не успевает штатно завершиться за 10 секунд,
-      // и SIGKILL оставляет половину сокета инспектора. Даём больше времени.
-      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 30_000))])
+      let timer: NodeJS.Timeout | undefined
+      const settled = await Promise.race([
+        closed.then(() => true),
+        new Promise<boolean>((resolve) => {
+          timer = setTimeout(() => resolve(false), 30_000)
+        })
+      ])
+      clearTimeout(timer)
+      if (settled) closeStats.graceful++
+      else closeStats.killed++
       try {
         app.process().kill('SIGKILL')
       } catch {
@@ -91,7 +104,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       }
       // Дать Playwright закрыть соединение с Electron: иначе на Windows остаются
       // открытые сокеты, и воркер не завершается (Worker teardown timeout).
-      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5_000))])
+      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 30_000))])
       if (pid) liveLaunches.delete(pid)
       if (!closeOptions.keepFiles) {
         await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
