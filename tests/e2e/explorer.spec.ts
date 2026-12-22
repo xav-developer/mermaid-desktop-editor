@@ -1069,6 +1069,7 @@ test('watchers create/rename/unlink, selected removal, missing document и Save 
     await fs.writeFile(added, 'flowchart TD\n New-->File')
     await expect(row(run.page, 'added.mmd')).toBeVisible()
     await row(run.page, 'added.mmd').dblclick()
+    await expect.poll(async () => (await activeTab(run.page)).path).toBe(added)
     await fs.rename(added, path.join(root, 'renamed.mermaid'))
     await expect(row(run.page, 'renamed.mermaid')).toBeVisible()
     await expect(row(run.page, 'added.mmd')).toHaveCount(0)

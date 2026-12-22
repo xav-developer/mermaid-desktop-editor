@@ -1,6 +1,6 @@
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright'
 import { test } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, type ChildProcess } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -60,6 +60,20 @@ export function launchEnvironment(
   return env
 }
 
+function killAppTree(proc: ChildProcess): void {
+  if (proc.exitCode !== null || proc.signalCode !== null) return
+  try {
+    // На Windows Playwright запускает Electron через cmd.exe. Завершаем и дочерние процессы.
+    if (process.platform === 'win32' && proc.pid) {
+      execFileSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], { stdio: 'ignore' })
+    } else {
+      proc.kill('SIGKILL')
+    }
+  } catch {
+    /* процесс уже завершён */
+  }
+}
+
 export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
   const userData = options.userData ?? (await fs.mkdtemp(path.join(os.tmpdir(), 'mde-e2e-user-')))
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mde-e2e-files-'))
@@ -73,7 +87,8 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   await page.waitForSelector('.app')
   await page.waitForFunction(() => Boolean((window as unknown as { __MDE_TEST__?: unknown }).__MDE_TEST__))
 
-  const pid = app.process().pid
+  const proc = app.process()
+  const pid = proc.pid
   if (pid) {
     let title = 'unknown'
     try {
@@ -90,43 +105,33 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     userData,
     workDir,
     close: async (closeOptions = {}) => {
-      const closed = app.close().catch(() => undefined)
+      // После проверки отмены следующий Quit должен закрыть тестовый профиль.
+      if (env['MDE_E2E_CONFIRM'] === 'cancel' && !page.isClosed()) {
+        await app
+          .evaluate(() => {
+            process.env['MDE_E2E_CONFIRM'] = 'discard'
+          })
+          .catch(() => undefined)
+      }
+      const closed = app.close().then(
+        () => true,
+        () => false
+      )
       let timer: NodeJS.Timeout | undefined
       const settled = await Promise.race([
-        closed.then(() => true),
+        closed,
         new Promise<boolean>((resolve) => {
           timer = setTimeout(() => resolve(false), 30_000)
         })
       ])
       clearTimeout(timer)
-      if (settled) closeStats.graceful++
+      if (settled || proc.exitCode !== null || proc.signalCode !== null) closeStats.graceful++
       else {
         closeStats.killed++
         closeStats.killedTitles.push((pid && liveLaunches.get(pid)) || 'unknown')
-        // app.exit() завершает Electron сразу, минуя диалоги. В отличие от SIGKILL,
-        // процесс выходит штатно, и Playwright успевает закрыть сокет инспектора.
-        await Promise.race([
-          app
-            .evaluate(({ app }) => app.exit(0))
-            .then(() => closed)
-            .catch(() => undefined),
-          new Promise((resolve) => setTimeout(resolve, 10_000))
-        ])
+        killAppTree(proc)
+        await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5_000))])
       }
-      try {
-        app.process().kill('SIGKILL')
-      } catch {
-        /* уже завершён */
-      }
-      // Дать Playwright закрыть соединение с Electron: иначе на Windows остаются
-      // открытые сокеты, и воркер не завершается (Worker teardown timeout).
-      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5_000))])
-      // Первый close мог зависнуть на уже убитом процессе; повторный вызов
-      // освобождает соединение.
-      await Promise.race([
-        app.close().catch(() => undefined),
-        new Promise((resolve) => setTimeout(resolve, 10_000))
-      ])
       if (pid) liveLaunches.delete(pid)
       if (!closeOptions.keepFiles) {
         await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
@@ -203,24 +208,12 @@ export async function crashApp(launched: LaunchedApp): Promise<void> {
       return false
     }
   }
-  const killTree = (): void => {
-    try {
-      if (process.platform === 'win32' && pid) {
-        execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
-      } else {
-        proc.kill('SIGKILL')
-      }
-    } catch {
-      /* процесс уже завершён */
-    }
-  }
-
-  killTree()
+  killAppTree(proc)
   const started = Date.now()
   while (alive() && Date.now() - started < 8000) {
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
-  if (alive()) killTree()
+  if (alive()) killAppTree(proc)
   await new Promise((resolve) => setTimeout(resolve, 300))
   if (alive()) throw new Error('Не удалось завершить процесс приложения')
   // Процесс убит принудительно, поэтому Playwright не получил штатного выхода.
