@@ -5,6 +5,8 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+const quitCompleted = new WeakSet<ElectronApplication>()
+
 // Диагностика утечки соединений: приложения, для которых close ещё не вызывался,
 // и статистика: штатное завершение против SIGKILL.
 const liveLaunches = new Map<number, string>()
@@ -74,6 +76,26 @@ function killAppTree(proc: ChildProcess): void {
   }
 }
 
+async function withTimeout<T>(operation: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Приложение не завершилось за ${ms} мс`)), ms)
+      })
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function forceClose(proc: ChildProcess): void {
+  closeStats.killed++
+  closeStats.killedTitles.push((proc.pid && liveLaunches.get(proc.pid)) || 'unknown')
+  killAppTree(proc)
+}
+
 export async function waitForMainWindow(app: ElectronApplication): Promise<Page> {
   await app.firstWindow()
   const mainPages = () => app.windows().filter((page) => page.url().endsWith('/index.html'))
@@ -114,40 +136,36 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     liveLaunches.set(pid, title)
   }
 
+  async function closeForCleanup(): Promise<void> {
+    // После проверки отмены следующий Quit должен закрыть тестовый профиль.
+    if (env['MDE_E2E_CONFIRM'] === 'cancel' && !page.isClosed()) {
+      await app
+        .evaluate(() => {
+          process.env['MDE_E2E_CONFIRM'] = 'discard'
+        })
+        .catch(() => undefined)
+    }
+    const closed = app.close()
+    const settled = await withTimeout(closed, 30_000).then(
+      () => true,
+      () => false
+    )
+    if (settled || proc.exitCode !== null || proc.signalCode !== null) closeStats.graceful++
+    else {
+      forceClose(proc)
+      await withTimeout(closed, 5_000).catch(() => undefined)
+    }
+    if (pid) liveLaunches.delete(pid)
+  }
+
   return {
     app,
     page,
     userData,
     workDir,
     close: async (closeOptions = {}) => {
-      // После проверки отмены следующий Quit должен закрыть тестовый профиль.
-      if (env['MDE_E2E_CONFIRM'] === 'cancel' && !page.isClosed()) {
-        await app
-          .evaluate(() => {
-            process.env['MDE_E2E_CONFIRM'] = 'discard'
-          })
-          .catch(() => undefined)
-      }
-      const closed = app.close().then(
-        () => true,
-        () => false
-      )
-      let timer: NodeJS.Timeout | undefined
-      const settled = await Promise.race([
-        closed,
-        new Promise<boolean>((resolve) => {
-          timer = setTimeout(() => resolve(false), 30_000)
-        })
-      ])
-      clearTimeout(timer)
-      if (settled || proc.exitCode !== null || proc.signalCode !== null) closeStats.graceful++
-      else {
-        closeStats.killed++
-        closeStats.killedTitles.push((pid && liveLaunches.get(pid)) || 'unknown')
-        killAppTree(proc)
-        await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5_000))])
-      }
-      if (pid) liveLaunches.delete(pid)
+      // После строгого Quit остаётся только удалить файлы и профиль.
+      if (!quitCompleted.has(app)) await closeForCleanup()
       if (!closeOptions.keepFiles) {
         await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
       }
@@ -158,18 +176,36 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   }
 }
 
-/** Штатный Quit с проверкой выхода процесса, без fallback на SIGKILL. */
+/** SIGKILL допустим только для очистки: продолжать сценарий после него нельзя. */
 export async function quitApp(launched: LaunchedApp): Promise<void> {
-  const proc = launched.app.process()
+  const { app } = launched
+  const proc = app.process()
+  if (proc.exitCode !== null || proc.signalCode !== null) {
+    throw new Error(`Приложение завершилось до Quit: code=${proc.exitCode}, signal=${proc.signalCode}`)
+  }
+  let onExit: (code: number | null, signal: NodeJS.Signals | null) => void
   const exited = new Promise<void>((resolve, reject) => {
-    proc.once('exit', (code, signal) => {
+    onExit = (code, signal) => {
       if (code === 0 && signal === null) resolve()
       else reject(new Error(`Приложение завершилось: code=${code}, signal=${signal}`))
-    })
+    }
+    proc.once('exit', onExit)
   })
-  await Promise.all([launched.app.close(), exited])
-  const pid = proc.pid
-  if (pid) liveLaunches.delete(pid)
+  const closed = app.close()
+  try {
+    await withTimeout(Promise.all([closed, exited]), 30_000)
+    closeStats.graceful++
+  } catch (error) {
+    if (proc.exitCode === null && proc.signalCode === null) forceClose(proc)
+    await withTimeout(Promise.allSettled([closed, exited]), 5_000).catch(() => undefined)
+    throw error
+  } finally {
+    proc.off('exit', onExit!)
+    if (proc.exitCode !== null || proc.signalCode !== null) {
+      quitCompleted.add(app)
+      if (proc.pid) liveLaunches.delete(proc.pid)
+    }
+  }
 }
 
 export interface TabState {

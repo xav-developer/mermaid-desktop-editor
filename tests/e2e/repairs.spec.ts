@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { DocumentViewState } from '../../src/shared/ipc'
-import { launchApp, activeTab, state, setContent, waitForRender, crashApp } from './helpers'
+import { launchApp, activeTab, state, setContent, waitForRender, crashApp, quitApp } from './helpers'
 
 const selectAll = process.platform === 'darwin' ? 'Meta+a' : 'Control+a'
 const undo = process.platform === 'darwin' ? 'Meta+z' : 'Control+z'
@@ -141,7 +141,7 @@ test('два файла: точные cursor/scroll и manual preview после
       expect(view.preview.mode).toBe('manual')
       expected.push({ file, view })
     }
-    await first.close({ keepProfile: true, keepFiles: true })
+    await quitApp(first)
     const saved = JSON.parse(await fs.readFile(path.join(first.userData, 'settings.json'), 'utf8'))
     for (const item of expected)
       expect(saved.session.views.find((entry: { path: string }) => entry.path === item.file).view).toEqual(
@@ -174,7 +174,7 @@ test('два файла: точные cursor/scroll и manual preview после
         await canonicalPreviewTransform(second.page, item.view.preview)
       )
     }
-    await second.close({ keepProfile: true })
+    await quitApp(second)
     const after = JSON.parse(await fs.readFile(path.join(first.userData, 'settings.json'), 'utf8'))
     for (const item of expected)
       expect(after.session.views.find((entry: { path: string }) => entry.path === item.file).view).toEqual(
@@ -467,7 +467,7 @@ test('скрытый editor: mouse scroll, переключение файлов
       await first.page.getByRole('tab', { name: new RegExp(path.basename(file)) }).click()
       await settleLayout(first.page)
     }
-    await first.close({ keepProfile: true, keepFiles: true })
+    await quitApp(first)
     const saved = JSON.parse(await fs.readFile(path.join(first.userData, 'settings.json'), 'utf8'))
     expect(saved.ui.showEditor).toBe(false)
     for (const [index, file] of files.entries())
@@ -522,7 +522,7 @@ for (const when of ['running', 'stopped'] as const) {
         await fs.writeFile(file, remaining)
         await expect(first.page.locator('.cm-content')).toContainText('flowchart TD')
       }
-      await first.close({ keepProfile: true, keepFiles: true })
+      await quitApp(first)
       const saved = JSON.parse(await fs.readFile(path.join(first.userData, 'settings.json'), 'utf8'))
       expect(
         saved.session.views.find((entry: { path: string }) => entry.path === file).view.blockIndex
@@ -805,7 +805,7 @@ for (const extension of ['mmd', 'mermaid']) {
         }
         await expect(first.page.locator('.cm-scroller')).toBeHidden()
         // Quit без show: никакая видимая layout-фаза не должна исправлять session за тест.
-        await first.close({ keepProfile: true, keepFiles: true })
+        await quitApp(first)
         const saved = JSON.parse(await fs.readFile(path.join(first.userData, 'settings.json'), 'utf8'))
         expect(saved.ui.showEditor).toBe(false)
         const view = saved.session.views.find((entry: { path: string }) => entry.path === file).view

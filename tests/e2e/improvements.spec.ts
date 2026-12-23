@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { launchApp, state, activeTab, setContent, waitForRender } from './helpers'
+import { launchApp, quitApp, state, activeTab, setContent, waitForRender } from './helpers'
 
 test('A-B-A во время debounce завершает preview; вкладки и splitter доступны с клавиатуры', async () => {
   const launched = await launchApp()
@@ -96,7 +96,7 @@ test('cursor/scroll/manual preview переживают restart; закрыти�
     })
     await first.page.getByRole('button', { name: 'Увеличить', exact: true }).click()
     const cursor = (await activeTab(first.page)).cursor
-    await first.close({ keepProfile: true, keepFiles: true })
+    await quitApp(first)
     const settings = JSON.parse(await fs.readFile(path.join(first.userData, 'settings.json'), 'utf8')) as {
       session: {
         views: {

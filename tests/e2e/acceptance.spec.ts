@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { activeTab, launchApp, setContent, state, waitForRender } from './helpers'
+import { activeTab, launchApp, quitApp, setContent, state, waitForRender } from './helpers'
 
 const SAMPLE = ['flowchart TD', '  A[Start] --> B{OK?}', '  B -->|yes| C[Done]', '  B -->|no| A'].join('\n')
 
@@ -30,7 +30,7 @@ test('создание, предпросмотр, сохранение и вос
     expect(await fs.readFile(filePath, 'utf8')).toBe(SAMPLE)
 
     await page.waitForTimeout(900)
-    await launched.close({ keepProfile: true, keepFiles: true })
+    await quitApp(launched)
 
     const second = await launchApp({ userData })
     try {
@@ -50,7 +50,7 @@ test('создание, предпросмотр, сохранение и вос
       await second.close()
     }
   } finally {
-    await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
+    await launched.close()
   }
 })
 
