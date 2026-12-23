@@ -36,12 +36,13 @@ jobs:
       sha: ${{ steps.preflight.outputs.sha }}
       draft_id: ${{ steps.draft.outputs.draft_id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
+          check-latest: true
       - id: preflight
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,12 +91,13 @@ jobs:
       MDE_E2E_NO_SANDBOX: '1'
       MDE_PACKAGED_REQUIRED: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
+          check-latest: true
           cache: npm
       - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-24.04'
@@ -113,7 +115,7 @@ jobs:
         run: ${{ matrix.packaged }}
         shell: bash
       # Старый тег может не содержать защитных проверок текущего workflow.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           path: .release-tools
@@ -133,12 +135,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
+          check-latest: true
       - name: Сверить файлы со сборками и загрузить SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ github.token }}
@@ -155,12 +158,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
+          check-latest: true
       - name: Повторно сверить принятые файлы и опубликовать draft
         env:
           GH_TOKEN: ${{ github.token }}

@@ -19,10 +19,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
+          check-latest: true
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -51,10 +52,11 @@ jobs:
       electron_config_cache: ${{ github.workspace }}/.cache/electron
       MDE_E2E_NO_SANDBOX: ${{ matrix.os == 'ubuntu-24.04' && '1' || '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
+          check-latest: true
           cache: npm
       - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-24.04'
@@ -80,7 +82,7 @@ jobs:
         run: npm run licenses
       - name: Upload report on failure
         if: failure() && steps.e2e.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-${{ matrix.os }}
           path: |
@@ -110,10 +112,11 @@ jobs:
       MDE_E2E_NO_SANDBOX: '1'
       MDE_PACKAGED_REQUIRED: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
+          check-latest: true
           cache: npm
       - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-24.04'
