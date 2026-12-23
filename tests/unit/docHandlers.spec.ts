@@ -107,6 +107,27 @@ it('нестабильное открытие показывает ошибку 
   expect(watch).not.toHaveBeenCalled()
 })
 
+it('Open: пока запись недавних ждёт очистку, переименование не смешивает новый путь со старым текстом', async () => {
+  const source = path.join(dir, 'initial.mmd')
+  const target = path.join(dir, 'moved.mmd')
+  await fs.writeFile(source, 'initial')
+  vi.mocked(ctx.settings.addRecentFile).mockImplementationOnce(async () => {
+    await fs.rename(source, target)
+    await fs.writeFile(target, 'updated')
+    await vi.waitFor(
+      () =>
+        expect(ctx.send).toHaveBeenCalledWith(
+          EVENTS.fileRebound,
+          expect.objectContaining({ oldPath: source, disk: expect.objectContaining({ path: target }) })
+        ),
+      { timeout: 10_000 }
+    )
+  })
+  const opened = await openDocument(ctx, source, false)
+  expect(opened).toMatchObject({ path: source, content: 'initial' })
+  expect(ctx.registry.getOrThrow(opened!.docId).displayPath).toBe(target)
+}, 15_000)
+
 it('mixed OpenDialog продолжает допустимые файлы после Markdown', async () => {
   const paths = ['a.mmd', 'old.MD', 'b.mermaid'].map((name) => path.join(dir, name))
   for (const target of paths) await fs.writeFile(target, 'flowchart LR')

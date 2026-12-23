@@ -293,10 +293,13 @@ async function openDocument(
       mtimeMs: file.mtimeMs,
       size: file.size
     })
+    // Пока очередь недавних файлов занята очисткой, watcher уже может поменять путь.
+    // Для обработки раннего rebound в renderer нужен путь исходного снимка.
+    const snapshot = snapshotOf(ctx, record.docId, file)
     await ctx.settings.addRecentFile(absolute)
     ctx.rebuildMenu()
     ctx.logger.info('doc.open', { docId: record.docId.slice(0, 8), size: file.size })
-    return snapshotOf(ctx, record.docId, file)
+    return snapshot
   } catch (error) {
     const appError = error instanceof AppError ? error : new AppError('OPEN_READ_FAILED')
     if (!ctx.canMutate(owner)) return null
