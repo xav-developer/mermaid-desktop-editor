@@ -181,6 +181,7 @@ export const messages = {
   diskCopyName: ['{name} (с диска)', '{name} (disk copy)'],
   saved: ['Сохранено', 'Saved'],
   recentCleared: ['Список недавних файлов очищен', 'Recent files cleared'],
+  recentClearFailed: ['Не удалось очистить список недавних файлов', 'Could not clear recent files'],
   exportDisabled: [
     'Экспорт недоступен: исправьте ошибку в диаграмме',
     'Export unavailable: fix the diagram error'

@@ -393,8 +393,12 @@ async function handleMenuCommand(command: MenuCommand): Promise<void> {
     case 'file.openRecent': {
       const payload = command.payload as { path?: string; clear?: boolean } | undefined
       if (payload?.clear) {
-        settings.update({ recentFiles: [] })
-        ui.toast(t('recentCleared'))
+        try {
+          await api.app.clearRecentFiles()
+          ui.toast(t('recentCleared'))
+        } catch {
+          ui.toast(t('recentClearFailed'), 'error')
+        }
         break
       }
       if (payload?.path) await documents.openPath(payload.path)

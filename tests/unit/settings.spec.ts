@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -131,5 +131,81 @@ describe('SettingsStore', () => {
     expect(settings.recentFiles[0]).toBe('/tmp/10.mmd')
     expect(settings.recentFiles.filter((p) => p === '/tmp/10.mmd').length).toBe(1)
     await store.flush()
+  })
+
+  it('подтверждает очистку только после записи и не меняет сессию', async () => {
+    const logger = new Logger(path.join(dir, 'logs'))
+    const store = new SettingsStore(file, logger)
+    await store.addRecentFile('/work/a.mmd')
+    await store.addRecentFile('/work/b.mmd')
+    await store.setSession(['/work/a.mmd'], '/work/a.mmd')
+    await store.flush()
+    const expected = { ...store.get(), recentFiles: [] }
+
+    await store.clearRecentFiles()
+
+    expect(store.get()).toEqual(expected)
+    expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual(expected)
+    expect(await new SettingsStore(file, logger).load()).toEqual(expected)
+    await logger.flush()
+  })
+
+  it('при ошибке записи оставляет список в памяти и на диске для повторной очистки', async () => {
+    const logger = new Logger(path.join(dir, 'logs'))
+    const store = new SettingsStore(file, logger)
+    await store.addRecentFile('/work/a.mmd')
+    await store.flush()
+    const rename = vi.spyOn(fs, 'rename').mockRejectedValueOnce(new Error('EIO'))
+    try {
+      await expect(store.clearRecentFiles()).rejects.toThrow('EIO')
+    } finally {
+      rename.mockRestore()
+    }
+    expect(store.get().recentFiles).toEqual(['/work/a.mmd'])
+    expect(JSON.parse(await fs.readFile(file, 'utf8')).recentFiles).toEqual(['/work/a.mmd'])
+    await store.clearRecentFiles()
+    expect(JSON.parse(await fs.readFile(file, 'utf8')).recentFiles).toEqual([])
+    await logger.flush()
+  })
+
+  it('не теряет путь, добавленный вслед за очисткой, и настройки, изменённые во время записи', async () => {
+    const logger = new Logger(path.join(dir, 'logs'))
+    const store = new SettingsStore(file, logger)
+    await store.addRecentFile('/work/a.mmd')
+    await store.flush()
+    const original = fs.rename
+    const rename = vi.spyOn(fs, 'rename').mockImplementationOnce(async (...args) => {
+      await store.update({ ui: { theme: 'dark' } })
+      await original(...args)
+    })
+    try {
+      await Promise.all([store.clearRecentFiles(), store.addRecentFile('/work/b.mmd')])
+    } finally {
+      rename.mockRestore()
+      await store.flush()
+    }
+    expect(store.get().recentFiles).toEqual(['/work/b.mmd'])
+    expect(store.get().ui.theme).toBe('dark')
+    expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual(store.get())
+    await logger.flush()
+  })
+
+  it('не блокирует добавление пути до завершения записи сессии', async () => {
+    const logger = new Logger(path.join(dir, 'logs'))
+    const store = new SettingsStore(file, logger)
+    await store.setSession([], null)
+    const original = fs.rename
+    const rename = vi.spyOn(fs, 'rename').mockImplementationOnce(async (...args) => {
+      await store.addRecentFile('/work/new.mmd')
+      await original(...args)
+    })
+    try {
+      await store.flush()
+    } finally {
+      rename.mockRestore()
+    }
+    await store.flush()
+    expect(JSON.parse(await fs.readFile(file, 'utf8')).recentFiles).toEqual(['/work/new.mmd'])
+    await logger.flush()
   })
 })

@@ -37,6 +37,11 @@ export function registerAppHandlers(ctx: AppContext): void {
     return updated
   })
 
+  ipcMain.handle(IPC.appClearRecentFiles, async () => {
+    await ctx.settings.clearRecentFiles()
+    ctx.rebuildMenu()
+  })
+
   ipcMain.handle(IPC.appGetSession, () => ctx.settings.get().session)
 
   ipcMain.handle(IPC.appSetSession, async (_event, raw: unknown) => {

@@ -21,6 +21,7 @@ export const IPC = {
   appReady: 'app:ready',
   appGetSettings: 'app:getSettings',
   appUpdateSettings: 'app:updateSettings',
+  appClearRecentFiles: 'app:clearRecentFiles',
   appGetSession: 'app:getSession',
   appSetSession: 'app:setSession',
   appSetDirtyCount: 'app:setDirtyCount',
