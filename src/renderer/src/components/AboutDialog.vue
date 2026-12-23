@@ -10,6 +10,15 @@ const license = rawLicense.replace(/\r\n/g, '\n')
 
 defineProps<{ info: AppInfo | null }>()
 const emit = defineEmits<{ close: [] }>()
+
+function scrollLicense(event: KeyboardEvent): void {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (event.key !== 'Home' && event.key !== 'End') return
+  // В Chromium на macOS End иногда оставляет сфокусированную область на месте.
+  const text = event.currentTarget as HTMLElement
+  event.preventDefault()
+  text.scrollTop = event.key === 'Home' ? 0 : text.scrollHeight
+}
 </script>
 
 <template>
@@ -47,9 +56,13 @@ const emit = defineEmits<{ close: [] }>()
       </tbody>
     </table>
     <h3 id="about-license-title" class="about-license__title">{{ t('applicationLicense') }}</h3>
-    <pre class="about-license__text" tabindex="0" role="region" aria-labelledby="about-license-title">{{
-      license
-    }}</pre>
+    <pre
+      class="about-license__text"
+      tabindex="0"
+      role="region"
+      aria-labelledby="about-license-title"
+      @keydown="scrollLicense"
+      >{{ license }}</pre>
     <p style="color: var(--fg-muted); margin-bottom: 0">
       {{ t('licenses') }}
     </p>
