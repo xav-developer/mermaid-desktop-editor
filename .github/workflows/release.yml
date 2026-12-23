@@ -71,7 +71,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-26
             script: dist:mac
             platform: mac
             packaged: npx playwright test tests/e2e/packaged.spec.ts

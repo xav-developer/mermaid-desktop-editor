@@ -42,7 +42,7 @@ jobs:
         include:
           - os: ubuntu-24.04
             runner: xvfb-run -a npm run test:e2e
-          - os: macos-15
+          - os: macos-26
             runner: npm run test:e2e
           - os: windows-2025
             runner: npm run test:e2e
@@ -66,11 +66,11 @@ jobs:
       - id: install
         run: npm ci
       - name: Filesystem tests
-        if: matrix.os != 'macos-15'
+        if: runner.os != 'macOS'
         run: npx vitest run tests/unit/fileService.spec.ts tests/unit/fileWatcher.spec.ts tests/unit/docHandlers.spec.ts
       # На macOS запускаем весь набор, чтобы новые Darwin-only тесты попадали в CI автоматически.
       - name: Unit and filesystem tests (macOS)
-        if: matrix.os == 'macos-15'
+        if: runner.os == 'macOS'
         run: npm run test:unit
       # Собираем результаты E2E и при падении файловых тестов. Ошибка любого шага остаётся блокирующей.
       - name: E2E

@@ -27,7 +27,7 @@ permissions:
 jobs:
   mac:
     if: inputs.platform == 'mac' || inputs.platform == 'both'
-    runs-on: macos-15
+    runs-on: macos-26
     env:
       CSC_LINK: ${{ secrets.CSC_LINK }}
       CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
