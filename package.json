@@ -16,7 +16,7 @@
   },
   "main": "./out/main/index.js",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "electron-vite dev",
@@ -84,8 +84,13 @@
     "prettier": "3.9.10",
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.1",
-    "vite": "8.3.5",
+    "vite": "8.4.5",
     "vitest": "5.0.5",
     "vue-tsc": "3.3.14"
+  },
+  "overrides": {
+    "glob@^13": "14.0.9",
+    "minimatch@9 || 10": "11.0.22",
+    "tar@^7": "8.1.12"
   }
 }

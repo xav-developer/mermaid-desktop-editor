@@ -24,7 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run test:unit
+      - run: npm run test:coverage -- --coverage.reporter=text
+      - run: npm run test:release-build
       - run: npm run format:check
 
   tests:
@@ -60,10 +61,12 @@ jobs:
       - id: install
         run: npm ci
       - name: Filesystem tests
+        if: matrix.os != 'macos-15'
         run: npx vitest run tests/unit/fileService.spec.ts tests/unit/fileWatcher.spec.ts tests/unit/docHandlers.spec.ts
-      - name: macOS-only filesystem tests
+      # На macOS запускаем весь набор, чтобы новые Darwin-only тесты попадали в CI автоматически.
+      - name: Unit and filesystem tests (macOS)
         if: matrix.os == 'macos-15'
-        run: npx vitest run tests/unit/fileMetadataCoherence.spec.ts tests/unit/fileMetadataPolicy.spec.ts tests/unit/stagedFileMetadata.spec.ts
+        run: npm run test:unit
       # Собираем результаты E2E и при падении файловых тестов. Ошибка любого шага остаётся блокирующей.
       - name: E2E
         id: e2e
