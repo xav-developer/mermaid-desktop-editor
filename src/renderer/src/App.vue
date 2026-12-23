@@ -708,6 +708,7 @@ function installTestHooks(): void {
   if (!appInfo.value?.e2e) return
   const testWindow = window as unknown as { __MDE_TEST__?: unknown }
   testWindow.__MDE_TEST__ = {
+    getEditorHistory: () => ({ content: activeTab.value?.content, ...editorRef.value?.historySnapshot() }),
     getState: () => ({
       cacheSizes: { render: renderKeys.size, editor: editorRef.value?.cacheSize() ?? 0 },
       activeId: documents.state.activeId,
