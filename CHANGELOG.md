@@ -9,6 +9,21 @@
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-12-24
+
+### Fixed
+
+- При возврате на вкладку после сбоя или тайм-аута предпросмотр повторяется без редактирования. Успешный SVG сохраняется в кэше.
+- Очистка недавних файлов обновляет меню и `settings.json`. Сообщение об успехе появляется после записи.
+- Изменение ширины проводника объединяет ожидающие записи и не вызывает повторного чтения неизменившегося дерева.
+- После закрытия вкладки клавишей Delete или Backspace фокус переходит на активную вкладку или кнопку создания. При восстановлении и удалении копий с клавиатуры можно продолжать работу в диалоге.
+- Повышен контраст кнопок экспорта и восстановления в тёмной теме.
+
+### Changed
+
+- При проверке перезапуска E2E требуют штатного завершения процесса. Сводка GitHub Actions показывает повторные попытки тестов.
+- Проверенный состав файлов выпуска доступен в сводке и журнале задания `finalize`.
+
 ## [0.5.0] — 2026-12-23
 
 ### Fixed
@@ -243,7 +258,8 @@ Native приёмка новой сборки на Arch Linux/Wayland остаё
   (для максимальной совместимости используйте PNG).
 - Интерфейс на русском языке.
 
-[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.5.0...main
+[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.5.1...main
+[0.5.1]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/c72e8de...v0.5.0
 [0.4.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/bc9355a...c72e8de
 [0.3.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.2.0...bc9355a
