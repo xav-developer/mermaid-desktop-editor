@@ -3,6 +3,7 @@ import path from 'node:path'
 import { app, protocol, type Session, type WebContents } from 'electron'
 import { APP_HOST, APP_ORIGIN, APP_SCHEME } from '@shared/constants'
 import { DEV_CSP, PROD_CSP } from '@shared/csp'
+import { NetworkAudit, type AuditedSession } from './networkAudit'
 import type { Logger } from './services/Logger'
 
 const MIME_TYPES: Record<string, string> = {
@@ -107,8 +108,13 @@ export function installSessionSecurity(ses: Session, options: SecurityOptions): 
   ses.setPermissionCheckHandler(() => false)
   ses.setSpellCheckerEnabled(false)
 
+  const session: AuditedSession = ses
+  if (!app.isPackaged && process.env['MDE_E2E'] === '1' && process.env['MDE_E2E_NETWORK_AUDIT'] === '1') {
+    session.__mdeNetworkAudit ??= new NetworkAudit()
+  }
   ses.webRequest.onBeforeRequest((details, callback) => {
     const allowed = isAllowedUrl(details.url, isDev, devServerUrl)
+    session.__mdeNetworkAudit?.beforeRequest(details.url, allowed)
     if (!allowed) {
       try {
         logger.warn('network.blocked', { scheme: new URL(details.url).protocol })
@@ -144,6 +150,9 @@ export function hardenWebContents(contents: WebContents, options: SecurityOption
 export function installGlobalGuards(options: SecurityOptions): void {
   app.on('web-contents-created', (_event, contents) => {
     hardenWebContents(contents, options)
+    // До первого loadURL, включая ленивый запуск RenderHost.
+    const session: AuditedSession = contents.session
+    session.__mdeNetworkAudit?.observe(contents)
   })
 }
 

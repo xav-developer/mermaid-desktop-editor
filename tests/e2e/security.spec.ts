@@ -1,7 +1,43 @@
 import { expect, test } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import type { AuditedSession } from '../../src/main/networkAudit'
 import { launchApp, setContent, waitForRender } from './helpers'
+
+test('S-8: запуск, редактирование, рендер и экспорт SVG без внешних запросов', async () => {
+  const run = await launchApp({ env: { MDE_E2E_NETWORK_AUDIT: '1', ELECTRON_RENDERER_URL: '' } })
+  try {
+    const { page } = run
+    await page.locator('.cm-content').click()
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a')
+    await page.keyboard.insertText('flowchart TD\n  Start --> OfflineResult')
+    await expect(page.locator('.preview__canvas svg')).toContainText('OfflineResult')
+    expect(await waitForRender(page)).toBe('ok')
+
+    await page.getByRole('button', { name: 'Экспорт…' }).click()
+    await page.getByRole('button', { name: 'Экспортировать' }).click()
+    await expect(page.locator('.toast--success')).toContainText('SVG сохранён:')
+    const files = (await fs.readdir(run.workDir)).filter((file) => file.endsWith('.svg'))
+    expect(files).toHaveLength(1)
+    const svg = await fs.readFile(path.join(run.workDir, files[0]!), 'utf8')
+    expect(/^<svg\b.*OfflineResult.*<\/svg>\s*$/s.test(svg)).toBe(true)
+
+    const audits = await run.app.evaluate(({ BrowserWindow, session }) =>
+      BrowserWindow.getAllWindows().map(({ webContents }) => {
+        const ses: AuditedSession = webContents.session
+        return { main: ses === session.defaultSession, ...ses.__mdeNetworkAudit }
+      })
+    )
+    // Первая навигация каждой сессии должна попасть в оба независимых источника.
+    const index = { index: 1, render: 0, external: 0 }
+    const render = { index: 0, render: 1, external: 0 }
+    expect(audits).toHaveLength(2)
+    expect(audits).toContainEqual({ main: true, filter: index, cdp: index, blocked: 0, failures: 0 })
+    expect(audits).toContainEqual({ main: false, filter: render, cdp: render, blocked: 0, failures: 0 })
+  } finally {
+    await run.close()
+  }
+})
 
 const MALICIOUS = [
   'flowchart TD',
@@ -14,13 +50,13 @@ test('недоверенный Mermaid-код не исполняет JS и не
   const launched = await launchApp()
   const { page } = launched
   const dialogs: string[] = []
-  const externalRequests: string[] = []
+  let externalRequests = 0
   page.on('dialog', (dialog) => {
     dialogs.push(dialog.message())
     void dialog.dismiss()
   })
   page.on('request', (request) => {
-    if (/^https?:/i.test(request.url())) externalRequests.push(request.url())
+    if (/^https?:/i.test(request.url())) externalRequests++
   })
 
   try {
@@ -34,6 +70,7 @@ test('недоверенный Mermaid-код не исполняет JS и не
     expect(dom).not.toMatch(/javascript:/i)
     expect(dom).not.toMatch(/evil\.example\.com/i)
     expect(dialogs).toEqual([])
+    expect(externalRequests).toBe(0)
 
     expect(await page.evaluate(() => typeof (window as unknown as { require?: unknown }).require)).toBe(
       'undefined'
