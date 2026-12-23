@@ -51,6 +51,7 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
   let syncQueue = Promise.resolve()
   let subscribed: string[] = []
   let preferenceQueue = Promise.resolve()
+  let queuedWidth: { width: number } | undefined
   const pendingPreferences: { visible?: boolean; width?: number } = {}
   const preferenceVersions = { visible: 0, width: 0 }
   const readers = new Map<string, { id: symbol; promise: Promise<boolean> }>()
@@ -297,9 +298,27 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
         .map((key) => load(key))
     )
   }
-  async function apply(snapshot: ExplorerState): Promise<void> {
+  async function apply(snapshot: ExplorerState, widthOnly = false): Promise<void> {
     if (disposed || snapshot.revision <= state.revision) return
     const previousRoots = state.roots
+    const visible = pendingPreferences.visible ?? snapshot.visible
+    const width = pendingPreferences.width ?? snapshot.width
+    // Ответ на запись ширины может опередить ответ на добавление или изменение корня.
+    if (
+      widthOnly &&
+      visible === state.visible &&
+      snapshot.roots.length === previousRoots.length &&
+      snapshot.roots.every((root, index) => {
+        const previous = previousRoots[index]
+        return (
+          previous && root.id === previous.id && root.path === previous.path && root.error === previous.error
+        )
+      })
+    ) {
+      state.revision = snapshot.revision
+      state.width = width
+      return
+    }
     const removed = previousRoots.filter((root) => !snapshot.roots.some((next) => next.id === root.id))
     for (const root of removed) {
       const key = keyOf(root.id, '')
@@ -353,8 +372,8 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
     }
     state.roots = snapshot.roots
     state.revision = snapshot.revision
-    state.visible = pendingPreferences.visible ?? snapshot.visible
-    state.width = pendingPreferences.width ?? snapshot.width
+    state.visible = visible
+    state.width = width
     void sync()
       .then(() => (state.visible ? reloadDisplayed() : undefined))
       .catch(() => {
@@ -422,35 +441,22 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
     const selectionAtStart = selectionVersion
     return accept(await api.retry(rootId), selectionAtStart, rootId)
   }
-  function persist(patch: { visible?: boolean; width?: number }): Promise<void> {
-    const versions = { ...preferenceVersions }
-    for (const key of ['visible', 'width'] as const) {
-      if (patch[key] !== undefined) {
-        preferenceVersions[key]++
-        versions[key] = preferenceVersions[key]
-      }
-    }
+  function persist(patch: { visible: boolean } | { width: number }): Promise<void> {
+    const key = 'width' in patch ? 'width' : 'visible'
+    const version = ++preferenceVersions[key]
     Object.assign(pendingPreferences, patch)
     preferenceQueue = preferenceQueue
       .catch(() => undefined)
       .then(async () => {
         if (disposed) return
+        if (patch === queuedWidth) queuedWidth = undefined
+        let snapshot: ExplorerState
         try {
-          const snapshot = await api.preferences(patch)
-          for (const key of ['visible', 'width'] as const) {
-            if (patch[key] !== undefined && versions[key] === preferenceVersions[key]) {
-              delete pendingPreferences[key]
-            }
-          }
-          await apply(snapshot)
-        } catch (error) {
-          for (const key of ['visible', 'width'] as const) {
-            if (patch[key] !== undefined && versions[key] === preferenceVersions[key]) {
-              delete pendingPreferences[key]
-            }
-          }
-          throw error
+          snapshot = await api.preferences(patch)
+        } finally {
+          if (version === preferenceVersions[key]) delete pendingPreferences[key]
         }
+        await apply(snapshot, key === 'width')
       })
     return preferenceQueue
   }
@@ -475,7 +481,13 @@ export function createExplorerStore(api: PreloadApi['explorer']) {
   }
   function setWidth(width: number): void {
     state.width = width
-    void persist({ width }).catch(() => {
+    if (queuedWidth) {
+      queuedWidth.width = width
+      pendingPreferences.width = width
+      return
+    }
+    queuedWidth = { width }
+    void persist(queuedWidth).catch(() => {
       state.error = 'unavailable'
     })
   }

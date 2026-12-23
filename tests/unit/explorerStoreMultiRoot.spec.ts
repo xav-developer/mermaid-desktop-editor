@@ -201,10 +201,58 @@ it('поздний ответ и старый snapshot не восстанавл
   store.dispose()
 })
 
+it.each([false, true])(
+  'объединяет записи ширины без обновления дерева, первая уже отправлена: %s',
+  async (inFlight) => {
+    const { api } = fixture()
+    let saved = snapshot
+    let release!: () => void
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    vi.mocked(api.state).mockImplementation(async () => saved)
+    vi.mocked(api.preferences).mockImplementation(async (patch) => {
+      await blocked
+      saved = {
+        ...saved,
+        ...patch,
+        roots: saved.roots.map((root) => ({ ...root })),
+        revision: saved.revision + 1
+      }
+      return saved
+    })
+    const store = createExplorerStore(api)
+    await store.init()
+    expect(api.read).toHaveBeenCalledTimes(2)
+    vi.mocked(api.subscribe).mockClear()
+
+    store.setWidth(241)
+    if (inFlight) await vi.waitFor(() => expect(api.preferences).toHaveBeenCalledTimes(1))
+    for (let width = 242; width <= 250; width++) store.setWidth(width)
+    expect(store.state.width).toBe(250)
+    await vi.waitFor(() => expect(api.preferences).toHaveBeenCalledTimes(1))
+    release()
+    await vi.waitFor(() => expect(store.state.revision).toBe(inFlight ? 3 : 2))
+    expect(vi.mocked(api.preferences).mock.calls).toEqual(
+      inFlight ? [[{ width: 241 }], [{ width: 250 }]] : [[{ width: 250 }]]
+    )
+    expect(store.state.width).toBe(250)
+    expect(api.read).toHaveBeenCalledTimes(2)
+    expect(api.subscribe).not.toHaveBeenCalled()
+    store.dispose()
+
+    const restarted = createExplorerStore(api)
+    await restarted.init()
+    expect(restarted.state.width).toBe(250)
+    restarted.dispose()
+  }
+)
+
 it('ожидающая настройка ширины не теряется из параллельного snapshot добавления', async () => {
   const { api } = fixture()
+  vi.mocked(api.state).mockResolvedValue({ ...snapshot, roots: [roots[0]!] })
   let confirm!: (state: ExplorerState) => void
-  vi.mocked(api.preferences).mockImplementationOnce(
+  vi.mocked(api.preferences).mockImplementation(
     () =>
       new Promise((resolve) => {
         confirm = resolve
@@ -216,8 +264,34 @@ it('ожидающая настройка ширины не теряется и�
   await vi.waitFor(() => expect(confirm).toBeTypeOf('function'))
   await store.accept({ ok: true, rootId: 'b', state: { ...snapshot, revision: 2, width: 240 } })
   expect(store.state.width).toBe(320)
+  store.setWidth(330)
+  store.setWidth(340)
   confirm({ ...snapshot, revision: 3, width: 320 })
-  await vi.waitFor(() => expect(store.state.revision).toBe(3))
+  await vi.waitFor(() => expect(api.preferences).toHaveBeenCalledWith({ width: 340 }))
+  expect(store.state.revision).toBe(3)
+  expect(store.state.width).toBe(340)
+  confirm({ ...snapshot, revision: 4, width: 340 })
+  await vi.waitFor(() => expect(store.state.revision).toBe(4))
+  expect(store.state.width).toBe(340)
+  expect(store.state.selected).toBe(key('b'))
+  expect(store.state.nodes.has(key('b', 'sub'))).toBe(true)
+  store.dispose()
+})
+
+it('подтверждение ширины с новым корнем обновляет подписки и читает корень до ответа выбора', async () => {
+  const { api } = fixture()
+  vi.mocked(api.state).mockResolvedValue({ ...snapshot, roots: [roots[0]!] })
+  vi.mocked(api.preferences).mockResolvedValue({ ...snapshot, revision: 3, width: 320 })
+  const store = createExplorerStore(api)
+  await store.init()
+  store.setWidth(320)
+  await vi.waitFor(() => expect(store.state.nodes.has(key('b', 'sub'))).toBe(true))
+  expect(vi.mocked(api.subscribe).mock.lastCall?.[0].directories).toContainEqual({
+    rootId: 'b',
+    relativePath: ''
+  })
+  await store.accept({ ok: true, rootId: 'b', state: { ...snapshot, revision: 2 } })
+  expect(store.state.selected).toBe(key('b'))
   expect(store.state.width).toBe(320)
   store.dispose()
 })
