@@ -258,7 +258,8 @@ function scheduleRender(tab: DocumentTab): void {
       !documents.findTab(tab.docId)
     )
       return
-    renderKeys.set(tab.docId, { key, outcome })
+    if (outcome.kind === 'ok') renderKeys.set(tab.docId, { key, outcome })
+    else renderKeys.delete(tab.docId)
     applyOutcome(tab.docId, outcome)
   })
 }
@@ -392,8 +393,12 @@ async function handleMenuCommand(command: MenuCommand): Promise<void> {
     case 'file.openRecent': {
       const payload = command.payload as { path?: string; clear?: boolean } | undefined
       if (payload?.clear) {
-        settings.update({ recentFiles: [] })
-        ui.toast(t('recentCleared'))
+        try {
+          await api.app.clearRecentFiles()
+          ui.toast(t('recentCleared'))
+        } catch {
+          ui.toast(t('recentClearFailed'), 'error')
+        }
         break
       }
       if (payload?.path) await documents.openPath(payload.path)
@@ -703,6 +708,7 @@ function installTestHooks(): void {
   if (!appInfo.value?.e2e) return
   const testWindow = window as unknown as { __MDE_TEST__?: unknown }
   testWindow.__MDE_TEST__ = {
+    getEditorHistory: () => ({ content: activeTab.value?.content, ...editorRef.value?.historySnapshot() }),
     getState: () => ({
       cacheSizes: { render: renderKeys.size, editor: editorRef.value?.cacheSize() ?? 0 },
       activeId: documents.state.activeId,

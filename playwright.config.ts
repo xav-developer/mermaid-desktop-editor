@@ -8,7 +8,11 @@ export default defineConfig({
   workers: 1,
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI']
-    ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]]
+    ? [
+        ['list'],
+        ['html', { open: 'never', outputFolder: 'playwright-report' }],
+        ['./tests/e2e/retrySummary.ts']
+      ]
     : [['list']],
   use: {
     trace: 'retain-on-failure',

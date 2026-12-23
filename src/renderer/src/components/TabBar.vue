@@ -29,7 +29,14 @@ function reveal(): void {
 }
 watch(
   () => [props.activeId, props.tabs.map((tab) => tab.docId).join(':')],
-  () => void nextTick(reveal)
+  async () => {
+    const focused = document.activeElement
+    const hadFocus = listRef.value?.contains(focused)
+    await nextTick()
+    reveal()
+    if (!hadFocus || focused?.isConnected || document.activeElement !== document.body) return
+    listRef.value?.querySelector<HTMLElement>('[aria-selected="true"], .tabs__new')?.focus()
+  }
 )
 onMounted(() => {
   observer = new ResizeObserver(reveal)

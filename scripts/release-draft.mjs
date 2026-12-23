@@ -229,10 +229,13 @@ export async function runDraft(action, env, request = fetch, git = gitCommand, d
   if (publishing) {
     await api.publish(id, complete)
   } else {
+    const manifest = JSON.stringify(result)
     appendFileSync(
       env.GITHUB_STEP_SUMMARY,
-      `После ручной приёмки передайте эту строку в \`accepted_candidate\`:\n\n\`\`\`json\n${JSON.stringify(result)}\n\`\`\`\n`
+      `После ручной приёмки передайте эту строку в \`accepted_candidate\`:\n\n\`\`\`json\n${manifest}\n\`\`\`\n`
     )
+    // При проверке через gh доступны логи задания, но не его Markdown-сводка.
+    console.log(`RELEASE_CANDIDATE=${manifest}`)
   }
 }
 

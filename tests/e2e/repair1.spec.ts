@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { launchApp, activeTab, waitForRender } from './helpers'
+import { launchApp, quitApp, activeTab, waitForRender } from './helpers'
 import { preserveClipboard, readNativeSvg, restoreClipboard } from './nativeClipboard'
 
 const raw = 'flowchart TD\n A-->B\n'
@@ -14,7 +14,7 @@ test('Mermaid >200k: session хранит только view и восстана�
     await expect.poll(() => waitForRender(run.page)).toBe('ok')
     await run.page.getByRole('button', { name: 'Увеличить', exact: true }).click()
     const view = await run.page.locator('.preview__canvas').getAttribute('style')
-    await run.close({ keepProfile: true, keepFiles: true })
+    await quitApp(run)
     const json = await fs.readFile(path.join(run.userData, 'settings.json'), 'utf8')
     expect(json).not.toContain('PRIVATE_LARGE_SENTINEL')
     const saved = JSON.parse(json).session.views.find((entry: { path: string }) => entry.path === file).view
@@ -184,6 +184,10 @@ async function menu(run: Run, redo = false): Promise<void> {
     })
     Object.assign(window, { __menuDelivered: delivered })
   }, redo)
+  await clickHistoryMenu(run, redo)
+  await run.page.evaluate(() => (window as unknown as { __menuDelivered: Promise<void> }).__menuDelivered)
+}
+async function clickHistoryMenu(run: Run, redo: boolean): Promise<void> {
   await run.app.evaluate(({ Menu, BrowserWindow }, redo) => {
     const accelerator = redo ? 'CmdOrCtrl+Shift+Z' : 'CmdOrCtrl+Z'
     const item = Menu.getApplicationMenu()!
@@ -195,7 +199,6 @@ async function menu(run: Run, redo = false): Promise<void> {
       { triggeredByAccelerator: true }
     )
   }, redo)
-  await run.page.evaluate(() => (window as unknown as { __menuDelivered: Promise<void> }).__menuDelivered)
 }
 async function text(run: Run, value: string): Promise<void> {
   await expect.poll(async () => (await activeTab(run.page)).content).toBe(value)
@@ -223,25 +226,89 @@ test('Mermaid: отменённый native edit не воскресает пос
   }
 })
 
-test('Mermaid: native Undo/Redo сохраняет последовательные edits', async () => {
-  const run = await launchApp()
-  try {
-    await open(run, 'prehistory')
-    await edit(run, 'Y')
-    const edited = (await activeTab(run.page)).content
-    await edit(run, 'Z')
-    await menu(run)
-    await text(run, edited)
-    await menu(run)
-    await text(run, raw)
-    await menu(run, true)
-    await text(run, edited)
-    await menu(run, true)
-    await text(run, 'flowchart TD\n A-->Z')
-  } finally {
-    await run.close()
-  }
-})
+type HistorySnapshot = { content: string; undo: number; redo: number; from?: number; to?: number }
+
+for (const input of ['fill', 'keyboard'] as const) {
+  test(`Mermaid: native Undo/Redo сохраняет последовательные edits (${input})`, async () => {
+    const run = await launchApp()
+    const { page } = run
+    const trace: Record<string, unknown> = {}
+    try {
+      await open(run, 'prehistory')
+      const history = await page.evaluateHandle(() => {
+        const hooks = (
+          window as unknown as { __MDE_TEST__: { getEditorHistory(): Partial<HistorySnapshot> } }
+        ).__MDE_TEST__
+        const commands: string[] = []
+        window.api.app.onMenuCommand(({ command }) => {
+          if (command === 'edit.undo' || command === 'edit.redo') commands.push(command)
+        })
+        return () => ({ ...hooks.getEditorHistory(), commands, delivered: commands.length })
+      })
+      const expectedCommands: string[] = []
+      const check = async (step: string, expected: HistorySnapshot) => {
+        await expect
+          .poll(
+            async () => {
+              const snapshot = await history.evaluate((read) => read())
+              trace[step] = snapshot
+              return snapshot
+            },
+            { message: step }
+          )
+          .toMatchObject({ ...expected, commands: expectedCommands, delivered: expectedCommands.length })
+      }
+      const prefix = 'flowchart TD\n A-->'
+      const y = prefix + 'Y'
+      const z = prefix + 'Z'
+      const editor = page.locator('.cm-content')
+      await editor.focus()
+      await check('open', { content: raw, undo: 0, redo: 0 })
+      for (const [before, letter, depth] of [
+        [raw, 'Y', 1],
+        [y, 'Z', 2]
+      ] as const) {
+        // Без отдельного выделения CodeMirror может объединить две быстрые замены в один Undo.
+        await expect(editor).toBeFocused()
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End')
+        const from = input === 'fill' ? 0 : prefix.length
+        if (input === 'fill') {
+          await page.keyboard.press(
+            process.platform === 'darwin' ? 'Meta+Shift+ArrowUp' : 'Control+Shift+Home'
+          )
+        } else {
+          for (let i = from; i < before.length; i++) await page.keyboard.press('Shift+ArrowLeft')
+        }
+        await check(`select ${letter}`, {
+          content: before,
+          from,
+          to: before.length,
+          undo: depth - 1,
+          redo: 0
+        })
+        if (input === 'fill') await edit(run, letter)
+        else await page.keyboard.press(letter)
+        await check(`edit ${letter}`, { content: prefix + letter, undo: depth, redo: 0 })
+      }
+      for (const [command, content, undo, redo] of [
+        ['edit.undo', y, 1, 1],
+        ['edit.undo', raw, 0, 2],
+        ['edit.redo', y, 1, 1],
+        ['edit.redo', z, 2, 0]
+      ] as const) {
+        expectedCommands.push(command)
+        await clickHistoryMenu(run, command === 'edit.redo')
+        await check(`${expectedCommands.length} ${command}`, { content, undo, redo })
+      }
+    } finally {
+      await run.close()
+      await test.info().attach(`history-${input}`, {
+        body: JSON.stringify(trace, null, 2),
+        contentType: 'application/json'
+      })
+    }
+  })
+}
 
 test('Mermaid: Undo независим между документами', async () => {
   const run = await launchApp()

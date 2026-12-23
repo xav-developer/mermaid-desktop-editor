@@ -89,6 +89,7 @@ const api = {
     getSettings: (): Promise<Settings> => ipcRenderer.invoke(IPC.appGetSettings),
     updateSettings: (patch: DeepPartial<Settings>): Promise<Settings> =>
       ipcRenderer.invoke(IPC.appUpdateSettings, patch),
+    clearRecentFiles: (): Promise<void> => ipcRenderer.invoke(IPC.appClearRecentFiles),
     getSession: (): Promise<SessionState> => ipcRenderer.invoke(IPC.appGetSession),
     setSession: (session: SessionState): Promise<void> => ipcRenderer.invoke(IPC.appSetSession, session),
     setDirtyCount: (dirtyCount: number): Promise<void> =>

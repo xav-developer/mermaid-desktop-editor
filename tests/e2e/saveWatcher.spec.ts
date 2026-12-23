@@ -1,21 +1,34 @@
 import { test, expect } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { launchApp, activeTab, quitApp, type LaunchedApp } from './helpers'
+import { messages } from '../../src/shared/i18n'
+import { launchApp, activeTab, quitApp, type AppState, type LaunchedApp } from './helpers'
 
 type Hooks = {
-  openPath: (path: string) => Promise<unknown>
+  openPath: (path: string) => Promise<{ docId: string } | null>
+  getState: () => AppState
   save: () => Promise<boolean>
   saveAs: () => Promise<boolean>
 }
 type RendererProbe = {
   __MDE_TEST__: Hooks
-  saveResult?: boolean
+  saveResult?: boolean | 'rejected'
   canceledSaveAs?: boolean
   reservationResult?: boolean
   missingReason?: string
 }
 type RenameProbe = { reached: boolean; release: () => void; restore: () => void }
+type SaveBarrier = RenameProbe & {
+  io: {
+    targetOpens: number
+    temp: 'not-started' | 'opening' | 'opened' | 'failed'
+    rename: 'not-started' | 'pending' | 'succeeded' | 'failed'
+    mismatch?: { sameDirectory: boolean; sameName: boolean; equivalent: boolean }
+    targetOpenError?: string
+    tempOpenError?: string
+    renameError?: string
+  }
+}
 type WatcherProbe = { watcher?: import('chokidar').FSWatcher; ready?: Promise<void> }
 
 async function installBarrier(
@@ -27,27 +40,71 @@ async function installBarrier(
   await run.app.evaluate(
     (_electron, { target, fail, watchError }) => {
       const fs = process.getBuiltinModule('node:fs') as typeof import('node:fs')
+      const path = process.getBuiltinModule('node:path') as typeof import('node:path')
+      const open = fs.promises.open
       const original = fs.promises.rename
+      const io: SaveBarrier['io'] = { targetOpens: 0, temp: 'not-started', rename: 'not-started' }
+      const errorCode = (error: unknown) => {
+        const code = (error as NodeJS.ErrnoException)?.code
+        return code && /^E[A-Z0-9_]{1,32}$/.test(code) ? code : 'UNKNOWN'
+      }
       let release!: () => void
       const completion = new Promise<void>((resolve) => {
         release = resolve
       })
-      const probe: RenameProbe = {
+      const probe: SaveBarrier = {
+        io,
         reached: false,
         release,
         restore: () => {
+          fs.promises.open = open
           fs.promises.rename = original
         }
       }
-      ;(globalThis as unknown as { renameProbe: RenameProbe }).renameProbe = probe
+      ;(globalThis as unknown as { renameProbe: SaveBarrier }).renameProbe = probe
+      const tempPrefix = path.join(path.dirname(target), `.${path.basename(target)}.`)
+      fs.promises.open = async (...args) => {
+        const file = String(args[0])
+        const temp = file.startsWith(tempPrefix) && file.endsWith('.tmp')
+        if (!temp && file !== target) return open(...args)
+        if (temp) io.temp = 'opening'
+        else io.targetOpens++ // Включая чтения watcher.
+        try {
+          const handle = await open(...args)
+          if (temp) io.temp = 'opened'
+          return handle
+        } catch (error) {
+          if (temp) io.temp = 'failed'
+          io[temp ? 'tempOpenError' : 'targetOpenError'] = errorCode(error)
+          throw error
+        }
+      }
       fs.promises.rename = async (...args) => {
-        if (watchError && String(args[1]) === target) {
+        const dest = String(args[1])
+        // Не смешиваем запись документа с фоновыми rename recovery и settings.
+        if (dest !== target && !/\.(mmd|mermaid)$/i.test(dest)) return original(...args)
+        if (dest !== target) {
+          io.mismatch = {
+            sameDirectory: path.dirname(dest) === path.dirname(target),
+            sameName: path.basename(dest) === path.basename(target),
+            equivalent: path.relative(target, dest) === ''
+          }
+        }
+        if (watchError && dest === target) {
           const watcher = (globalThis as unknown as { watcherProbe: WatcherProbe }).watcherProbe.watcher
           if (!watcher) throw new Error('Не найден настоящий FSWatcher')
           watcher.emit('error', Object.assign(new Error('ENOSPC watcher repair1'), { code: 'ENOSPC' }))
         }
-        await original(...args)
-        if (String(args[1]) !== target) return
+        io.rename = 'pending'
+        try {
+          await original(...args)
+          io.rename = 'succeeded'
+        } catch (error) {
+          io.rename = 'failed'
+          io.renameError = errorCode(error)
+          throw error
+        }
+        if (dest !== target) return
         probe.reached = true
         await completion
         if (fail) throw Object.assign(new Error('post-rename fault'), { code: 'EACCES' })
@@ -76,19 +133,99 @@ async function captureWatcher(run: LaunchedApp): Promise<void> {
   })
 }
 
-async function releaseBarrier(run: LaunchedApp): Promise<void> {
+async function releaseBarrier(run: LaunchedApp, discard = false): Promise<void> {
   // Ограниченное и непадающее снятие: иначе finally не дойдёт до close() и
   // приложение останется жить, блокируя завершение воркера Playwright.
   await Promise.race([
     run.app
-      .evaluate(() => {
+      .evaluate((_electron, discard) => {
         const probe = (globalThis as unknown as { renameProbe?: RenameProbe }).renameProbe
         probe?.release()
         probe?.restore()
-      })
+        if (discard) process.env['MDE_E2E_CONFIRM'] = 'discard'
+      }, discard)
       .catch(() => undefined),
     new Promise((resolve) => setTimeout(resolve, 5_000))
   ])
+}
+
+const saveErrors = Object.entries(messages).filter(
+  ([key]) => key.startsWith('SAVE_') || ['INVALID_REQUEST', 'formatMismatch', 'targetBusy'].includes(key)
+)
+
+type SaveSnapshot = { id: string; source: string; sent: string; saveAll: boolean }
+
+function readSaveState({ page }: LaunchedApp, snapshot: SaveSnapshot) {
+  return page.evaluate(
+    ({ id, source, sent, saveAll, saveErrors }) => {
+      const probe = window as unknown as RendererProbe
+      const { tabs, activeId } = probe.__MDE_TEST__.getState()
+      const tab = tabs.find((item) => item.docId === id)
+      const status = document.querySelector('[role="dialog"][aria-label="Статус"]')
+      const alert = document.querySelector('.error-panel__text')?.textContent
+      // Наружу не передаём ни tab, ни текст ошибки: это может быть ошибка разбора диаграммы.
+      return {
+        saveResult: saveAll ? (status ? 'status' : 'pending') : (probe.saveResult ?? 'pending'),
+        active: activeId === id,
+        sourceMatches: tab?.path === source,
+        contentMatches: tab?.content === sent,
+        saveState: tab?.saveState ?? null,
+        diskState: tab?.diskState ?? null,
+        errorKey: alert
+          ? (saveErrors.find(([, pair]) => pair.some((text) => text === alert))?.[0] ?? 'other')
+          : null
+      }
+    },
+    { ...snapshot, saveErrors }
+  )
+}
+
+async function waitForSaveBarrier(run: LaunchedApp, snapshot: SaveSnapshot): Promise<void> {
+  const started = Date.now()
+  const readMain = () =>
+    run.app.evaluate(() => {
+      const { reached, io } = (globalThis as unknown as { renameProbe: SaveBarrier }).renameProbe
+      return { reached, io }
+    })
+  // Сохраняем ответы независимо: зависший процесс не должен скрыть состояние второго.
+  const last: {
+    main?: Awaited<ReturnType<typeof readMain>> & { atMs: number }
+    renderer?: Awaited<ReturnType<typeof readSaveState>> & { atMs: number }
+  } = {}
+  const sample = () => [
+    readMain().then((state) => {
+      last.main = { ...state, atMs: Date.now() - started }
+    }),
+    readSaveState(run, snapshot).then((state) => {
+      last.renderer = { ...state, atMs: Date.now() - started }
+    })
+  ]
+  try {
+    await expect
+      .poll(
+        async () => {
+          await Promise.all(sample())
+          if (last.renderer?.saveResult !== 'pending') {
+            throw new Error('Сохранение завершилось до снятия post-rename барьера')
+          }
+          return last.main?.reached
+        },
+        { timeout: 45_000 }
+      )
+      .toBe(true)
+  } catch (error) {
+    // Ответ Main мог предшествовать ошибке, которую уже увидел Renderer в том же цикле.
+    await Promise.race([Promise.allSettled(sample()), new Promise((resolve) => setTimeout(resolve, 1_000))])
+    const body = JSON.stringify({ elapsedMs: Date.now() - started, ...last })
+    console.error('post-rename barrier:', body)
+    await test
+      .info()
+      .attach('save-barrier', { body, contentType: 'application/json' })
+      .catch(() => {
+        console.error('Не удалось приложить save-barrier к отчёту')
+      })
+    throw error
+  }
 }
 
 async function classified(run: LaunchedApp, docId: string, size: number): Promise<void> {
@@ -440,17 +577,29 @@ for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
       const run = await launchApp()
       const { page, app } = run
       try {
-        const source = path.join(await fs.realpath(run.workDir), 'source.mmd')
+        const file = path.join(run.workDir, 'source.mmd')
+        await fs.writeFile(file, 'flowchart TD\n A-->BASE')
+        // Как в FileService: для существующего файла realpath берётся от него, не только от каталога.
+        const source = await fs.realpath(file)
         const target = mode === 'saveAsNew' ? path.join(path.dirname(source), 'target.mmd') : source
-        await fs.writeFile(source, 'flowchart TD\n A-->BASE')
-        await page.evaluate(
-          (file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file),
+        const id = await page.evaluate(
+          async (file) => (await (window as unknown as RendererProbe).__MDE_TEST__.openPath(file))?.docId,
           source
         )
-        const id = (await activeTab(page)).docId
+        if (!id) throw new Error('Не удалось открыть исходный документ')
         const sent = 'flowchart LR\n A-->OWN_SNAPSHOT'
         const newer = 'flowchart LR\n A-->NEWER_EDITOR'
+        const snapshot = { id, source, sent, saveAll: mode === 'saveAll' }
         await page.locator('.cm-content').fill(sent)
+        await expect
+          .poll(() => readSaveState(run, snapshot))
+          .toMatchObject({
+            active: true,
+            sourceMatches: true,
+            contentMatches: true,
+            saveState: 'dirty',
+            diskState: 'ok'
+          })
         await installBarrier(run, target, scenario === 'failure')
         if (mode === 'saveAll') {
           await app.evaluate(({ Menu, BrowserWindow }) => {
@@ -466,18 +615,17 @@ for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
         } else {
           await page.evaluate((as) => {
             const probe = window as unknown as RendererProbe
-            void probe.__MDE_TEST__[as ? 'saveAs' : 'save']().then((result) => {
-              probe.saveResult = result
-            })
+            void probe.__MDE_TEST__[as ? 'saveAs' : 'save']().then(
+              (result) => {
+                probe.saveResult = result
+              },
+              () => {
+                probe.saveResult = 'rejected'
+              }
+            )
           }, mode.startsWith('saveAs'))
         }
-        await expect
-          .poll(
-            () =>
-              app.evaluate(() => (globalThis as unknown as { renameProbe: RenameProbe }).renameProbe.reached),
-            { timeout: 45_000 }
-          )
-          .toBe(true)
+        await waitForSaveBarrier(run, snapshot)
         await classified(run, id, Buffer.byteLength(sent))
         expect(await fs.readFile(target, 'utf8')).toBe(sent)
         const conflict = page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })
@@ -488,7 +636,12 @@ for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
           await fs.writeFile(target, 'flowchart TD\n A-->EXTERNAL_D2')
           await classified(run, id, Buffer.byteLength('flowchart TD\n A-->EXTERNAL_D2'))
         }
-        if (scenario === 'newer') await page.locator('.cm-content').fill(newer)
+        if (scenario === 'newer') {
+          await page.locator('.cm-content').fill(newer)
+          await expect
+            .poll(async () => (await readSaveState(run, { ...snapshot, sent: newer })).contentMatches)
+            .toBe(true)
+        }
         await releaseBarrier(run)
         if (mode === 'saveAll') {
           const status = page.getByRole('dialog', { name: 'Статус', exact: true })
@@ -503,6 +656,10 @@ for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
         expect((await activeTab(page)).saveState).toBe(
           scenario === 'failure' ? 'error' : scenario === 'own' ? 'clean' : 'dirty'
         )
+        if (scenario === 'failure') {
+          expect((await readSaveState(run, snapshot)).errorKey).toBe('SAVE_EACCES')
+          expect(await fs.readFile(target, 'utf8')).toBe(sent)
+        }
         if (scenario === 'external' || (scenario === 'failure' && mode !== 'saveAsNew')) {
           await expect(conflict).toBeVisible()
           if (scenario === 'external') {
@@ -534,14 +691,7 @@ for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
           await verifyKeptVersion(run, id, target, sent, mode === 'save' || mode === 'saveAsSame')
         }
       } finally {
-        if (!page.isClosed()) {
-          await releaseBarrier(run)
-          await app
-            .evaluate(() => {
-              process.env['MDE_E2E_CONFIRM'] = 'discard'
-            })
-            .catch(() => undefined)
-        }
+        if (!page.isClosed()) await releaseBarrier(run, true)
         await run.close()
       }
     })

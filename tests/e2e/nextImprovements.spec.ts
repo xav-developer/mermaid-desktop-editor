@@ -109,7 +109,6 @@ test('N05/N09: cold argv, настоящий second-instance, dedup и reorder �
     await run.page.getByRole('tab').filter({ hasText: first }).click()
     await run.page.getByRole('tab', { selected: true }).press('Shift+End')
     await quitApp(run)
-    await run.close({ keepFiles: true, keepProfile: true })
     restarted = await launchApp({ userData: run.userData })
     expect((await state(restarted.page)).tabs.map((tab) => tab.path)).toEqual([second, first])
     expect((await activeTab(restarted.page)).path).toBe(first)
@@ -170,7 +169,6 @@ test('N06/N07: native bulk Save/Close и настройки после restart',
     await quitApp(run)
     const saved = JSON.parse(await fs.readFile(path.join(run.userData, 'settings.json'), 'utf8'))
     expect(saved.window).toMatchObject({ ...bounds })
-    await run.close({ keepFiles: true, keepProfile: true })
     restarted = await launchApp({ userData: run.userData })
     await expect(restarted.page.locator('.cm-editor')).toHaveCSS('font-size', '23px')
     await expect(restarted.page.locator('.cm-content')).not.toHaveClass(/cm-lineWrapping/)
@@ -473,7 +471,6 @@ test('Mermaid: два document preview и cursor сохраняются посл
       .poll(() => run.page.locator('.cm-scroller').evaluate((el) => Math.abs(el.scrollTop - 650)))
       .toBeLessThanOrEqual(1)
     await quitApp(run)
-    await run.close({ keepProfile: true, keepFiles: true })
     const saved = JSON.parse(await fs.readFile(path.join(run.userData, 'settings.json'), 'utf8'))
     expect(
       saved.session.views.map((entry: { view: { scroll: { top: number } } }) => entry.view.scroll.top)

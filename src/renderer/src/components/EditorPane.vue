@@ -2,6 +2,7 @@
 import { t, language } from '../i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { documentSource } from '../editor/documentSource'
+import { redoDepth, undoDepth } from '@codemirror/commands'
 import type { EditorState } from '@codemirror/state'
 import type { DocumentTab } from '../stores/documentStore'
 import { createEditor, type EditorHandle } from '../editor/createEditor'
@@ -249,6 +250,12 @@ watch(
 
 defineExpose({
   cacheSize: () => states.size,
+  historySnapshot: () => {
+    if (!handle) return null
+    const state = handle.getState()
+    const { from, to } = state.selection.main
+    return { undo: undoDepth(state), redo: redoDepth(state), from, to }
+  },
   capture: persistCurrent,
   focus: () => handle?.focus(),
   undo: () => handle?.undo(),

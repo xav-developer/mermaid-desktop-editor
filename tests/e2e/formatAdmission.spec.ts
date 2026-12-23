@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import os from 'node:os'
 import path from 'node:path'
-import { launchApp, launchEnvironment, state, type LaunchedApp } from './helpers'
+import { launchApp, launchEnvironment, quitApp, state, type LaunchedApp } from './helpers'
 
 async function captureErrors(run: LaunchedApp) {
   await run.app.evaluate(({ dialog }) => {
@@ -191,7 +191,7 @@ test('UI17 legacy: recovery JSON остаётся read-only после close/res
     expect((await state(run.page)).tabs.filter((tab) => tab.path).map((tab) => tab.path)).toEqual([good])
     expect((await run.page.evaluate(() => window.api.app.getSettings())).recentFiles).toEqual([good])
     for (const { file, bytes } of snapshots) expect(await fs.readFile(file, 'utf8')).toBe(bytes)
-    await run.close({ keepProfile: true })
+    await quitApp(run)
     restarted = await launchApp({ userData: profile })
     await expect(restarted.page.getByRole('dialog')).toBeVisible()
     for (const { file, bytes } of snapshots) expect(await fs.readFile(file, 'utf8')).toBe(bytes)

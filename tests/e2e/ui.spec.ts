@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { promises as fs } from 'node:fs'
-import { launchApp, setContent, state, waitForRender } from './helpers'
+import { launchApp, quitApp, setContent, state, waitForRender } from './helpers'
 
 const isMac = process.platform === 'darwin'
 const mod = isMac ? 'Meta' : 'Control'
@@ -76,7 +76,7 @@ test('тема и раскладка сохраняются между запу�
     expect(ratioBefore).not.toBe('')
 
     await page.waitForTimeout(900)
-    await first.close({ keepProfile: true })
+    await quitApp(first)
 
     const second = await launchApp({ userData })
     try {
@@ -90,9 +90,55 @@ test('тема и раскладка сохраняются между запу�
       await second.close()
     }
   } finally {
-    void userData
+    await first.close()
   }
 })
+
+async function checkLicenseScroll(page: Page, text: Locator, theme: string): Promise<void> {
+  const probe = await text.evaluateHandle((el) => {
+    const position = () => ({
+      focused: document.activeElement === el,
+      activeElement: document.activeElement?.className,
+      documentFocused: document.hasFocus(),
+      top: el.scrollTop,
+      client: el.clientHeight,
+      scroll: el.scrollHeight
+    })
+    const end: ReturnType<typeof position>[] = []
+    el.addEventListener('keydown', (event) => {
+      if (event instanceof KeyboardEvent && event.key === 'End' && event.target === el) end.push(position())
+    })
+    return () => ({ ...position(), end })
+  })
+  const read = () => probe.evaluate((snapshot) => snapshot())
+  const beforeTab = await read()
+  let beforeEnd: Awaited<ReturnType<typeof read>> | undefined
+  try {
+    await page.keyboard.press('Tab')
+    await expect(text).toBeFocused()
+    await expect(text).toBeInViewport()
+    beforeEnd = await read()
+    expect(beforeEnd.client).toBeLessThanOrEqual(200)
+    expect(beforeEnd.scroll).toBeGreaterThan(beforeEnd.client)
+    expect(beforeEnd.top).toBe(0)
+    await page.keyboard.press('End')
+    expect((await read()).end).toMatchObject([{ focused: true, top: 0 }])
+    await expect.poll(async () => (await read()).top).toBeGreaterThan(0)
+    await expect
+      .poll(async () => {
+        const { scroll, client, top } = await read()
+        return Math.abs(scroll - client - top)
+      })
+      .toBeLessThanOrEqual(1)
+    await expect(text).toBeFocused()
+  } finally {
+    await test.info().attach(`about-scroll-${theme}`, {
+      body: JSON.stringify({ beforeTab, beforeEnd, after: await read() }, null, 2),
+      contentType: 'application/json'
+    })
+    await probe.dispose()
+  }
+}
 
 test('About показывает сведения и полную лицензию с доступной клавиатуре прокруткой', async () => {
   const launched = await launchApp()
@@ -133,6 +179,9 @@ test('About показывает сведения и полную лицензи
       await expect(dialog).toContainText('LICENSES.md')
       const text = dialog.getByRole('region', { name: heading })
       expect((await text.textContent())?.replace(/\r\n/g, '\n')).toBe(license)
+      await expect(dialog.getByRole('button')).toBeFocused()
+      // Выделение всего текста меняет DOM Selection и может влиять на обработку End.
+      await checkLicenseScroll(page, text, theme)
       expect(
         await text.evaluate((el) => {
           const range = document.createRange()
@@ -143,13 +192,6 @@ test('About показывает сведения и полную лицензи
           return selection?.toString()
         })
       ).toBe(license.replace(/\n$/, ''))
-      await page.keyboard.press('Tab')
-      await expect(text).toBeFocused()
-      const dimensions = await text.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }))
-      expect(dimensions.client).toBeLessThanOrEqual(200)
-      expect(dimensions.scroll).toBeGreaterThan(dimensions.client)
-      await page.keyboard.press('End')
-      await expect.poll(() => text.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
       await page.keyboard.press('Escape')
       await expect(dialog).toHaveCount(0)
       await expect(page.locator('.cm-content')).toBeFocused()

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { activeTab, launchApp, setContent, state, waitForRender } from './helpers'
+import { activeTab, launchApp, quitApp, setContent, state, waitForRender } from './helpers'
 
 const SAMPLE = 'flowchart TD\n  A[Start] --> B[Готово]'
 const EDITED = 'flowchart TD\n  A[Start] --> B[Локальная правка]'
@@ -203,7 +203,7 @@ test('пропавший файл сессии не открывается и д
     await waitForRender(page)
     const filePath = await saveAndFindFile(page, workDir)
     await page.waitForTimeout(1000)
-    await first.close({ keepProfile: true, keepFiles: true })
+    await quitApp(first)
     await fs.rm(filePath)
 
     const second = await launchApp({ userData })
@@ -217,7 +217,7 @@ test('пропавший файл сессии не открывается и д
       await second.close()
     }
   } finally {
-    await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
+    await first.close()
   }
 })
 
@@ -243,7 +243,7 @@ test('сессия восстанавливает несколько вклад�
     expect(secondFile).not.toBe(firstFile)
 
     await page.waitForTimeout(1200)
-    await first.close({ keepProfile: true, keepFiles: true })
+    await quitApp(first)
 
     const second = await launchApp({ userData })
     try {
@@ -255,6 +255,6 @@ test('сессия восстанавливает несколько вклад�
       await second.close()
     }
   } finally {
-    await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined)
+    await first.close()
   }
 })

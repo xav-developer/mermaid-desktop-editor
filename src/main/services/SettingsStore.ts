@@ -83,10 +83,23 @@ export class SettingsStore {
     this.scheduleSave()
   }
 
-  async addRecentFile(filePath: string): Promise<void> {
-    const recent = [filePath, ...this.current.recentFiles.filter((p) => p !== filePath)].slice(0, 20)
-    this.current = normalizeSettings({ ...this.current, recentFiles: recent })
-    this.scheduleSave()
+  addRecentFile(filePath: string): Promise<void> {
+    // Открытие файла должно ждать очистку, но не запись сессии при закрытии окна.
+    return this.writes.run('recentFiles', async () => {
+      const recent = [filePath, ...this.current.recentFiles.filter((p) => p !== filePath)].slice(0, 20)
+      this.current = normalizeSettings({ ...this.current, recentFiles: recent })
+      this.scheduleSave()
+    })
+  }
+
+  clearRecentFiles(): Promise<void> {
+    return this.writes.run('recentFiles', () =>
+      this.writes.run('settings', async () => {
+        await this.write({ ...this.current, recentFiles: [] })
+        // Пока шла запись, могли измениться другие настройки.
+        this.current = { ...this.current, recentFiles: [] }
+      })
+    )
   }
 
   private scheduleSave(): void {
@@ -98,17 +111,17 @@ export class SettingsStore {
   }
 
   private saveNow(): Promise<void> {
-    return this.writes.run('settings', () => this.write())
+    return this.writes.run('settings', () => this.write(this.current))
   }
 
-  private async write(): Promise<void> {
+  private async write(settings: Settings): Promise<void> {
     const dir = path.dirname(this.filePath)
     const tmp = `${this.filePath}.${randomUUID()}.tmp`
     try {
       await fs.mkdir(dir, { recursive: true })
       const handle = await fs.open(tmp, 'wx', 0o600)
       try {
-        await handle.writeFile(JSON.stringify(this.current, null, 2), 'utf8')
+        await handle.writeFile(JSON.stringify(settings, null, 2), 'utf8')
         await handle.sync()
       } finally {
         await handle.close()
