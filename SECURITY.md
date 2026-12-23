@@ -7,18 +7,18 @@ Mermaid Desktop Editor — автономное приложение: оно н�
 
 ## Поддерживаемые версии
 
-Исправления безопасности готовятся для `0.5.x`. Версия `0.5.0` ещё не опубликована.
+Исправления безопасности готовятся для `0.5.x`. Доступные сборки перечислены в [GitHub Releases](https://github.com/xav-developer/mermaid-desktop-editor/releases).
 
 | Версия | Поддержка |
 | --- | --- |
-| 0.5.x | да, в разработке |
+| 0.5.x | да |
 | < 0.5.0 | нет |
 
 ## Как сообщить об уязвимости
 
 **Не открывайте публичный issue с деталями эксплуатации.**
 
-Если на вкладке **Security** доступна кнопка **Report a vulnerability**, используйте её.
+Используйте [приватную форму GitHub Security](https://github.com/xav-developer/mermaid-desktop-editor/security/advisories/new).
 Если кнопки нет, [создайте issue](https://github.com/xav-developer/mermaid-desktop-editor/issues/new)
 **без технических подробностей** и попросите открыть приватный диалог.
 
