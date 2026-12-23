@@ -93,6 +93,7 @@ describe('Mermaid admission и recovery ownership', () => {
         expect(store.state.tabs.map((tab) => tab.docId)).toEqual(['a', 'b'])
         expect(store.state.activeId).toBe('b')
         expect(admitted).toBe(store.findTab('b'))
+        expect(store.dirtyCount.value).toBe(event === 'missing' ? 1 : 0)
         expect(admitted).toMatchObject({
           path: event === 'rebound' ? '/moved.mmd' : b.path,
           content:

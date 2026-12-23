@@ -202,7 +202,8 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
   })
 
   const active = computed(() => state.tabs.find((tab) => tab.docId === state.activeId) ?? null)
-  const dirtyCount = computed(() => state.tabs.filter((tab) => tab.saveState !== 'clean').length)
+  const isSaved = (tab: DocumentTab): boolean => tab.saveState === 'clean' && tab.diskState === 'ok'
+  const dirtyCount = computed(() => state.tabs.filter((tab) => !isSaved(tab)).length)
 
   const findTab = (docId: string): DocumentTab | undefined => state.tabs.find((tab) => tab.docId === docId)
 
@@ -359,8 +360,6 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
       void writeRecovery(tab)
     }, delay)
   }
-
-  const isSaved = (tab: DocumentTab): boolean => tab.saveState === 'clean' && tab.diskState === 'ok'
 
   const dropRecoveryIfClean = (tab: DocumentTab): Promise<void> =>
     recoveryOperations.run(tab.docId, async () => {

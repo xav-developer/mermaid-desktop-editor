@@ -1,5 +1,9 @@
 # Mermaid Desktop Editor
 
+[![CI](https://github.com/xav-developer/mermaid-desktop-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xav-developer/mermaid-desktop-editor/actions/workflows/ci.yml)
+[![Последний релиз](https://img.shields.io/github/v/release/xav-developer/mermaid-desktop-editor)](https://github.com/xav-developer/mermaid-desktop-editor/releases/latest)
+[![Лицензия](https://img.shields.io/github/license/xav-developer/mermaid-desktop-editor)](LICENSE)
+
 Автономный кроссплатформенный редактор Mermaid-диаграмм: Electron + Vue 3 + TypeScript (strict) + CodeMirror 6 + официальный `mermaid@12.2.0`.
 
 Работает полностью offline: без сервера, аккаунта, телеметрии и сетевых запросов. Все ресурсы, включая движок Mermaid, входят в поставку.
@@ -239,7 +243,9 @@ AppImage и Windows EXE не запускаются.
 
 ```bash
 npm run dist:mac     # macOS arm64  → release/*.dmg
-# В средах без доступа к GitHub/local Electron используйте:
+# Для команд :local заранее подготовьте node_modules/electron/dist
+# после npm ci, пока доступна сеть или заполнен кэш Electron:
+npx install-electron --no
 npm run dist:dir:local   # распакованное приложение для проверки
 npm run dist:mac:local   # dmg из локального Electron
 npm run dist:linux   # Linux x86_64 → release/*.AppImage
