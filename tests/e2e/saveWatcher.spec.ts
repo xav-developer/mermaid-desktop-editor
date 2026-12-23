@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { launchApp, activeTab, type LaunchedApp } from './helpers'
+import { launchApp, activeTab, quitApp, type LaunchedApp } from './helpers'
 
 type Hooks = {
   openPath: (path: string) => Promise<unknown>
@@ -11,6 +11,7 @@ type Hooks = {
 type RendererProbe = {
   __MDE_TEST__: Hooks
   saveResult?: boolean
+  canceledSaveAs?: boolean
   reservationResult?: boolean
   missingReason?: string
 }
@@ -153,7 +154,7 @@ for (const external of [false, true]) {
       await expect.poll(() => page.evaluate(() => (window as unknown as RendererProbe).saveResult)).toBe(true)
       expect(await activeTab(page)).toMatchObject({
         content: own,
-        saveState: 'clean',
+        saveState: external ? 'dirty' : 'clean',
         diskState: external ? 'external-change' : 'ok'
       })
       const conflict = page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })
@@ -357,6 +358,82 @@ test('repair2: rename после временной reservation повторяе
   }
 })
 
+async function verifyKeptVersion(
+  run: LaunchedApp,
+  id: string,
+  target: string,
+  sent: string,
+  saveAll: boolean
+) {
+  const { page, app } = run
+  const recovery = () => page.evaluate(async (id) => (await window.api.recovery.read(id))?.content, id)
+  await expect.poll(recovery).toBe(sent)
+  await expect(page.locator('.tab__dirty')).toHaveCount(1)
+  // Отменённый Save As в той же очереди завершается только после Close/Cancel.
+  await page.evaluate(() => {
+    const probe = window as unknown as RendererProbe
+    const unsubscribe = window.api.app.onMenuCommand(({ command }) => {
+      if (command !== 'file.closeTab') return
+      unsubscribe()
+      void probe.__MDE_TEST__.saveAs().then((result) => {
+        probe.canceledSaveAs = !result
+      })
+    })
+  })
+  await app.evaluate(({ BrowserWindow }) => {
+    process.env['MDE_E2E_CONFIRM'] = 'cancel'
+    process.env['MDE_E2E_CANCEL_SAVE'] = '1'
+    BrowserWindow.getAllWindows()
+      .find((win) => win.isVisible())!
+      .webContents.send('menu:command', { command: 'file.closeTab' })
+  })
+  await expect.poll(() => page.evaluate(() => (window as unknown as RendererProbe).canceledSaveAs)).toBe(true)
+  expect(await activeTab(page)).toMatchObject({
+    docId: id,
+    path: target,
+    content: sent,
+    diskState: 'external-change',
+    saveState: 'dirty'
+  })
+  expect(await recovery()).toBe(sent)
+  expect(await fs.readFile(target, 'utf8')).toBe('flowchart TD\n A-->LATER_EXTERNAL_D3')
+  await app.evaluate(() => {
+    process.env['MDE_E2E_CONFIRM'] = 'save'
+    delete process.env['MDE_E2E_CANCEL_SAVE']
+  })
+  await fs.writeFile(target, 'flowchart TD\n A-->AFTER_KEEP_D4')
+  const conflict = page.getByRole('dialog', { name: 'Файл изменён на диске', exact: true })
+  await expect(conflict).toContainText('AFTER_KEEP_D4')
+  expect((await activeTab(page)).content).toBe(sent)
+  await conflict.getByRole('button', { name: /Оставить мою версию/ }).click()
+  await expect(conflict).toHaveCount(0)
+  if (saveAll) {
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((win) => win.isVisible())!
+        .webContents.send('menu:command', { command: 'file.saveAll' })
+    )
+    await expect(page.getByRole('dialog', { name: 'Статус', exact: true })).toBeVisible()
+    expect(await activeTab(page)).toMatchObject({ content: sent, saveState: 'clean', diskState: 'ok' })
+    expect(await fs.readFile(target, 'utf8')).toBe(sent)
+    await expect.poll(recovery).toBeUndefined()
+  }
+  await quitApp(run)
+  expect(await fs.readFile(target, 'utf8')).toBe(sent)
+  const restarted = await launchApp({ userData: run.userData })
+  try {
+    expect(await activeTab(restarted.page)).toMatchObject({
+      path: target,
+      content: sent,
+      saveState: 'clean',
+      diskState: 'ok'
+    })
+    expect(await restarted.page.evaluate(() => window.api.recovery.list())).toEqual([])
+  } finally {
+    await restarted.close()
+  }
+}
+
 for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
   for (const scenario of ['own', 'external', 'newer', 'failure'] as const) {
     test(`${mode}: post-rename barrier, ${scenario}, конфликт и доступность UI`, async () => {
@@ -424,7 +501,7 @@ for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
         }
         expect((await activeTab(page)).content).toBe(scenario === 'newer' ? newer : sent)
         expect((await activeTab(page)).saveState).toBe(
-          scenario === 'failure' ? 'error' : scenario === 'newer' ? 'dirty' : 'clean'
+          scenario === 'failure' ? 'error' : scenario === 'own' ? 'clean' : 'dirty'
         )
         if (scenario === 'external' || (scenario === 'failure' && mode !== 'saveAsNew')) {
           await expect(conflict).toBeVisible()
@@ -451,8 +528,20 @@ for (const mode of ['save', 'saveAll', 'saveAsSame', 'saveAsNew'] as const) {
         // Без Escape: stale overlay не должен перехватывать обычные действия.
         await page.getByRole('button', { name: 'Настройки', exact: true }).click()
         await expect(page.locator('#font-size')).toBeVisible()
+        if (scenario === 'external') {
+          await page.keyboard.press('Escape')
+          await expect(page.locator('#font-size')).toHaveCount(0)
+          await verifyKeptVersion(run, id, target, sent, mode === 'save' || mode === 'saveAsSame')
+        }
       } finally {
-        await releaseBarrier(run)
+        if (!page.isClosed()) {
+          await releaseBarrier(run)
+          await app
+            .evaluate(() => {
+              process.env['MDE_E2E_CONFIRM'] = 'discard'
+            })
+            .catch(() => undefined)
+        }
         await run.close()
       }
     })
