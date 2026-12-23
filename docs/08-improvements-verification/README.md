@@ -1,8 +1,8 @@
 # Доработки: границы реализации и проверка
 
-> PNG впоследствии удалён по `11-remove-png-plan.md` (2026-11-13). Прежние результаты PNG-проверок сохранены как история и не подтверждают SVG-only/shutdown изменения.
+> PNG впоследствии удалён по `11-remove-png-plan/README.md` (2026-11-13). Прежние результаты PNG-проверок сохранены как история и не подтверждают SVG-only/shutdown изменения.
 
-Исходный план: `07-improvements.md` (не изменён). Исторический отчёт предыдущего этапа;
+Исходный план: `07-improvements/README.md` (не изменён). Исторический отчёт предыдущего этапа;
 итог независимой проверки после repair4 приведён в конце. Новые результаты docs09 здесь не учитываются.
 
 ## Сохранность данных
@@ -128,7 +128,7 @@ npm run typecheck && npm run lint && npm run format:check && npm run test:unit &
 
 2026-11-11, macOS arm64: **exit 0**, typecheck/lint/format/build/package прошли, **86/86 unit**, **47/47 E2E**, включая packaged LICENSE, все 8 repair-сценариев, security, recovery и performance. Сборка локальная ad-hoc, notarization ожидаемо пропущена; предупреждение builder о duplicate dependency references осталось. Реальные Developer ID/Authenticode артефакты не созданы.
 
-Итоговый diff просмотрен. `node --check scripts/signing-preflight.mjs`, `node --check scripts/verify-mac-signing.mjs`, `node --check electron-builder.signed.cjs`, `git diff --check` — успешно. SHA-256 исходных README.md, CHANGELOG.md и docs/07-improvements.md совпадают. Между этим прогоном и следующей независимой проверкой обновлён только данный evidence-документ; repair cycle 2 описан ниже.
+Итоговый diff просмотрен. `node --check scripts/signing-preflight.mjs`, `node --check scripts/verify-mac-signing.mjs`, `node --check electron-builder.signed.cjs`, `git diff --check` — успешно. SHA-256 исходных README.md, CHANGELOG.md и docs/07-improvements/README.md совпадают. Между этим прогоном и следующей независимой проверкой обновлён только данный evidence-документ; repair cycle 2 описан ниже.
 
 Передача orchestrator: повторно запустить **оба independent reviewer/tester**, затем **goal verifier** по неизменённому baseline A1–A19. Локальные результаты implementation agent не отменяют предыдущий REWORK и не заменяют их повторное заключение. Ручной smoke macOS/Windows/Linux и фактические signed artifacts остаются **BLOCKED**.
 
@@ -164,7 +164,7 @@ npm run typecheck && npm run lint && npm run format:check && npm run test:unit &
 
 ## Repair cycle 3
 
-Входные результаты independent reviewer/tester — **NEEDS_CHANGES**, goal verifier — **REWORK**. По переданному evidence предыдущие исправления hidden scroll 480/320, blockIndex/restart/edit и повторных Save errors подтверждены независимой проверкой; полный прогон 90 unit / 51 E2E/static/package прошёл. Дополнительные probes выявили потерю hidden Undo/Redo history и невидимые повторные Close/rebind errors. Исходный goal, `07-improvements.md` и acceptance baseline A1–A19 неизменны.
+Входные результаты independent reviewer/tester — **NEEDS_CHANGES**, goal verifier — **REWORK**. По переданному evidence предыдущие исправления hidden scroll 480/320, blockIndex/restart/edit и повторных Save errors подтверждены независимой проверкой; полный прогон 90 unit / 51 E2E/static/package прошёл. Дополнительные probes выявили потерю hidden Undo/Redo history и невидимые повторные Close/rebind errors. Исходный goal, `07-improvements/README.md` и acceptance baseline A1–A19 неизменны.
 
 ### Targeted corrections
 
@@ -187,11 +187,11 @@ npm run typecheck && npm run lint && npm run format:check && npm run test:unit &
 
 Production diff относительно начала cycle 3 просмотрен: только `EditorPane.vue`, `documentStore.ts`, `App.vue`; tests — `documentStore.spec.ts`, `repairs.spec.ts`. Между этим полным прогоном и следующей независимой проверкой обновлён только этот evidence-документ; cycle 4 описан ниже. Независимую приёмку локальные результаты не заменяют: orchestrator должен повторно запустить **оба independent reviewer/tester**, затем **goal verifier**. Ручной smoke macOS/Windows/Linux и реальные signed artifacts остаются **BLOCKED**.
 
-`npm run format:check`, `git diff --check` и `shasum -a 256 -c /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mmd-implementation.zttrcS/user.sha256` после обновления evidence — успешно: README.md, CHANGELOG.md и docs/07-improvements.md совпадают с исходными SHA-256. Git mutations и публикация не выполнялись.
+`npm run format:check`, `git diff --check` и `shasum -a 256 -c /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/mmd-implementation.zttrcS/user.sha256` после обновления evidence — успешно: README.md, CHANGELOG.md и docs/07-improvements/README.md совпадают с исходными SHA-256. Git mutations и публикация не выполнялись.
 
 ## Repair cycle 4/5
 
-Входные результаты по сообщению orchestrator: reviewer — **PASS** с замечанием о cursor, tester — **NEEDS_CHANGES**, goal verifier — **REWORK** по A13. Предыдущие hidden history и repeated operational errors независимо подтверждены исправленными. Независимая полная цепочка 93 unit / 56 E2E/static/build/package и 13 дополнительных probes прошли; два hidden-cursor probes для `.mmd`/`.md` не прошли, два контроля с show перед Quit прошли. Goal, `07-improvements.md` и baseline A1–A19 неизменны.
+Входные результаты по сообщению orchestrator: reviewer — **PASS** с замечанием о cursor, tester — **NEEDS_CHANGES**, goal verifier — **REWORK** по A13. Предыдущие hidden history и repeated operational errors независимо подтверждены исправленными. Независимая полная цепочка 93 unit / 56 E2E/static/build/package и 13 дополнительных probes прошли; два hidden-cursor probes для `.mmd`/`.md` не прошли, два контроля с show перед Quit прошли. Goal, `07-improvements/README.md` и baseline A1–A19 неизменны.
 
 ### Единственное production correction
 

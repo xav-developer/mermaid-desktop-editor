@@ -9,7 +9,7 @@
 - «Давай стиль VS Code»
 - «Двокное нажатие раскрывает папку либо открывает файл»
 
-Execution spec — неизменённый `15-explorer-appearance-plan.md`.
+Execution spec — неизменённый `15-explorer-appearance-plan/README.md`.
 
 ## Исходное состояние и scope
 
@@ -60,14 +60,14 @@ TMPDIR=/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode \
 ```
 
 Сохранены **8 baseline screenshots** в
-[`screenshots/explorer-appearance/baseline/`](screenshots/explorer-appearance/baseline/).
+[`screenshots/explorer-appearance/baseline/`](../screenshots/explorer-appearance/baseline/).
 Одинаковая fixture: `workspace`, раскрытая/выбранная `diagrams`, активный
 `architecture.mmd`, длинное Unicode-имя, directory link, ошибка/retry `unavailable`.
 Ошибка вызвана контролируемым отказом Main filesystem read, не подменой DOM.
 Theme/language изменяются штатными menu commands, файл открывается через Enter.
 
 После реализации та же команда с аргументом `final` сохраняет **33 screenshots**
-в [`screenshots/explorer-appearance/final/`](screenshots/explorer-appearance/final/).
+в [`screenshots/explorer-appearance/final/`](../screenshots/explorer-appearance/final/).
 `measurements.json` каждой фазы содержит фактические native/content размеры,
 viewport, zoom, ширину панели, geometry, focus, язык и тему; final также содержит
 runtime color tokens и вычисленный contrast.

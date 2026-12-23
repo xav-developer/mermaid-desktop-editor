@@ -3,7 +3,7 @@
 **Дата:** 2026-12-01
 **Репозиторий:** `xav-developer/mermaid-desktop-editor` (`private`, план GitHub Free)
 **Статус:** реализовано (workflow-файлы изменены, релиз не публиковался)
-**Блокеры релиза:** [docs/26-release-blockers/README.md](26-release-blockers/README.md)
+**Блокеры релиза:** [docs/26-release-blockers/README.md](../26-release-blockers/README.md)
 
 ## Цель
 
@@ -578,9 +578,9 @@ matrix:
 ### 5. Документация
 
 - `README.md` не меняется: он уже описывает неподписанные сборки и не ссылается на механизм передачи artifacts.
-- `docs/25-release-artifact-quota-plan.md` — этот план.
+- `docs/25-release-artifact-quota-plan/README.md` — этот план.
 - Исторические документы (`docs/05`, `docs/06`, `docs/08`) не переписываются: они фиксируют прошлые состояния.
-- `docs/02-specification.md` тоже не переписывается. Но после этой задачи два его места описывают прежнюю схему и читаются как действующие:
+- `docs/02-specification/README.md` тоже не переписывается. Но после этой задачи два его места описывают прежнюю схему и читаются как действующие:
   - §15.5, строка job `package` — «матрица 3 ОС … upload artifacts»: теперь `package` на push собирает только Linux и ничего не загружает в artifacts;
   - §15.6 — «`softprops/action-gh-release` (или `gh release upload`)»: теперь бинарники идут в draft GitHub Release через `gh release upload`, `finalize` скачивает их, пересчитывает `SHA256SUMS.txt`, сверяет SHA тега и публикует через `gh release edit --draft=false`.
 

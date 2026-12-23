@@ -12,8 +12,8 @@
 
 Этот раздел описывает **текущие исходники**. История изменений версий перечислена
 в CHANGELOG. История проверок — в
-`docs/10-next-improvements-verification.md`; исключённые из плана проверки и
-нереализованные обязательства — в `docs/09-next-improvements.md`.
+`docs/10-next-improvements-verification/README.md`; исключённые из плана проверки и
+нереализованные обязательства — в `docs/09-next-improvements/README.md`.
 
 - Редактирование `.mmd` / `.mermaid` с подсветкой синтаксиса, номерами строк, поиском/заменой, автоотступами и Undo/Redo.
 - Только `.mmd` / `.mermaid`: Markdown больше не открывается и не сохраняется, включая пути через aliases на `.md`.
@@ -66,9 +66,9 @@ Enter выполняет то же действие. Имя, иконка и с�
 Открытие файла активирует существующую вкладку без дубликата, в том числе при вложенных корнях. Удаление корня из проводника не закрывает вкладки и не изменяет файлы. Из набора argv/drop добавляются все распознанные папки; ошибки отдельных папок сообщаются независимо, файлы продолжают открываться. Изменения отображаемых каталогов
 отслеживаются отдельно от watcher открытых документов.
 
-Границы и фактические результаты проверок: [история проводника](docs/14-file-explorer-verification.md),
-[оформление и действия](docs/16-explorer-appearance-verification.md),
-[согласованность UI и форматов](docs/18-ui-consistency-verification.md).
+Границы и фактические результаты проверок: [история проводника](docs/14-file-explorer-verification/README.md),
+[оформление и действия](docs/16-explorer-appearance-verification/README.md),
+[согласованность UI и форматов](docs/18-ui-consistency-verification/README.md).
 Это изменение исходников, не опубликованный релиз.
 
 ## Установка
@@ -304,7 +304,7 @@ Windows portable не является installer и не регистрируе�
 
 ---
 
-## Безопасность и приватность
+## Безопасность и конфиденциальность
 
 - Renderer: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`; файловые операции только через типизированный `window.api` → IPC → Main.
 - CSP: `default-src 'none'; script-src 'self'; connect-src 'none'; …`; фильтр сетевых запросов в Main отменяет любые http(s)-запросы.
@@ -317,9 +317,9 @@ Windows portable не является installer и не регистрируе�
 ## Тестирование
 
 - **История:** после четвёртого repair предыдущего этапа независимые reviewer/tester сообщили PASS, 93 unit и 60 E2E; goal verifier — BLOCKED только по ручному smoke и реальным подписям. Это не результаты нового этапа.
-- **Текущие проверки:** команды, результаты, visual evidence и ограничения — в `docs/18-ui-consistency-verification.md`; независимые заключения этапа получаются отдельно.
+- **Текущие проверки:** команды, результаты, visual evidence и ограничения — в `docs/18-ui-consistency-verification/README.md`; независимые заключения этапа получаются отдельно.
 - **CI:** `.github/workflows/ci.yml` — lint/typecheck/unit, E2E на macOS/Linux/Windows, матрица сборок.
-- **Ручной smoke:** см. `docs/02-specification.md` §16.5.
+- **Ручной smoke:** см. `docs/02-specification/README.md` §16.5.
 
 ```bash
 npm run test:unit
@@ -330,18 +330,18 @@ npm run test:e2e
 
 ## Документы
 
-- `docs/00-business.md` — входное ТЗ.
-- `docs/01-analysis.md` — анализ ТЗ, риски, решения по открытым вопросам.
-- `docs/02-specification.md` — техническая спецификация.
-- `docs/03-traceability.md` — трассируемость 100 требований P0.
-- `docs/04-implementation-plan.md` — план из 17 этапов.
+- `docs/00-business/README.md` — входное ТЗ.
+- `docs/01-analysis/README.md` — анализ ТЗ, риски, решения по открытым вопросам.
+- `docs/02-specification/README.md` — техническая спецификация.
+- `docs/03-traceability/README.md` — трассируемость 100 требований P0.
+- `docs/04-implementation-plan/README.md` — план из 17 этапов.
 - `docs/mermaid-matrix.md` — матрица типов `mermaid@12.2.0`.
-- `docs/05-acceptance-report.md` — отчёт о реализации и проверках.
-- `docs/08-improvements-verification.md` — история предыдущего этапа.
-- `docs/09-next-improvements.md` — неизменяемый план следующего этапа.
-- `docs/10-next-improvements-verification.md` — новые результаты и blockers.
-- `docs/17-ui-consistency-plan.md` — согласованный неизменяемый план пяти правок.
-- `docs/18-ui-consistency-verification.md` — отчёт реализации этих правок.
+- `docs/05-acceptance-report/README.md` — отчёт о реализации и проверках.
+- `docs/08-improvements-verification/README.md` — история предыдущего этапа.
+- `docs/09-next-improvements/README.md` — неизменяемый план следующего этапа.
+- `docs/10-next-improvements-verification/README.md` — новые результаты и blockers.
+- `docs/17-ui-consistency-plan/README.md` — согласованный неизменяемый план пяти правок.
+- `docs/18-ui-consistency-verification/README.md` — отчёт реализации этих правок.
 - `CHANGELOG.md` — история изменений (Keep a Changelog).
 
 ---

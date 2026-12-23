@@ -1,13 +1,13 @@
 # Отчёт о реализации и приёмке (промежуточный)
 
-> PNG впоследствии удалён по `11-remove-png-plan.md` (2026-11-13). Приведённые ниже PNG-проверки относятся к прежним версиям, не к текущей SVG-only сборке.
+> PNG впоследствии удалён по `11-remove-png-plan/README.md` (2026-11-13). Приведённые ниже PNG-проверки относятся к прежним версиям, не к текущей SVG-only сборке.
 
 **Документ:** 05 — отчёт о реализации
 **Версия:** 1.0
 **Дата:** 2026-10-31
-**Основание:** `docs/00-business.md` v1.0, `docs/02-specification.md`, `docs/04-implementation-plan.md`
+**Основание:** `docs/00-business/README.md` v1.0, `docs/02-specification/README.md`, `docs/04-implementation-plan/README.md`
 
-> Разделы с результатами 2026-10-31 являются историческими и не подтверждают изменения по `docs/07-improvements.md`. Для текущей реализации нужны отдельные independent review, tests и goal verification. Ручной smoke macOS/Windows/Linux и фактические signed artifacts пока **BLOCKED**, не приняты.
+> Разделы с результатами 2026-10-31 являются историческими и не подтверждают изменения по `docs/07-improvements/README.md`. Для текущей реализации нужны отдельные independent review, tests и goal verification. Ручной smoke macOS/Windows/Linux и фактические signed artifacts пока **BLOCKED**, не приняты.
 
 ---
 
@@ -133,7 +133,7 @@
 
 ## 7. Известные ограничения продукта
 
-Актуальные ограничения доработок — `docs/02-specification.md` §19.1 и `docs/08-improvements-verification.md`. ABNF доступен через `railroad-abnf-beta`, но не через отдельный keyword `abnf`. PNG использует `capturePage`, лимиты — 16 384 физических px и 12 000 DIP, не canvas. Исторический README MVP не является протоколом приёмки новых изменений.
+Актуальные ограничения доработок — `docs/02-specification/README.md` §19.1 и `docs/08-improvements-verification/README.md`. ABNF доступен через `railroad-abnf-beta`, но не через отдельный keyword `abnf`. PNG использует `capturePage`, лимиты — 16 384 физических px и 12 000 DIP, не canvas. Исторический README MVP не является протоколом приёмки новых изменений.
 
 ---
 

@@ -1,13 +1,13 @@
 # Проверка следующего этапа доработок
 
-> PNG впоследствии удалён по `11-remove-png-plan.md` (2026-11-13). Все числа и статусы ниже относятся к предыдущему этапу; новая SVG-only сборка и её native Arch Linux/Wayland приёмка требуют отдельных свидетельств.
+> PNG впоследствии удалён по `11-remove-png-plan/README.md` (2026-11-13). Все числа и статусы ниже относятся к предыдущему этапу; новая SVG-only сборка и её native Arch Linux/Wayland приёмка требуют отдельных свидетельств.
 
 Дата baseline: 2026-11-11; REPAIR1: 2026-11-11–12; REPAIR2/REPAIR3/REPAIR4/REPAIR5: 2026-11-12. Автор проверок: implementation agent.
 Текущий этап: **REPAIR5/5**, последний automatic cycle; счётчик не сбрасывался.
 
 Это evidence реализации, **не независимая приёмка и не объявление выполнения всего плана**.
 Исторические reviewer PASS / tester PASS / goal BLOCKED и 93 unit / 60 E2E относятся
-к предыдущему этапу, описанному в `08-improvements-verification.md`.
+к предыдущему этапу, описанному в `08-improvements-verification/README.md`.
 
 После initial implementation независимые reviewer и tester вернули **NEEDS_CHANGES**,
 goal-verifier — **REWORK**. Их findings не отменяются старыми 126 unit / 74 E2E PASS.
@@ -27,7 +27,7 @@ flowchart label нарушает обязательный N12. Ранее отм
 ## Baseline и сохранность
 
 - HEAD: `be433f2a304b5db2cb1ec134c338f9e891adac19`.
-- План `09-next-improvements.md` не редактировался. SHA-256:
+- План `09-next-improvements/README.md` не редактировался. SHA-256:
   `ee2410364a80680ad5ea38e1d74fe6b54b0bc70c8d4b22b08436d7f7edbdbbcc`.
 - Входной diff содержал пользовательские удаления в README/CHANGELOG. Они сохранены:
   не возвращены формулировка «перенесено из корня» и соответствующий пункт CHANGELOG.
@@ -198,7 +198,7 @@ notarization пропущена. Это не signing evidence R02.
 9. Заключительная проверка после этих двух tests:
 
 ```sh
-npx vitest run tests/unit/documentStore.spec.ts && npm run test:unit && npm run typecheck && npm run lint && npm run format:check && git diff --check && shasum -a 256 docs/09-next-improvements.md
+npx vitest run tests/unit/documentStore.spec.ts && npm run test:unit && npm run typecheck && npm run lint && npm run format:check && git diff --check && shasum -a 256 docs/09-next-improvements/README.md
 ```
 
 **Exit 0: 35/35 focused, 126/126 unit**, typecheck/lint/format/diff PASS; хеш плана

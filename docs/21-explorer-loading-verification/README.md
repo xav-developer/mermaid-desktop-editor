@@ -1,10 +1,10 @@
 # Проверка индикации и размеров проводника
 
 Проверка implementation owner на macOS arm64; независимое принятие не выполнялось.
-Предыдущие screenshots и план `20-explorer-loading-appearance-plan.md` сохранены.
+Предыдущие screenshots и план `20-explorer-loading-appearance-plan/README.md` сохранены.
 По переданной истории перед созданием плана рабочее дерево было чистым,
 `main` опережала upstream на 8 commits; после создания плана и до реализации
-единственным untracked файлом был `docs/20-explorer-loading-appearance-plan.md`.
+единственным untracked файлом был `docs/20-explorer-loading-appearance-plan/README.md`.
 
 ## Визуальная проверка
 
@@ -42,7 +42,7 @@ Node `MODULE_TYPELESS_PACKAGE_JSON` не препятствовало запус
 | Независимый tester после repair 1 | `npx playwright test tests/e2e/explorer.spec.ts --output /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-review-cycle1-full` | 20 passed |
 | Независимый tester после repair 1 | `npx playwright test tests/e2e/explorer.spec.ts --grep 'dblclick по строке при загрузке\|invalidation не сдвигает\|сохранение из редактора' --repeat-each=5 --output /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/explorer-review-cycle1-focused` | 20 passed |
 | Независимый tester после repair 1 | `npm run typecheck` | Успешно |
-| Независимый tester после repair 1 | `npx prettier --check docs/screenshots/explorer-appearance/capture.mjs src/renderer/src/components/FileExplorer.vue src/renderer/src/styles/app.css tests/e2e/explorer.spec.ts docs/20-explorer-loading-appearance-plan.md docs/21-explorer-loading-verification.md` | Успешно |
+| Независимый tester после repair 1 | `npx prettier --check docs/screenshots/explorer-appearance/capture.mjs src/renderer/src/components/FileExplorer.vue src/renderer/src/styles/app.css tests/e2e/explorer.spec.ts docs/20-explorer-loading-appearance-plan/README.md docs/21-explorer-loading-verification/README.md` | Успешно |
 | Reviewer после repair 1 | Targeted E2E | 15 passed; точная команда не передана |
 
 Implementation owner также запустил после repair 1:

@@ -1,6 +1,6 @@
 # SVG-only и shutdown: свидетельства реализации
 
-Дата: 2026-11-13. Основание: `11-remove-png-plan.md`.
+Дата: 2026-11-13. Основание: `11-remove-png-plan/README.md`.
 
 Это отчёт implementation agent со ссылками на независимую verification, не итоговая приёмка. Native Arch Linux/Wayland
 проверка новой сборки пользователем обязательна и пока не подтверждена.
@@ -311,7 +311,7 @@ Production source manifest (`src/**`, package/lock и build configs):
 Diff на момент сборки: `repair1-source.patch`. Последующие изменения
 человекочитаемых отчётов не меняют production source manifest.
 
-Исходный план сохранён: SHA-256 `docs/11-remove-png-plan.md` —
+Исходный план сохранён: SHA-256 `docs/11-remove-png-plan/README.md` —
 `d6171105297c8119411c3dba9d34eeb9c2054808dec4d4b13260186a2bb578ab`.
 
 ## Не закрытые критерии

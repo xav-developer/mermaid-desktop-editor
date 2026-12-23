@@ -3,7 +3,7 @@
 **Документ:** 02 — техническая спецификация
 **Версия:** 1.0
 **Дата:** 2026-10-31
-**Основание:** `docs/00-business.md` v1.0, `docs/01-analysis.md`
+**Основание:** `docs/00-business/README.md` v1.0, `docs/01-analysis/README.md`
 **Статус:** на согласование (реализация — после согласования спецификации и плана, §10.5 ТЗ)
 
 ---
@@ -12,7 +12,7 @@
 
 Спецификация определяет архитектуру, контракты, модели данных, алгоритмы и критерии приёмки desktop-приложения **Mermaid Desktop Editor** — автономного (offline) редактора Mermaid-диаграмм для macOS arm64, Linux x86_64 и Windows x86_64.
 
-Документ описывает **как** реализуются требования ТЗ; перечень требований и их трассируемость — в `docs/03-traceability.md`, порядок работ — в `docs/04-implementation-plan.md`.
+Документ описывает **как** реализуются требования ТЗ; перечень требований и их трассируемость — в `docs/03-traceability/README.md`, порядок работ — в `docs/04-implementation-plan/README.md`.
 
 ### 1.1. Термины
 
@@ -51,7 +51,7 @@
 
 ## 2. Соответствие ТЗ
 
-Полная матрица трассируемости — `docs/03-traceability.md`. Здесь — сводка покрытия:
+Полная матрица трассируемости — `docs/03-traceability/README.md`. Здесь — сводка покрытия:
 
 | Раздел ТЗ | Реализация в спецификации |
 | --- | --- |
@@ -164,12 +164,12 @@ flowchart LR
 .
 ├── CHANGELOG.md
 ├── docs/
-│   ├── 00-business.md
-│   ├── 01-analysis.md
-│   ├── 02-specification.md
-│   ├── 03-traceability.md
-│   ├── 04-implementation-plan.md
-│   ├── 05-acceptance-report.md
+│   ├── 00-business/README.md
+│   ├── 01-analysis/README.md
+│   ├── 02-specification/README.md
+│   ├── 03-traceability/README.md
+│   ├── 04-implementation-plan/README.md
+│   ├── 05-acceptance-report/README.md
 │   ├── mermaid-matrix.md            # версионированная матрица типов
 │   └── screenshots/                 # light.png / dark.png
 ├── build/                            # иконки, entitlements, installer-ресурсы
@@ -1406,16 +1406,16 @@ win:
 
 ### 20.4. Ссылки
 
-- ТЗ: `docs/00-business.md`
-- Анализ: `docs/01-analysis.md`
+- ТЗ: `docs/00-business/README.md`
+- Анализ: `docs/01-analysis/README.md`
 - История изменений: `CHANGELOG.md`
-- Трассируемость: `docs/03-traceability.md`
-- План: `docs/04-implementation-plan.md`
+- Трассируемость: `docs/03-traceability/README.md`
+- План: `docs/04-implementation-plan/README.md`
 - Матрица: `docs/mermaid-matrix.md`
 
 ## 21. Проводник (Unreleased, 2026-11-13)
 
-Согласованный план `13-file-explorer-plan.md` сохранён без изменений. Проводник
+Согласованный план `13-file-explorer-plan/README.md` сохранён без изменений. Проводник
 добавляет навигацию по одному корню, не новый lifecycle документов и не file CRUD.
 Отдельные native dialogs открывают файл и папку. Отмена/ошибка кандидата сохраняет
 прежнее дерево. Внешние наборы путей классифицируются Main последовательно:
@@ -1440,7 +1440,7 @@ listing не читает.
 перед файлами, затем по имени стабильным сравнением; скрытые папки и node_modules
 не исключаются. Удалённый выбор переходит к ближайшему оставшемуся предку.
 
-План `15-explorer-appearance-plan.md` уточняет представление и ввод, не меняя
+План `15-explorer-appearance-plan/README.md` уточняет представление и ввод, не меняя
 backend/store/IPC/lifecycle. Основная строка при click немедленно только выбирает
 элемент и передаёт focus дереву: нет чтения файла, открытия или активации вкладки.
 Double click и Enter используют одно действие: файл открывает/активирует прежнюю
@@ -1470,9 +1470,9 @@ inline SVG имеют единый размер 16 px; строка — 22 px, �
 hover, focused/inactive selection и active marker; спокойная боковая отметка
 selection сохраняется без постоянной яркой рамки при focus редактора.
 Длинный заголовок сокращается раньше кнопок, ошибки и progress переносятся.
-История визуальной проверки — `16-explorer-appearance-verification.md`.
+История визуальной проверки — `16-explorer-appearance-verification/README.md`.
 План 17 заменяет отдельный дизайн кнопок проводника общими вариантами §11.6;
-актуальные screenshots и измерения — `18-ui-consistency-verification.md`.
+актуальные screenshots и измерения — `18-ui-consistency-verification/README.md`.
 
 Параметры `explorer { rootPath, visible, width }` сохраняются только узкими
 командами Main. Generic renderer settings patch не принимает эту ветку,
@@ -1495,4 +1495,4 @@ Hide/collapse/root switch закрывают ненужные subscriptions, sho
 показывается ошибка с retry, дерево не обрезается молча. Список файлов не имеет
 скрытого лимита. Эти бюджеты не гарантируют время завершения системного I/O:
 поздние результаты логически отбрасываются. Измерения и ограничения платформ —
-`14-file-explorer-verification.md`.
+`14-file-explorer-verification/README.md`.

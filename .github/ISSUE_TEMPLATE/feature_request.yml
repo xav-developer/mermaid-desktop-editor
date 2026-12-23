@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Опишите задачу, а не готовое решение: так проще понять сценарий использования.
-        Объём MVP и явные ограничения перечислены в `README.md` и `docs/00-business.md`.
+        Объём MVP и явные ограничения перечислены в `README.md` и `docs/00-business/README.md`.
   - type: textarea
     id: problem
     attributes:

@@ -7,7 +7,7 @@ NEEDS_CHANGES. Повторный независимый verdict ещё не п�
 ## Исходное состояние и границы
 
 - HEAD: `bc9355a9fa4c54ae772770a3a9ee969c6ebec9e6`, версия `0.3.0`.
-- До изменений единственный untracked файл — `docs/13-file-explorer-plan.md`.
+- До изменений единственный untracked файл — `docs/13-file-explorer-plan/README.md`.
 - Исходный SHA-256 плана:
   `615f517406ad32254dba4f85adba3faeba1d3407d88bc690d32f16e4c5435c16`.
 - План не редактировался. Package/lock, зависимости, версии, теги и история не менялись.
@@ -219,7 +219,7 @@ Linux-прогоном `diff -qr -x .DS_Store` для `src` и `tests` и `cmp p
 
 После завершения прогонов manifest повторно сравнен с текущими `src`/`tests`:
 изменений нет. `git diff --check` и `git diff --exit-code -- package.json package-lock.json`
-завершились успешно; повторный SHA-256 `docs/13-file-explorer-plan.md` совпал с
+завершились успешно; повторный SHA-256 `docs/13-file-explorer-plan/README.md` совпал с
 исходным. Все изменения реализации остаются uncommitted.
 
 ## Карта E1–E11 и §9 плана

@@ -3,7 +3,7 @@
 **Версия движка:** `mermaid@12.2.0` (полная сборка, не tiny)
 **Дата фиксации:** 2026-10-31
 **Способ проверки:** интроспекция установленного пакета (`mermaid.parse` / `mermaid.detectType`, реестр опций конфигурации) + рендер каждой фикстуры в Chromium (Electron 45.2.1, Chromium 156.0.8078.75)
-**Связанные документы:** `docs/02-specification.md` §14, `docs/03-traceability.md` (R-2.1, R-7.2)
+**Связанные документы:** `docs/02-specification/README.md` §14, `docs/03-traceability/README.md` (R-2.1, R-7.2)
 
 ---
 

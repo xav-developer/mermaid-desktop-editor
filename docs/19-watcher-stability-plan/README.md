@@ -39,7 +39,7 @@ Policy regressions дали red на прежнем production (docs18 §10).
 
 ## 2. Scope и исходное состояние
 
-Пять исходных правок и [docs17](17-ui-consistency-plan.md) неизменны.
+Пять исходных правок и [docs17](../17-ui-consistency-plan/README.md) неизменны.
 Запрет **несвязанного** filesystem/watchers/document lifecycle redesign остаётся.
 Новый явно одобренный corrective plan разрешает только targeted watcher options
 и busy resilience для C7/C8. Это не шестая функция и не пересмотр критериев.
@@ -55,7 +55,7 @@ Policy regressions дали red на прежнем production (docs18 §10).
 - Запрещены новые dependencies, версия, Git mutations, commit/tag/push,
   package/release deliverables и запуск AppImage.
 
-Прочитан [отчёт диагностики, §9](18-ui-consistency-verification.md#9-причинная-диагностика-после-repair-2).
+Прочитан [отчёт диагностики, §9](../18-ui-consistency-verification/README.md#9-причинная-диагностика-после-repair-2).
 Native aged probes: 58/72 пропуска до контрольного callback против 72/72
 успешных barrier controls. 32 Chokidar misses — один коррелированный round,
 не 32 независимых причины. Реальные startup notifications с управляемым I/O
@@ -91,7 +91,7 @@ C9 Scope ровно5согласованныхправок, no newdeps/UIframewo
 
 ## 4. Дополнительный неизменный acceptance checklist
 
-D1 Согласованный план исправлений сохранён единым Markdown-файлом в docs/19-watcher-stability-plan.md до production-изменений; docs17 и исходные требования пяти правок сохранены.
+D1 Согласованный план исправлений сохранён единым Markdown-файлом в docs/19-watcher-stability-plan/README.md до production-изменений; docs17 и исходные требования пяти правок сохранены.
 
 D2 До выбора production backend проверены polling на macOS, startup/delete/rename/re-subscribe и нагрузка на больших каталогах. Выбранное минимальное решение устраняет зависимость проверяемых сценариев от пропущенного native trigger, сохраняет queues/dedup/Save/rebind и корректный cleanup; ограничения polling и других платформ описаны без усиления гарантий.
 
@@ -412,7 +412,7 @@ sampler публикует invalidation, а test вызывал read/cleanup т�
 
 - Это единственный файл execution plan; дополнительные фрагменты плана не создавать.
 - Результаты фаз, actual commands/counts/platforms, decisions и limits дописывать
-  в [docs18, §10–12](18-ui-consistency-verification.md).
+  в [docs18, §10–12](../18-ui-consistency-verification/README.md).
 - Raw evidence: `docs/screenshots/ui-consistency/repair3/*.txt`, вне `*.log` ignore.
 - До production decision не обновлять identity как будто новый build уже проверен.
 - Изменение `explorerStore` изменит renderer identity: нужны настоящие новые

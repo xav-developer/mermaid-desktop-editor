@@ -10,14 +10,14 @@
 
 - Исходный и текущий HEAD: `2ec17e2215be87a7ce7ebed55d88b71cb3975840`.
   Изменения остаются в рабочем дереве, commit/tag/push не выполнялись.
-- До реализации был только untracked `docs/17-ui-consistency-plan.md`.
+- До реализации был только untracked `docs/17-ui-consistency-plan/README.md`.
   Он сохранён дословно, SHA-256:
   `72677bc95b3e06cd9f90ae8d372018891f98e9969bce67c124de24dab6739870`.
 - Scope — пять правок плана 17. Версия, зависимости/lockfile, package/release
   и исторические планы/отчёты не менялись. AppImage не запускался.
 - Проверена среда macOS 27.2.1 (26B131), arm64; Node 26.13.0, npm 11.20.0,
   Electron 45.2.1, Playwright 1.64.1. Проверялся source build `out`, а не `release`.
-- [Source/build/evidence identity](screenshots/ui-consistency/source.json).
+- [Source/build/evidence identity](../screenshots/ui-consistency/source.json).
 
 ## 2. Решения по форматам и сохранённым данным
 
@@ -112,7 +112,7 @@ Default/hover/pressed/focus-visible/disabled сравниваются с общ�
 
 ### Visual review
 
-Сохранены [66 before/after PNG и DOM measurements](screenshots/ui-consistency/README.md)
+Сохранены [66 before/after PNG и DOM measurements](../screenshots/ui-consistency/README.md)
 на одинаковых настройках. До — отдельный build исходного HEAD, сохранённый
 до правок; после — актуальный source. Baseline повторно запущен независимо
 от текущего `out`; старый package не использовался.
@@ -164,7 +164,7 @@ Markdown hash удалена вместе с отсутствующим live has
 | `npm run test:unit`, три финальных диагностических запуска | 27 файлов: **345 passed → 344 passed / 1 failed → 345 passed**; общий статус не PASS |
 | `npm run test:e2e` с указанным ниже environment | **168 passed / 1 skipped**, 5.4 min; source build прошёл |
 | `git diff --check` | PASS |
-| `shasum -a 256 docs/17-ui-consistency-plan.md` | исходный hash совпал |
+| `shasum -a 256 docs/17-ui-consistency-plan/README.md` | исходный hash совпал |
 
 Full E2E запущен так (переменная отключает только optional старый package;
 сам script выполняет `npm run build && playwright test`):
@@ -190,7 +190,7 @@ node /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-fina
 Проверены Mermaid-only filters/associations. Markdown исключён из Prettier
 самим проектом; документация просмотрена отдельно.
 
-Итоговые [логи Repair 0](screenshots/ui-consistency/checks/): `lint.txt`, `format.txt`,
+Итоговые [логи Repair 0](../screenshots/ui-consistency/checks/): `lint.txt`, `format.txt`,
 `typecheck.txt`, `unit-current-repeats.txt`, `full-e2e-final.txt`.
 Full E2E выполнялся независимо от результата трёх unit runs; exit code всей
 цепочки — **1**, поскольку один из них завершился с failure.
@@ -219,7 +219,7 @@ Full E2E выполнялся независимо от результата т�
   watcher/listing timeout. Case перенесён на `.mermaid`; проверки actual rename,
   классификации own observation, clean state и UI сохранены, ожидаемые bytes
   теперь заданы явно как BOM + CRLF. Test не удалён и не пропущен.
-  [Полный лог первого запуска](screenshots/ui-consistency/checks/full-e2e-first.txt).
+  [Полный лог первого запуска](../screenshots/ui-consistency/checks/full-e2e-first.txt).
 - После копирования evidence `format:check` обнаружил четыре JSON с
   форматированием `JSON.stringify`, отличающимся от Prettier. Исправлено
   только форматирование копий measurements, значения и исходные captures
@@ -232,7 +232,7 @@ Full E2E выполнялся независимо от результата т�
   секунду `vi.waitFor` не появился `watch.changed` с size 12 (0 вызовов logger).
   Full E2E этой цепочки не запускался. Сам FileWatcher и его test/config
   не изменялись; FileService изменён, поэтому failure нельзя автоматически
-  назвать pre-existing без baseline evidence. [Лог](screenshots/ui-consistency/checks/unit-watcher-failure.txt).
+  назвать pre-existing без baseline evidence. [Лог](../screenshots/ui-consistency/checks/unit-watcher-failure.txt).
   Отдельный diagnostic запуск `npx vitest run tests/unit/fileWatcher.spec.ts`
   **10 раз на HEAD и 10 раз на текущем source** дал по **110/110 passed**.
   HEAD извлечён read-only командой `git archive HEAD` во временный каталог,
@@ -277,8 +277,8 @@ Full E2E выполнялся независимо от результата т�
 
 ### Независимые findings и границы исправления
 
-Прочитаны [независимый отчёт Repair 0](screenshots/ui-consistency/repair1/independent-repair0.txt)
-и [raw trace baseline native failure](screenshots/ui-consistency/repair1/independent-native-failure.txt).
+Прочитаны [независимый отчёт Repair 0](../screenshots/ui-consistency/repair1/independent-repair0.txt)
+и [raw trace baseline native failure](../screenshots/ui-consistency/repair1/independent-native-failure.txt).
 Исходные evidence остаются в
 `/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-independent-1iZ5cg/`.
 
@@ -320,7 +320,7 @@ EACCES write ошибочно вернул `{ ok: true }`. После испра
 `npx vitest run tests/unit/{legacyRecovery,documentViewMigration,documentStore}.spec.ts` —
 **85 passed**; source build и
 `npx playwright test tests/e2e/{recoveryWriteGuard,formatAdmission}.spec.ts --retries=0` —
-**4 passed**. [Raw red/green logs](screenshots/ui-consistency/repair1/).
+**4 passed**. [Raw red/green logs](../screenshots/ui-consistency/repair1/).
 POSIX permission tests требуют non-root; здесь на macOS они выполнялись без skip.
 Новые EIO/EROFS cases — явный fault injection, а не имитация аппаратного сбоя.
 
@@ -339,9 +339,9 @@ NODE_OPTIONS="--import=$D/trace-watch.mjs" npm run test:unit
 ```
 
 Здесь `D=/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-repair1`.
-[Collector](screenshots/ui-consistency/repair1/trace-watch.mjs.txt),
-[extract script](screenshots/ui-consistency/repair1/extract-saveas.mjs.txt) и все
-12 stdout logs `trace-{baseline,current}-{1..6}.txt` сохранены в [repair1/](screenshots/ui-consistency/repair1/).
+[Collector](../screenshots/ui-consistency/repair1/trace-watch.mjs.txt),
+[extract script](../screenshots/ui-consistency/repair1/extract-saveas.mjs.txt) и все
+12 stdout logs `trace-{baseline,current}-{1..6}.txt` сохранены в [repair1/](../screenshots/ui-consistency/repair1/).
 
 | Запуск | HEAD | Current |
 | --- | --- | --- |
@@ -356,8 +356,8 @@ NODE_OPTIONS="--import=$D/trace-watch.mjs" npm run test:unit
 Все 12 запусков прошли `docHandlers`, включая именно удаление сразу после Save As.
 Для положительного контроля выделены traces case с `content: sent`,
 а не другого теста, также удаляющего `target.mmd`:
-[baseline](screenshots/ui-consistency/repair1/saveas-success-baseline.txt) и
-[current](screenshots/ui-consistency/repair1/saveas-success-current.txt).
+[baseline](../screenshots/ui-consistency/repair1/saveas-success-baseline.txt) и
+[current](../screenshots/ui-consistency/repair1/saveas-success-current.txt).
 Полные traces соответствующих процессов сохранены рядом как `saveas-*-raw.txt`.
 Completion rows связаны только по определённому `id` выбранного start;
 native rows от других test roots не включаются через совпадение `undefined`.
@@ -373,7 +373,7 @@ filesystem read path получает ENOENT. Сам тест подтвержд
 а здесь symptom не воспроизведён. Нельзя установить, где прервалась цепочка
 native delivery → чтение → публикация, или объявить её pre-existing по двум
 другим timeout. Instrumentation также влияет на scheduling. Успешные controls
-не отменяют [исходный failure](screenshots/ui-consistency/repair1/independent-trace-current-6.txt)
+не отменяют [исходный failure](../screenshots/ui-consistency/repair1/independent-trace-current-6.txt)
 и не снимают ограничение для безусловного gate. Watchers не изменены.
 
 ### Source/capture provenance
@@ -409,7 +409,7 @@ SHA-256 docs17 остаётся
 | `node "$D/verify-evidence.mjs"` | source/build/evidence hashes, UI identity, portable files, ссылки и docs17 PASS |
 | `git diff --check` | PASS |
 
-Логи `final-*.txt` сохранены в [repair1/](screenshots/ui-consistency/repair1/).
+Логи `final-*.txt` сохранены в [repair1/](../screenshots/ui-consistency/repair1/).
 Успешный итоговый unit run не отменяет failures из bounded matrix и UNKNOWN выше.
 В последнем E2E `CI` не задан, retries=0; единственный skip — прежний optional
 packaged smoke с явно отсутствующим executable. Оба новых regression tests
@@ -433,7 +433,7 @@ Goal verifier обнаружил пропуск execution specification: сох�
 исходного требования docs17, не шестая функция и не изменение baseline требований.
 На настоящем Electron `diagram.svg → single.MD` и
 `diagram-block-001.svg → batch.MD` возвращали `ok: true` и заменяли Markdown на SVG.
-[Исходный отчёт](screenshots/ui-consistency/repair2/goal-export-alias-report.txt)
+[Исходный отчёт](../screenshots/ui-consistency/repair2/goal-export-alias-report.txt)
 сохранён без изменения. Такое же поведение HEAD не отменяет C1.
 
 ### Минимальный guard и contracts
@@ -485,7 +485,7 @@ Non-md alias сохраняет skip/overwrite/cancel. Прежние race/versi
   **2 failed** — оба IPC ошибочно возвращают `ok: true`.
 
 Все raw logs, включая первоначальную ошибку oracle, сохранены как переносимые
-`.txt` в [repair2/](screenshots/ui-consistency/repair2/). Failed IPC attachments
+`.txt` в [repair2/](../screenshots/ui-consistency/repair2/). Failed IPC attachments
 сохранены отдельно в
 `/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-repair2/red-ipc-artifacts/`.
 
@@ -526,7 +526,7 @@ Renderer/preload entrypoints остались прежними.
 | `npm run format:check` после обновления evidence manifest | PASS |
 | `node "$D1/verify-evidence.mjs"` и `git diff --check` | PASS |
 
-`final-*.txt` находятся в [repair2/](screenshots/ui-consistency/repair2/).
+`final-*.txt` находятся в [repair2/](../screenshots/ui-consistency/repair2/).
 Здесь `D=/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui17-repair2`,
 `D1` — папка `ui17-repair1` того же временного root.
 Переносимый verifier из §7 используется без изменения алгоритма:
@@ -541,7 +541,7 @@ docs17 сохраняет исходный SHA-256; Git history, version/depende
 
 `explorer.spec.ts:560`, первый `choose(root)` на строке 566:
 `top.mmd` отсутствует 15000 ms (`choose:557`), хотя tree имеет ожидаемый root.
-[Error context](screenshots/ui-consistency/repair2/final-explorer-error-context.txt)
+[Error context](../screenshots/ui-consistency/repair2/final-explorer-error-context.txt)
 показывает alert «Каталог меняется слишком быстро. Повторите загрузку.».
 Это состояние `busy`; `explorerStore.load` ограничивает повторные чтения тремя
 попытками при dirty/revision invalidation. Snapshot локализует наблюдаемый
@@ -558,7 +558,7 @@ docs17 сохраняет исходный SHA-256; Git history, version/depende
 
 ### Остаточные ограничения
 
-Прочитан [отчёт независимого causal scout](screenshots/ui-consistency/repair2/causal-report.txt):
+Прочитан [отчёт независимого causal scout](../screenshots/ui-consistency/repair2/causal-report.txt):
 **BLOCKED; исторический Save As missing остаётся UNKNOWN C7/C8**.
 Внешняя cold/warm startup matrix дала 32 успешных случая, но это replacement probes,
 не тот же failed run и не запуск исходного Vitest full suite.
@@ -736,8 +736,8 @@ SaveAs → delete → `fileMissing`. На каждую версию — 4×16 н
 ### Evidence, вывод и направление дальнейшей работы
 
 Raw traces, summaries и исходные диагностические scripts сохранены в
-[diagnostics/](screenshots/ui-consistency/diagnostics/).
-[identity.json](screenshots/ui-consistency/diagnostics/identity.json)
+[diagnostics/](../screenshots/ui-consistency/diagnostics/).
+[identity.json](../screenshots/ui-consistency/diagnostics/identity.json)
 содержит SHA-256 и исходные пути. Scripts сохранены как `.txt`, чтобы evidence
 не попадали под `*.log` ignore и не становились частью production/test tooling.
 
@@ -774,7 +774,7 @@ SHA-256 всех 27 новых evidence files совпали, файлы не и
 
 ## 10. Repair 3/5: подготовительная фаза до production approval
 
-Сохранён единый [execution plan](19-watcher-stability-plan.md) с дословными
+Сохранён единый [execution plan](../19-watcher-stability-plan/README.md) с дословными
 исходными запросами, неизменными C1–C9 и D1–D6, scope reconciliation и
 условно согласованным design. Это тот же Repair 3/5, не новый счётчик.
 План — не доказательство goal; backend production approval ещё не получен.
@@ -831,7 +831,7 @@ cleanup defect. Cleanup assertions будут выполнены после ра
 оба новых unit files, которые штатный node typecheck явно не включает.
 Первый shell command не начал Vitest из-за опечатки в пути stdout; путь исправлен,
 после чего выполнен один содержательный red run. Повтора до PASS не было.
-Логи сохранены в [repair3/](screenshots/ui-consistency/repair3/), без `*.log`.
+Логи сохранены в [repair3/](../screenshots/ui-consistency/repair3/), без `*.log`.
 
 Main: 4 failed / 4 passed; store: 15 failed / 6 passed. Red подтверждает
 закрытие healthy subscription и потерю pending publish, отсутствие follow-up
@@ -857,7 +857,7 @@ Source manifest прежнего проверенного build не подме�
 Перед добавлениями вновь сверены 450 baseline paths: delta только docs18.
 Snapshot полного прежнего source, включая `FileWatcher`, `docHandlers`,
 `FileService`, `DocumentRegistry`, `SerialQueue`, store и старые tests, сохранён
-с SHA-256 в [native-red-before-source.txt](screenshots/ui-consistency/repair3/native-red-before-source.txt).
+с SHA-256 в [native-red-before-source.txt](../screenshots/ui-consistency/repair3/native-red-before-source.txt).
 Это сохранение текущего source до corrective implementation, не реконструкция
 исторического failed run.
 
@@ -911,11 +911,11 @@ create/delete после close: late publications=0, открытых native han
 
 Полные исходные stdout/stderr сохранены:
 
-- [policy terminal-after-reader red](screenshots/ui-consistency/repair3/red-policy-terminal-after-reader.txt);
-- [D5 raw run](screenshots/ui-consistency/repair3/red-save-as-native-delivery.txt);
-- [native control trace](screenshots/ui-consistency/repair3/native-control-trace.txt);
-- [suppressed trace](screenshots/ui-consistency/repair3/native-suppressed-trace.txt);
-- [проверенная сводка trace](screenshots/ui-consistency/repair3/native-red-trace-summary.txt).
+- [policy terminal-after-reader red](../screenshots/ui-consistency/repair3/red-policy-terminal-after-reader.txt);
+- [D5 raw run](../screenshots/ui-consistency/repair3/red-save-as-native-delivery.txt);
+- [native control trace](../screenshots/ui-consistency/repair3/native-control-trace.txt);
+- [suppressed trace](../screenshots/ui-consistency/repair3/native-suppressed-trace.txt);
+- [проверенная сводка trace](../screenshots/ui-consistency/repair3/native-red-trace-summary.txt).
 
 Команды этой стадии:
 
@@ -942,7 +942,7 @@ CF timing. Прежний Save As failure остаётся **UNKNOWN**, D5/goal 
 Все прежние логи, captures, docs17, production и старые assertions сохранены.
 Финальная сверка 450 baseline paths, прежних evidence hashes, docs17 и
 `git diff --check` прошла. Store diff содержит только новый case.
-Identity этой стадии — [native-red-phase-identity.txt](screenshots/ui-consistency/repair3/native-red-phase-identity.txt);
+Identity этой стадии — [native-red-phase-identity.txt](../screenshots/ui-consistency/repair3/native-red-phase-identity.txt);
 прежний `policy-phase-identity.txt` остаётся историческим, его hashes плана/store
 относятся к предыдущей передаче red-фазы.
 
@@ -951,17 +951,17 @@ Identity этой стадии — [native-red-phase-identity.txt](screenshots/u
 Parent разрешил production implementation в том же **Repair 3/5**.
 До production edits обновлены только execution/status части docs19; §1,
 §3 (C1–C9), §4 (D1–D6) сверены побайтово с
-[approved-before-plan.txt](screenshots/ui-consistency/repair3/approved-before-plan.txt).
+[approved-before-plan.txt](../screenshots/ui-consistency/repair3/approved-before-plan.txt).
 Исходный docs17 и baseline 450 paths сохранены.
 
 Выбор 250 ms основан на независимом preproduction scout, не на повторе benchmark
 исполнителем. Переносимые копии raw results, summaries, scripts и diagnostic
-modules — [preprod/](screenshots/ui-consistency/repair3/preprod/);
+modules — [preprod/](../screenshots/ui-consistency/repair3/preprod/);
 mapping исходных имён и SHA-256 — `portable-identity.txt`.
 `sources.json` внутри набора относится к прежнему source, diagnostic adapter —
 не production patch. Скопированные `root-symlink*.jsonl` содержат **scout failures**.
 Inline guard controls архитектора отдельно описаны в
-[architect-guard-handoff.txt](screenshots/ui-consistency/repair3/architect-guard-handoff.txt)
+[architect-guard-handoff.txt](../screenshots/ui-consistency/repair3/architect-guard-handoff.txt)
 как сведения, переданные parent из tool history архитектурной сессии, не как
 новый запуск или несуществующий raw artifact. Initial import failure и exit 143
 зависшего probe не объявлены app failure/PASS.
@@ -1025,9 +1025,9 @@ Symlink focused trace: natural root/branch unavailable+close примерно
 Проверены docId/path/binding, возрастание observation version, единственная
 publication и отсутствие late publications после close.
 Полный trace и проверенная сводка:
-[green-native-trace.txt](screenshots/ui-consistency/repair3/green-native-trace.txt),
-[green-suppressed-trace.txt](screenshots/ui-consistency/repair3/green-suppressed-trace.txt),
-[green-trace-summary.txt](screenshots/ui-consistency/repair3/green-trace-summary.txt).
+[green-native-trace.txt](../screenshots/ui-consistency/repair3/green-native-trace.txt),
+[green-suppressed-trace.txt](../screenshots/ui-consistency/repair3/green-suppressed-trace.txt),
+[green-trace-summary.txt](../screenshots/ui-consistency/repair3/green-trace-summary.txt).
 Новый real-FS case также прошёл automatic rename → Main rebind → partial write
 → final content → delete без native delivery и без forced reconciliation.
 
@@ -1056,12 +1056,12 @@ Full source E2E: **172 PASS / 1 optional packaged skip**, 5,4 min, без retrie
 env -u CI MDE_PACKAGED_EXECUTABLE=/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-repair3-policy/not-a-packaged-executable npm run test:e2e
 ```
 
-Raw log: [final-e2e.txt](screenshots/ui-consistency/repair3/final-e2e.txt).
+Raw log: [final-e2e.txt](../screenshots/ui-consistency/repair3/final-e2e.txt).
 Script выполнил source build и Playwright, не package/release build. Единственный
 skip — `tests/e2e/packaged.spec.ts`, отсутствующий executable проверен до запуска.
 
 В настоящем Electron сняты **33 новых PNG и два JSON geometry**:
-[repair3/after/](screenshots/ui-consistency/repair3/after/).
+[repair3/after/](../screenshots/ui-consistency/repair3/after/).
 Повторно использованы capture scripts Repair 0; команды:
 
 ```sh
@@ -1077,7 +1077,7 @@ node "$D/verify-geometry.mjs"
 Снимки identity до/после GUI побайтово совпали:
 `capture-start-identity.txt`, `capture-end-identity.txt`.
 Portable scripts и raw logs сохранены в `repair3/`; capture manifest —
-[capture-manifest.txt](screenshots/ui-consistency/repair3/capture-manifest.txt).
+[capture-manifest.txt](../screenshots/ui-consistency/repair3/capture-manifest.txt).
 Исторические 66 PNG и их before/after association не изменены.
 
 Geometry verifier подтвердил стабильные 0→1→0 boundaries при 1280/720,
@@ -1085,8 +1085,8 @@ zoom 1/1.5, совпадение с Repair 0 after, отсутствие loading
 light/dark и ru/en состояния. Узкие preview: 161, 111 и 29,104 px.
 Первый запуск verifier завершился `SyntaxError: missing ) after argument list`;
 исправлен только script, assertions сохранены. Оба лога сохранены:
-[final-geometry.txt](screenshots/ui-consistency/repair3/final-geometry.txt),
-[final-geometry-corrected.txt](screenshots/ui-consistency/repair3/final-geometry-corrected.txt).
+[final-geometry.txt](../screenshots/ui-consistency/repair3/final-geometry.txt),
+[final-geometry-corrected.txt](../screenshots/ui-consistency/repair3/final-geometry-corrected.txt).
 Capture scripts выдали Node `MODULE_TYPELESS_PACKAGE_JSON` warning при прямом
 импорте helpers.ts; capture завершился с exit 0, package.json не менялся.
 
@@ -1108,9 +1108,9 @@ format check хранится отдельно от manifest, чтобы не с
 - `node "$D/verify-evidence.mjs"` — PASS: 202 source entries, 105 capture files
   (99 PNG и 6 JSON), 183 portable files, 102 build files; baseline 450,
   historical hashes, red assertions, immutable sections, ссылки и `git diff --check`.
-  [Raw log](screenshots/ui-consistency/repair3/final-evidence.txt).
+  [Raw log](../screenshots/ui-consistency/repair3/final-evidence.txt).
 - `npm run format:check` — PASS после форматирования нового source.json и
-  geometry JSON. [Raw log](screenshots/ui-consistency/repair3/final-format-evidence.txt).
+  geometry JSON. [Raw log](../screenshots/ui-consistency/repair3/final-format-evidence.txt).
 - `git diff --check` — PASS; production diff повторно просмотрен.
 
 ### Ограничения и независимые gates
@@ -1134,13 +1134,13 @@ staged write. Эти успешные suites не закрывают найде�
 
 До production correction сохранены:
 
-- [Independent evidence](screenshots/ui-consistency/repair4/independent/):
+- [Independent evidence](../screenshots/ui-consistency/repair4/independent/):
   исходный script, failed log, successful checks и source/build identity tester;
   20 копий побайтово сверены, mapping/SHA-256 —
-  [independent-identity.txt](screenshots/ui-consistency/repair4/independent-identity.txt).
+  [independent-identity.txt](../screenshots/ui-consistency/repair4/independent-identity.txt).
 - Исходный `FileWatcher`, прежний manifest, полный working-tree identity/diff/status
   и docs19 в `repair4/`. HEAD и docs17 неизменны.
-- [Provenance](screenshots/ui-consistency/repair4/provenance.txt): reviewer finding
+- [Provenance](../screenshots/ui-consistency/repair4/provenance.txt): reviewer finding
   передан inline; отдельного raw artifact/source hash reviewer нет.
   Native appearance flow reviewer прочитал, но не запускал; это не названо
   независимым runtime evidence.
@@ -1153,21 +1153,21 @@ delivery. Новый ENOENT равен stale processed stamp, поэтому rea
 публичные begin/finish boundaries, подавляя только callback `fs.watch`.
 
 Неизменённый external probe повторён до fix: **exit 1**,
-[external-red.txt](screenshots/ui-consistency/repair4/external-red.txt).
+[external-red.txt](../screenshots/ui-consistency/repair4/external-red.txt).
 Delay 600 ms: после delete 1051,719 ms наблюдения, 4 stat, 0 content reads,
 0 events. Control delay 0: single missing через 492,485 ms после delete.
 Actual close promises завершились, native handles=0.
 
 Новые repository regressions до fix: **8 failures / 2 positive controls**,
-[red-coherence.txt](screenshots/ui-consistency/repair4/red-coherence.txt).
+[red-coherence.txt](../screenshots/ui-consistency/repair4/red-coherence.txt).
 Source/tests hashes на red-фазе —
-[red-identity.txt](screenshots/ui-consistency/repair4/red-identity.txt).
+[red-identity.txt](../screenshots/ui-consistency/repair4/red-identity.txt).
 Assertions/timeouts после red не менялись.
 
 ### Минимальная correction
 
 Production изменён только `src/main/services/FileWatcher.ts` относительно Repair 3;
-отдельный [diff](screenshots/ui-consistency/repair4/production-diff.txt): +22/−7 строк.
+отдельный [diff](../screenshots/ui-consistency/repair4/production-diff.txt): +22/−7 строк.
 
 - Processed/candidate cache хранит вместе со stamp результат existence sample.
 - Локальный `confirmExistence` очищает только cache, противоречащий подтверждённому
@@ -1205,7 +1205,7 @@ absence of duplicates/late publications и actual close с нулём native han
 single-flight/staged-failure tests сохранены и повторно выполнены.
 
 После correction неизменённый external probe: **exit 0**,
-[external-green.txt](screenshots/ui-consistency/repair4/external-green.txt).
+[external-green.txt](../screenshots/ui-consistency/repair4/external-green.txt).
 Control delay 0: missing через **494,583 ms** после delete;
 delay 600: **388,587 ms**, один content read, одна publication, actual close
 завершён, handles=0. Сам script сохраняет прежнее окно наблюдения 1050 ms;
@@ -1233,7 +1233,7 @@ node /private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-inde
 
 Full source E2E: **172 PASS / 1 optional packaged skip**, 5,4 min,
 без CI retries и packaged executable. Raw log —
-[final-e2e.txt](screenshots/ui-consistency/repair4/final-e2e.txt).
+[final-e2e.txt](../screenshots/ui-consistency/repair4/final-e2e.txt).
 Команда:
 
 ```sh
@@ -1245,7 +1245,7 @@ env -u CI MDE_PACKAGED_EXECUTABLE=/private/var/folders/y4/mld601d52p97t206c206lk
 Новых captures нет: все 99 PNG сохранены историческими.
 Renderer/preload/shared source и renderer/preload build побайтово совпали
 с Repair 3. Новый Main build/source зафиксирован отдельно:
-[build-identity.txt](screenshots/ui-consistency/repair4/build-identity.txt),
+[build-identity.txt](../screenshots/ui-consistency/repair4/build-identity.txt),
 SHA-256 aggregate `6794bcf2aa15eb0c4ef9041f0de7077e2736b8dcb074fd166ecc799379fe429d`.
 Он не выдаётся за build 33 captures Repair 3: `currentCaptureManifest` сохранён,
 новое поле `testedBuildManifest` указывает на Repair 4.
@@ -1254,18 +1254,18 @@ SHA-256 aggregate `6794bcf2aa15eb0c4ef9041f0de7077e2736b8dcb074fd166ecc799379fe4
 204 source entries, 232 portable files, все 99 исторических PNG, UI byte identity,
 baseline 450 и сохранность прежних файлов Repair 3, red tests без изменения,
 docs17/docs19 §1/§3/§4, ссылки, nonignore и `git diff --check`.
-[Raw log](screenshots/ui-consistency/repair4/final-evidence.txt).
+[Raw log](../screenshots/ui-consistency/repair4/final-evidence.txt).
 Script перед запуском скопирован из `repair4/verify-evidence.mjs.txt`;
 build identity — неизменённым `repair3/build-identity.mjs.txt`, manifest —
 `repair4/finalize-manifest.mjs.txt`. Все команды выполнялись из корня repository.
 Итоговый FileWatcher SHA-256:
 `a4fdc0108cb604828d9dba6e1ca2dddf4c138dba0ffb01c64399db0253fb5f71`.
 Повторный `npm run format:check` после обновления manifest — PASS,
-[final-format-evidence.txt](screenshots/ui-consistency/repair4/final-format-evidence.txt).
+[final-format-evidence.txt](../screenshots/ui-consistency/repair4/final-format-evidence.txt).
 Последующий повтор evidence verifier и `git diff --check` также прошёл.
 
 Также повторён `node "$D/verify-geometry.mjs"` из Repair 3 — PASS на исторических
-captures, [raw log](screenshots/ui-consistency/repair4/historical-geometry.txt).
+captures, [raw log](../screenshots/ui-consistency/repair4/historical-geometry.txt).
 Фраза «33 новых PNG» в неизменённом raw output относится к Repair 3, не Repair 4.
 Production diff +22/−7 повторно просмотрен; никаких изменений dependencies,
 версии, Git state/history или package/release builds/AppImage не выполнялось.
@@ -1290,14 +1290,14 @@ Repair 5, затем hard stop при недостигнутом acceptance.
 
 Independent Repair 4: focused 161, static и source E2E 172 / 1 optional skip PASS,
 но full unit — **445 PASS / 1 FAIL**: natural root test ожидал `rejected` за 1000 ms,
-получил `[]`. Сохранён [failed unit log](screenshots/ui-consistency/repair5/independent/unit.txt).
+получил `[]`. Сохранён [failed unit log](../screenshots/ui-consistency/repair5/independent/unit.txt).
 Старый test печатал trace только после assertion; исторический schedule **UNKNOWN**.
 Passing diagnostic не восстанавливает его. Сравнение source closure показывает,
 что FileWatcher не импортируется этим test, но не доказывает PRE_EXISTING/ENV.
 
 До изменения tests сохранены 35 independent/scout файлов:
-[mapping/hashes](screenshots/ui-consistency/repair5/portable-identity.txt),
-[provenance](screenshots/ui-consistency/repair5/provenance.txt).
+[mapping/hashes](../screenshots/ui-consistency/repair5/portable-identity.txt),
+[provenance](../screenshots/ui-consistency/repair5/provenance.txt).
 Scout initial identity checker ошибочно трактовал null/deleted file и использовал
 другой режим git status; initial failure и corrected result сохранены. Это harness
 failure, не app defect. Corrected identity подтверждает прежние 634 paths.
@@ -1367,15 +1367,15 @@ docs19 §1 (original user verbatim), C1–C9 §3, D1–D6 §4 и docs17 не п�
 Первый refined symlink run: **6 PASS**. В полном unit run guarded получил
 CLOSED, tasks=0, handles=0; unguarded — failed close1000, CLOSING, tasks=3, handles=1.
 Ожидаемый unguarded failure не переписан как успешный close:
-[controlled-unguarded-red.txt](screenshots/ui-consistency/repair5/controlled-unguarded-red.txt),
-[controlled-guarded-green.txt](screenshots/ui-consistency/repair5/controlled-guarded-green.txt),
-[summary](screenshots/ui-consistency/repair5/controlled-summary.txt).
+[controlled-unguarded-red.txt](../screenshots/ui-consistency/repair5/controlled-unguarded-red.txt),
+[controlled-guarded-green.txt](../screenshots/ui-consistency/repair5/controlled-guarded-green.txt),
+[summary](../screenshots/ui-consistency/repair5/controlled-summary.txt).
 Это извлечённые JSON records из `final-unit.txt`, не дополнительные executions.
 Отдельно проверен порядок trace во всех четырёх lifecycle cases:
 automatic publication → read → unavailable, все close settled.
 Natural root/branch publication примерно за 86,7/84,0 ms;
 suppressed root/branch — 325,3/325,0 ms, unavailable — 356,6/357,0 ms.
-[Проверенная сводка](screenshots/ui-consistency/repair5/lifecycle-summary.txt).
+[Проверенная сводка](../screenshots/ui-consistency/repair5/lifecycle-summary.txt).
 
 Команды из корня repository; raw logs в `repair5/`:
 
@@ -1395,7 +1395,7 @@ scoped config — неизменённая копия `repair4/tsconfig.tests.js
 Full unit выполнен один раз после refinement, без repeat-until-PASS.
 Full source E2E: **172 PASS / 1 optional packaged skip**, 5,4 min,
 без CI retries и с проверенным отсутствующим executable.
-[Raw log](screenshots/ui-consistency/repair5/final-e2e.txt):
+[Raw log](../screenshots/ui-consistency/repair5/final-e2e.txt):
 
 ```sh
 env -u CI MDE_PACKAGED_EXECUTABLE=/private/var/folders/y4/mld601d52p97t206c206lk940000gn/T/opencode/ui19-repair5/not-a-packaged-executable npm run test:e2e
@@ -1405,27 +1405,27 @@ env -u CI MDE_PACKAGED_EXECUTABLE=/private/var/folders/y4/mld601d52p97t206c206lk
 
 До doc/evidence finalization сверены baseline634: изменены только execution plan
 и целевой test; все production hashes совпали. Final diff tests просмотрен:
-[test-diff.txt](screenshots/ui-consistency/repair5/test-diff.txt).
+[test-diff.txt](../screenshots/ui-consistency/repair5/test-diff.txt).
 Final build/manifest проверены: все production hashes и полный build побайтово
 совпали с Repair 4; UI source/build совпали с capture Repair 3.
 Все прежние 99 PNG сохраняются историческими, нового capture нет.
 Повторный `node "$D/verify-geometry.mjs"` (неизменённый script Repair 3) — PASS:
-[historical-geometry.txt](screenshots/ui-consistency/repair5/historical-geometry.txt).
+[historical-geometry.txt](../screenshots/ui-consistency/repair5/historical-geometry.txt).
 Фраза «33 новых PNG» в этом raw output относится к Repair 3, не к Repair 5.
 
 `node "$D/verify-evidence.mjs"` — PASS: 205 source entries, 296 portable files,
 99 исторических PNG; baseline634/450 и pre-existing files, docs17/docs19 §1/§3/§4,
 ссылки/nonignore и `git diff --check`.
-[Raw log](screenshots/ui-consistency/repair5/final-evidence.txt).
+[Raw log](../screenshots/ui-consistency/repair5/final-evidence.txt).
 Source build aggregate не изменился:
 `6794bcf2aa15eb0c4ef9041f0de7077e2736b8dcb074fd166ecc799379fe429d`.
-[Build identity](screenshots/ui-consistency/repair5/build-identity.txt) получена
+[Build identity](../screenshots/ui-consistency/repair5/build-identity.txt) получена
 неизменённым `repair3/build-identity.mjs.txt`; актуальные scripts
 `repair5/finalize-manifest.mjs.txt` и `repair5/verify-evidence.mjs.txt` перед
 запуском скопированы как `.mjs` в `$D`. Manifest сохраняет прежний capture association;
 testedBuildManifest указывает на новый проверенный snapshot того же build.
 После manifest finalization `npm run format:check` — PASS:
-[final-format-evidence.txt](screenshots/ui-consistency/repair5/final-format-evidence.txt).
+[final-format-evidence.txt](../screenshots/ui-consistency/repair5/final-format-evidence.txt).
 Повтор evidence verifier и `git diff --check` также прошёл. Итоговый scope —
 целевой test, один test helper и docs/evidence; production не изменён.
 

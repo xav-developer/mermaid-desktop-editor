@@ -4,7 +4,7 @@
 `before` — сохранённый build исходного HEAD `2ec17e2`; `after` — изменённые
 исходники **Repair 0**. Repair 1/2 меняют backend recovery/export guards и tests;
 повторного capture не было. В каждой папке 33 PNG и два JSON с DOM geometry.
-Подробный разбор и ограничения — [отчёт](../../18-ui-consistency-verification.md).
+Подробный разбор и ограничения — [отчёт](../../18-ui-consistency-verification/README.md).
 
 Repair 3 меняет `explorerStore` и поэтому требует нового capture:
 [`repair3/after/`](repair3/after/) — отдельная серия того же набора из 33 PNG
@@ -75,3 +75,7 @@ Production и build Repair 4 не меняются; новых captures нет. 
 Положительная высота viewport, отсутствие пересечений кнопок, keyboard activation
 всех пяти действий и pointer click Fit проверены в `uiConsistency.spec.ts`.
 Скриншоты сами по себе эти свойства не доказывают.
+
+Исторические `*.txt` evidence сохраняют исходные пути к документам на момент снятия.
+Актуальные пути к документам — `docs/NN-slug/README.md`; при сверке evidence
+используйте эти снимки как исторические, а не как live-ссылки.
