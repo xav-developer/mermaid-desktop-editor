@@ -914,7 +914,7 @@ it.each([
   }
 )
 
-it('snapshot, уже прочитанный до beginWrite, входит в Save outcome и публикуется один раз', async () => {
+it('Save не перезаписывает прочитанную до beginWrite внешнюю версию без Keep', async () => {
   const target = path.join(dir, 'observed.mmd')
   await fs.writeFile(target, 'base')
   const opened = (await openDocument(ctx, target, true))!
@@ -928,7 +928,8 @@ it('snapshot, уже прочитанный до beginWrite, входит в Sav
     return hash
   })
   const log = vi.spyOn(ctx.logger, 'info')
-  const saving = handlers.get(IPC.docSave)!(event, {
+  const write = vi.spyOn(ctx.files, 'writeAtomic')
+  const request: SaveRequest = {
     docId: opened.docId,
     content: 'sent',
     eol: 'lf',
@@ -936,27 +937,35 @@ it('snapshot, уже прочитанный до beginWrite, входит в Sav
     format: 'mermaid',
     expectedHash: opened.hash,
     expectedMtimeMs: opened.mtimeMs
-  })
+  }
+  const saving = handlers.get(IPC.docSave)!(event, request)
   try {
     await checking.promise
     await externalWrite(target, 'external snapshot')
-    // stat и чтение bytes могут пересечь rename; содержимое snapshot проверяется в outcome ниже.
     await vi.waitFor(() =>
       expect(log).toHaveBeenCalledWith(
         'watch.changed',
         expect.objectContaining({ docId: opened.docId.slice(0, 8) })
       )
     )
+    const external = await ctx.files.readTextFile(target)
     proceed.release()
     const result = (await saving) as SaveResult
-    expect(result.ok).toBe(true)
-    if (!result.ok) throw new Error('Save failed')
-    expect(result.watch?.events).toContainEqual(
-      expect.objectContaining({
-        type: 'changed',
-        event: expect.objectContaining({ content: 'external snapshot' })
-      })
-    )
+    expect(write).not.toHaveBeenCalled()
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'CONFLICT',
+      conflict: {
+        exists: true,
+        path: target,
+        content: 'external snapshot',
+        hash: external.hash,
+        mtimeMs: external.mtimeMs,
+        observation: { binding: expect.any(Number), version: expect.any(Number) }
+      }
+    })
+    expect(await fs.readFile(target, 'utf8')).toBe('external snapshot')
+    expect(ctx.recovery.drop).not.toHaveBeenCalled()
     await ctx.registry.operations.run(opened.docId, async () => undefined)
     const sent = vi
       .mocked(ctx.send)
@@ -965,12 +974,60 @@ it('snapshot, уже прочитанный до beginWrite, входит в Sav
           channel === EVENTS.fileChanged && (payload as { content: string }).content === 'external snapshot'
       )
     expect(sent).toHaveLength(1)
+    if (result.ok || result.canceled || !result.conflict) throw new Error('Expected conflict')
+    expect(
+      await handlers.get(IPC.docSave)!(event, {
+        ...request,
+        expectedHash: result.conflict.hash,
+        expectedMtimeMs: result.conflict.mtimeMs
+      })
+    ).toMatchObject({ ok: true, watch: { events: [] } })
+    expect(write).toHaveBeenCalledTimes(1)
     expect(await fs.readFile(target, 'utf8')).toBe('sent')
   } finally {
     proceed.release()
     await saving
   }
 })
+
+it.each(['hash', 'mtime', 'appeared'] as const)(
+  'Save проверяет последнюю версию цели в beginWrite (%s)',
+  async (change) => {
+    const target = path.join(dir, 'rechecked.mmd')
+    const stamp = new Date(100_000)
+    await fs.writeFile(target, 'base')
+    await fs.utimes(target, stamp, stamp)
+    const opened = (await openDocument(ctx, target, true))!
+    if (change === 'appeared') await fs.unlink(target)
+    const begin = ctx.watcher.beginWrite.bind(ctx.watcher)
+    vi.spyOn(ctx.watcher, 'beginWrite').mockImplementationOnce(async (...args) => {
+      // Даже совпадение с отправленным текстом до writeAtomic не означает собственную запись.
+      if (change === 'mtime') await fs.utimes(target, stamp, new Date(200_000))
+      else {
+        await fs.writeFile(target, 'sent')
+        await fs.utimes(target, stamp, stamp)
+      }
+      return begin(...args)
+    })
+    const write = vi.spyOn(ctx.files, 'writeAtomic')
+    const result = await handlers.get(IPC.docSave)!(event, {
+      docId: opened.docId,
+      content: 'sent',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid',
+      expectedHash: opened.hash,
+      expectedMtimeMs: opened.mtimeMs
+    })
+    expect(write).not.toHaveBeenCalled()
+    const disk = await ctx.files.readTextFile(target)
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'CONFLICT',
+      conflict: { content: disk.content, hash: disk.hash, mtimeMs: disk.mtimeMs }
+    })
+  }
+)
 
 it('Save As сохраняет наблюдения до завершения recent-files, а не только writeAtomic', async () => {
   const target = path.join(dir, 'target.mmd')

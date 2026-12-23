@@ -20,6 +20,8 @@ export type WatcherEvent = WatcherChange & { observation: FileObservationVersion
 
 export interface LocalWrite {
   entry: WatchEntry
+  /** Последнее чтение самой цели, включая совпавший hash; null — подтверждённое отсутствие. */
+  target?: { file: TextFileData; observation: FileObservationVersion } | null
   staged: boolean
   created: boolean
   expectedHash: string
@@ -236,6 +238,7 @@ export class FileWatcher {
   }
 
   private confirmExistence(entry: WatchEntry, exists: boolean): void {
+    if (!exists && entry.write) entry.write.target = null
     // Read/native/write может подтвердить переход между ticks, даже при уже обновлённом missing.
     // Не заменяем pre-read stamp: инвалидируем только противоречащий cache.
     if (entry.processedMetadata && entry.processedMetadata.exists !== exists)
@@ -590,16 +593,24 @@ export class FileWatcher {
     entry.identity = file.identity
     const appeared = entry.missing
     entry.missing = false
-    if (!appeared && file.hash === entry.knownHash) return
-    entry.knownHash = file.hash
-    entry.lastMtimeMs = file.mtimeMs
-    entry.lastSize = file.size
-    this.logger.info('watch.changed', { docId: docId.slice(0, 8), size: file.size })
-    this.publish(
-      entry,
-      { type: appeared ? 'appeared' : 'changed', file },
-      file.hash === entry.write?.expectedHash
-    )
+    let observation: FileObservationVersion | undefined
+    if (appeared || file.hash !== entry.knownHash) {
+      entry.knownHash = file.hash
+      entry.lastMtimeMs = file.mtimeMs
+      entry.lastSize = file.size
+      this.logger.info('watch.changed', { docId: docId.slice(0, 8), size: file.size })
+      observation = this.publish(
+        entry,
+        { type: appeared ? 'appeared' : 'changed', file },
+        file.hash === entry.write?.expectedHash
+      )
+    }
+    if (entry.write) {
+      entry.write.target = {
+        file,
+        observation: observation ?? { binding: entry.binding, version: ++this.sequence }
+      }
+    }
   }
 
   private handleMissing(entry: WatchEntry, reason: 'deleted' | 'renamed' = 'deleted'): void {
