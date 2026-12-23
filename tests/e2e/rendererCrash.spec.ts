@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { launchApp, setContent, state, waitForRender } from './helpers'
+import { launchApp, setContent, state, waitForMainWindow, waitForRender } from './helpers'
 
 test('сбой главного renderer: сессия, recovery, очередь открытия и один watcher', async () => {
   const run = await launchApp()
@@ -40,9 +40,7 @@ test('сбой главного renderer: сессия, recovery, очередь
       contents.forcefullyCrashRenderer()
     }, queued)
     await expect.poll(() => run.page.isClosed()).toBe(true)
-    const windows = () => app.windows().filter((page) => page.url().endsWith('/index.html'))
-    await expect.poll(() => windows().length).toBe(1)
-    const page = windows()[0]!
+    const page = await waitForMainWindow(app)
     await expect(page.getByRole('dialog')).toContainText('Восстановление')
     expect(await page.evaluate((id) => window.api.recovery.read(id), dirtyId)).toMatchObject({
       content: dirty
@@ -125,9 +123,7 @@ test('при повторном сбое выход из диалога не з�
     })
     await crash()
     await expect.poll(() => run.page.isClosed()).toBe(true)
-    const replacement = () => run.app.windows().find((page) => page.url().endsWith('/index.html'))
-    await expect.poll(() => Boolean(replacement())).toBe(true)
-    await expect(replacement()!.locator('.app')).toBeVisible()
+    await waitForMainWindow(run.app)
     await crash()
     await expect
       .poll(() => run.app.evaluate(() => (globalThis as unknown as { crashButtons?: string[] }).crashButtons))
