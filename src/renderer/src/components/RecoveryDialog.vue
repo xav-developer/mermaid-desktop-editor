@@ -1,14 +1,33 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
 import { t, language } from '../i18n'
 import BaseDialog from './BaseDialog.vue'
 import type { RecoveryEntryMeta } from '@shared/ipc'
 
-defineProps<{ entries: RecoveryEntryMeta[] }>()
+const props = defineProps<{ entries: RecoveryEntryMeta[] }>()
 const emit = defineEmits<{
   restore: [entry: RecoveryEntryMeta]
   discard: [entry: RecoveryEntryMeta]
   close: []
 }>()
+
+const listRef = ref<HTMLUListElement | null>(null)
+watch(
+  () => props.entries.length,
+  async () => {
+    const list = listRef.value
+    const focused = document.activeElement
+    if (!list || !focused || !list.contains(focused)) return
+    const index = [...list.children].findIndex((row) => row.contains(focused))
+    await nextTick()
+    if (focused.isConnected || document.activeElement !== document.body) return
+    const neighbor = list.children[index] ?? list.lastElementChild
+    const target =
+      neighbor?.querySelector<HTMLButtonElement>('button:enabled') ??
+      list.closest('[role="dialog"]')?.querySelector<HTMLButtonElement>('.dialog__close')
+    target?.focus()
+  }
+)
 
 function formatTime(timestamp: number): string {
   if (!timestamp) return ''
@@ -21,7 +40,7 @@ function formatTime(timestamp: number): string {
     <p style="margin-top: 0">
       {{ t('recoveryIntro') }}
     </p>
-    <ul class="dialog__list">
+    <ul ref="listRef" class="dialog__list">
       <li v-for="entry in entries" :key="entry.docId" class="dialog__list-item">
         <div>
           <div>

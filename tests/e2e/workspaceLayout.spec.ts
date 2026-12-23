@@ -239,6 +239,72 @@ test('табы: без селектора, горизонтальный дост
   }
 })
 
+test('после Delete и Backspace стрелки работают без повторного выбора вкладки', async () => {
+  const run = await launchApp()
+  const { page } = run
+  const tabs = page.getByRole('tab')
+  const create = page.getByRole('button', { name: 'Новый документ', exact: true })
+  try {
+    for (const key of ['Delete', 'Backspace']) {
+      await create.click()
+      await create.click()
+      await expect(tabs).toHaveCount(3)
+      await tabs.last().press('ArrowLeft')
+      await expect(tabs.nth(1)).toBeFocused()
+      await page.keyboard.press(key)
+      await expect(tabs).toHaveCount(2)
+      await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
+      await expect(tabs.last()).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(tabs.first()).toBeFocused()
+      await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+      await page.keyboard.press('ArrowRight')
+      await expect(tabs.last()).toBeFocused()
+      await page.keyboard.press(key)
+      await expect(tabs).toHaveCount(1)
+      await expect(tabs).toBeFocused()
+      await page.keyboard.press(key)
+      await expect(tabs).toHaveCount(0)
+      await expect(create).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(tabs).toHaveCount(1)
+    }
+  } finally {
+    await run.close()
+  }
+})
+
+test('закрытие не перехватывает фокус в другой области, отмена сохраняет вкладку и фокус', async () => {
+  const run = await launchApp({ env: { MDE_E2E_CONFIRM: 'cancel' } })
+  const { page } = run
+  const tabs = page.getByRole('tab')
+  try {
+    await page.getByRole('button', { name: 'Новый документ', exact: true }).click()
+    await expect(tabs).toHaveCount(2)
+    const settings = page.getByRole('button', { name: 'Настройки', exact: true })
+    // После обработчика вкладки, но до ответа IPC.
+    await settings.evaluate((button) => {
+      document.addEventListener('keydown', () => button.focus(), { once: true })
+    })
+    await tabs.last().press('Delete')
+    await expect(tabs).toHaveCount(1)
+    await expect(settings).toBeFocused()
+
+    await page.locator('.cm-content').fill('flowchart TD\n A-->B')
+    await expect(tabs.locator('.tab__dirty')).toBeVisible()
+    await tabs.press('Backspace')
+    // Второе подтверждение проходит через ту же очередь после первого.
+    const closed = await page.evaluate(() =>
+      (window as unknown as { __MDE_TEST__: { closeAll: () => Promise<boolean> } }).__MDE_TEST__.closeAll()
+    )
+    expect(closed).toBe(false)
+    await expect(tabs).toBeFocused()
+    await expect(tabs.locator('.tab__dirty')).toBeVisible()
+  } finally {
+    await run.close()
+  }
+})
+
 // Диагностика утечки хендлов: печатает активные handle воркера перед его завершением.
 test.afterAll(() => {
   const handles = (process as unknown as { _getActiveHandles: () => unknown[] })._getActiveHandles()
