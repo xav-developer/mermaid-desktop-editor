@@ -1,10 +1,14 @@
 import { EventEmitter } from 'node:events'
+import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppContext } from '../../src/main/ipc/context'
+import { EVENTS, IPC } from '@shared/ipc'
 
 const h = vi.hoisted(() => ({
   app: null as unknown as EventEmitter & { quit: () => void },
-  handle: null as unknown as Record<string, unknown>,
+  ipcHandle: vi.fn(),
+  prompt: vi.fn(),
+  openLog: vi.fn(),
   context: null as unknown as AppContext,
   settingsFlush: vi.fn(),
   loggerFlush: vi.fn(),
@@ -23,7 +27,9 @@ vi.mock('electron', () => ({
   },
   Menu: { setApplicationMenu: vi.fn() },
   session: { defaultSession: {} },
-  dialog: { showErrorBox: vi.fn() }
+  dialog: { showErrorBox: vi.fn(), showMessageBox: h.prompt },
+  shell: { openPath: h.openLog },
+  ipcMain: { handle: h.ipcHandle }
 }))
 vi.mock('../../src/main/security', () => ({
   devServerUrl: vi.fn(),
@@ -34,7 +40,6 @@ vi.mock('../../src/main/security', () => ({
 }))
 vi.mock('../../src/main/menu', () => ({ buildMenu: vi.fn() }))
 vi.mock('../../src/main/window', () => ({ createMainWindow: () => h.createWindow() }))
-vi.mock('../../src/main/ipc/trusted', () => ({ trustedIpc: () => ({ handle: vi.fn() }) }))
 vi.mock('../../src/main/ipc/register', () => ({
   registerIpcHandlers: (ctx: AppContext) => {
     h.context = ctx
@@ -87,7 +92,7 @@ function deferred() {
   return { promise, resolve }
 }
 
-let exits: number, pending: boolean, destroyed: boolean
+let exits: number
 let settings: ReturnType<typeof deferred>, logger: ReturnType<typeof deferred>
 let uncaught: NodeJS.UncaughtExceptionListener[], rejections: NodeJS.UnhandledRejectionListener[]
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
@@ -99,8 +104,6 @@ beforeEach(() => {
   uncaught = process.listeners('uncaughtException')
   rejections = process.listeners('unhandledRejection')
   exits = 0
-  pending = false
-  destroyed = false
   settings = deferred()
   logger = deferred()
   h.settingsFlush.mockReturnValue(settings.promise)
@@ -108,6 +111,7 @@ beforeEach(() => {
   h.load.mockResolvedValue(undefined)
   h.dispose.mockResolvedValue(undefined)
   h.prune.mockResolvedValue(undefined)
+  h.openLog.mockResolvedValue('')
   h.app = Object.assign(new EventEmitter(), {
     setName: vi.fn(),
     setPath: vi.fn(),
@@ -137,42 +141,53 @@ afterEach(() => {
     if (!rejections.includes(listener)) process.removeListener('unhandledRejection', listener)
 })
 
-describe.each(['sync', 'microtask', 'service'] as const)('Quit: window-all-closed %s', (mode) => {
-  async function start(platformName = 'linux') {
-    Object.defineProperty(process, 'platform', { ...platform, value: platformName })
-    h.createWindow.mockImplementation(() => {
-      destroyed = false
-      const win = Object.assign(new EventEmitter(), {
-        webContents: {},
-        isDestroyed: () => destroyed,
-        close: () => {
-          destroyed = true
-          win.emit('closed')
-          const closed = () => h.app.emit('window-all-closed')
-          if (mode === 'sync') closed()
-          else if (mode === 'microtask') queueMicrotask(closed)
-        }
-      })
-      h.requestClose.mockImplementation(() => {
-        pending = true
-        return true
-      })
-      h.handle = {
-        win,
-        requestClose: h.requestClose,
-        isClosePending: () => pending,
-        markAllowClose: () => {
-          pending = false
-        },
-        cancelClose: () => {
-          pending = false
-        }
+async function bootstrap(mode: 'sync' | 'microtask' | 'service', platformName = 'linux') {
+  Object.defineProperty(process, 'platform', { ...platform, value: platformName })
+  h.createWindow.mockImplementation(() => {
+    let destroyed = false
+    let pending = false
+    const win = Object.assign(new EventEmitter(), {
+      webContents: Object.assign(new EventEmitter(), {
+        mainFrame: {},
+        send: vi.fn(),
+        isCrashed: () => false
+      }),
+      isMinimized: () => false,
+      focus: vi.fn(),
+      isDestroyed: () => destroyed,
+      destroy: () => {
+        destroyed = true
+        win.emit('closed')
+      },
+      close: () => {
+        win.destroy()
+        const closed = () => h.app.emit('window-all-closed')
+        if (mode === 'sync') closed()
+        else if (mode === 'microtask') queueMicrotask(closed)
       }
-      return h.handle
     })
-    await import('../../src/main/index')
-    await vi.waitFor(() => expect(h.app.listenerCount('before-quit')).toBe(1))
-  }
+    h.requestClose.mockImplementation(() => {
+      pending = true
+      return true
+    })
+    return {
+      win,
+      requestClose: h.requestClose,
+      isClosePending: () => pending,
+      markAllowClose: () => {
+        pending = false
+      },
+      cancelClose: () => {
+        pending = false
+      }
+    }
+  })
+  await import('../../src/main/index')
+  await vi.waitFor(() => expect(h.app.listenerCount('before-quit')).toBe(1))
+}
+
+describe.each(['sync', 'microtask', 'service'] as const)('Quit: window-all-closed %s', (mode) => {
+  const start = (platformName?: string) => bootstrap(mode, platformName)
 
   it('повторный Quit ждёт общий settings flush и logger flush', async () => {
     await start()
@@ -304,5 +319,161 @@ describe.each(['sync', 'microtask', 'service'] as const)('Quit: window-all-close
     expect(exits).toBe(0)
     logger.resolve()
     await vi.waitFor(() => expect(exits).toBe(1))
+  })
+})
+
+function crash(owner = h.context.getWindow()!.webContents) {
+  owner.emit('render-process-gone', {}, { reason: 'killed', exitCode: 1 })
+}
+
+function ready(sender: Electron.WebContents) {
+  const [, handler] = h.ipcHandle.mock.calls.find(([channel]) => channel === IPC.appReady)!
+  handler({ sender, senderFrame: sender.mainFrame })
+}
+
+describe('восстановление главного renderer', () => {
+  it('отзывает владельца до drain, сохраняет порядок открытия до нового ready и не дублирует подписки', async () => {
+    await bootstrap('sync')
+    const first = h.context.getWindow()!
+    const owner = first.webContents
+    ready(owner)
+    vi.mocked(owner.send).mockClear()
+    const record = h.context.registry.createRecord()
+    const finish = h.context.beginMutation(owner)
+    const watcher = deferred()
+    h.dispose.mockReturnValue(watcher.promise)
+    crash(owner)
+    crash(owner)
+    h.app.emit('activate')
+    h.app.emit('open-file', { preventDefault: vi.fn() }, '/a.mmd')
+    expect(h.context.canMutate(owner)).toBe(false)
+    expect(() => h.context.beginMutation(owner)).toThrow('Window closed')
+    expect(() => ready(owner)).toThrow('Untrusted IPC sender')
+    expect(owner.send).not.toHaveBeenCalled()
+    expect(h.cancelExports).toHaveBeenCalledTimes(1)
+    expect(h.renderDispose).toHaveBeenCalledTimes(1)
+    await Promise.resolve()
+    expect(h.dispose).not.toHaveBeenCalled()
+    finish()
+    await vi.waitFor(() => expect(h.dispose).toHaveBeenCalledTimes(1))
+    expect(h.context.registry.get(record.docId)).toBe(record)
+    expect(h.createWindow).toHaveBeenCalledTimes(1)
+    watcher.resolve()
+    await vi.waitFor(() => expect(h.createWindow).toHaveBeenCalledTimes(2))
+    const next = h.context.getWindow()!.webContents
+    expect(first.isDestroyed()).toBe(true)
+    expect(h.context.registry.all()).toEqual([])
+    expect(h.context.canMutate(owner)).toBe(false)
+    expect(h.context.canMutate(next)).toBe(true)
+    expect(() => ready(owner)).toThrow('Untrusted IPC sender')
+    h.app.emit('second-instance', {}, ['editor', 'b.mmd'], '/work')
+    expect(next.send).not.toHaveBeenCalled()
+    ready(next)
+    ready(next)
+    expect(vi.mocked(next.send).mock.calls).toEqual([
+      [EVENTS.openPaths, ['/a.mmd']],
+      [EVENTS.openPaths, [path.resolve('/work', 'b.mmd')]]
+    ])
+    expect(h.ipcHandle).toHaveBeenCalledTimes(1)
+    expect(h.app.listenerCount('open-file')).toBe(1)
+    expect(h.app.listenerCount('second-instance')).toBe(1)
+    expect(h.prompt).not.toHaveBeenCalled()
+  })
+
+  it('после отмены Quit не теряет хвост очереди при ошибке отправки перед сбоем', async () => {
+    await bootstrap('sync')
+    const owner = h.context.getWindow()!.webContents
+    ready(owner)
+    const send = vi.mocked(owner.send)
+    send.mockClear()
+    h.app.quit()
+    for (const file of ['/a.mmd', '/b.mmd', '/c.mmd']) {
+      h.app.emit('open-file', { preventDefault: vi.fn() }, file)
+    }
+    expect(send).not.toHaveBeenCalled()
+    send
+      .mockImplementationOnce(() => {})
+      .mockImplementationOnce(() => {
+        throw new Error('renderer gone')
+      })
+    h.context.cancelClose()
+    expect(send.mock.calls).toEqual([
+      [EVENTS.openPaths, ['/a.mmd']],
+      [EVENTS.openPaths, ['/b.mmd']]
+    ])
+    crash(owner)
+    await vi.waitFor(() => expect(h.createWindow).toHaveBeenCalledTimes(2))
+    const next = h.context.getWindow()!.webContents
+    ready(next)
+    expect(vi.mocked(next.send).mock.calls).toEqual([
+      [EVENTS.openPaths, ['/b.mmd']],
+      [EVENTS.openPaths, ['/c.mmd']]
+    ])
+  })
+
+  it('повторное падение требует решения, открытие лога ждёт flush; следующий отказ завершает приложение', async () => {
+    await bootstrap('sync')
+    crash()
+    await vi.waitFor(() => expect(h.createWindow).toHaveBeenCalledTimes(2))
+    h.prompt.mockResolvedValueOnce({ response: 1 }).mockResolvedValueOnce({ response: 2 })
+    crash()
+    await vi.waitFor(() => expect(h.loggerFlush).toHaveBeenCalledTimes(1))
+    expect(h.prompt.mock.calls[0]![1].buttons[1]).toContain('Открыть лог')
+    expect(h.openLog).not.toHaveBeenCalled()
+    expect(h.createWindow).toHaveBeenCalledTimes(2)
+    logger.resolve()
+    await vi.waitFor(() => expect(h.createWindow).toHaveBeenCalledTimes(3))
+    expect(h.openLog).toHaveBeenCalledWith(path.join('/profile', 'logs', 'main.log'))
+    settings.resolve()
+    crash()
+    await vi.waitFor(() => expect(exits).toBe(1))
+    expect(h.prompt).toHaveBeenCalledTimes(2)
+    expect(h.createWindow).toHaveBeenCalledTimes(3)
+  })
+
+  it('после пяти минут без сбоев снова разрешён автоматический запуск', async () => {
+    await bootstrap('sync')
+    const clock = vi.spyOn(Date, 'now')
+    try {
+      const now = Date.now()
+      clock.mockReturnValue(now)
+      crash()
+      await vi.waitFor(() => expect(h.createWindow).toHaveBeenCalledTimes(2))
+      clock.mockReturnValue(now + 300_001)
+      crash()
+      await vi.waitFor(() => expect(h.createWindow).toHaveBeenCalledTimes(3))
+      expect(h.prompt).not.toHaveBeenCalled()
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
+  it.each(['до сбоя', 'во время drain', 'во время диалога'])('Quit %s исключает перезапуск', async (when) => {
+    await bootstrap('sync', 'darwin')
+    const answer = deferred()
+    if (when === 'во время диалога') {
+      crash()
+      await vi.waitFor(() => expect(h.createWindow).toHaveBeenCalledTimes(2))
+      h.prompt.mockReturnValueOnce(answer.promise.then(() => ({ response: 0 })))
+    }
+    const finish = h.context.beginMutation(h.context.getWindow()!.webContents)
+    if (when === 'до сбоя') h.app.quit()
+    crash()
+    if (when === 'во время диалога') {
+      finish()
+      await vi.waitFor(() => expect(h.prompt).toHaveBeenCalledTimes(1))
+    }
+    h.app.quit()
+    h.app.emit('activate')
+    if (when !== 'во время диалога') {
+      expect(h.settingsFlush).not.toHaveBeenCalled()
+      finish()
+    }
+    answer.resolve()
+    settings.resolve()
+    logger.resolve()
+    await vi.waitFor(() => expect(exits).toBe(1))
+    expect(h.createWindow).toHaveBeenCalledTimes(when === 'во время диалога' ? 2 : 1)
+    expect(h.requestClose).toHaveBeenCalledTimes(when === 'до сбоя' ? 1 : 0)
   })
 })

@@ -7,7 +7,7 @@ import type { WindowDeps } from '../../src/main/window'
 const h = vi.hoisted(() => ({ choice: vi.fn(), windows: [] as FakeWindow[] }))
 class FakeWindow extends EventEmitter {
   destroyed = false
-  webContents = Object.assign(new EventEmitter(), { send: vi.fn() })
+  webContents = Object.assign(new EventEmitter(), { send: vi.fn(), isCrashed: vi.fn(() => false) })
   constructor() {
     super()
     h.windows.push(this)
@@ -88,4 +88,13 @@ it('ответ renderer во время native fallback не оставляет 
   await vi.advanceTimersByTimeAsync(CLOSE_TIMEOUT_MS)
   expect(vi.getTimerCount()).toBe(0)
   expect(h.windows[0]!.webContents.send).toHaveBeenCalledTimes(1)
+})
+
+it('Quit до render-process-gone не ждёт ответа уже упавшего renderer', () => {
+  const handle = start()
+  const contents = h.windows[0]!.webContents
+  contents.isCrashed.mockReturnValue(true)
+  expect(handle.requestClose()).toBe(false)
+  expect(contents.send).not.toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(0)
 })

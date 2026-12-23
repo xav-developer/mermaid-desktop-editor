@@ -159,6 +159,16 @@ export const messages = {
   wait: ['Подождать', 'Wait'],
   closeWithoutSave: ['Закрыть без сохранения', 'Close without saving'],
   unresponsive: ['Приложение не отвечает', 'Application is not responding'],
+  rendererCrashedAgain: [
+    'За последние пять минут в окне редактора произошло несколько сбоев.',
+    'The editor window has crashed again within five minutes.'
+  ],
+  rendererRecoveryDetail: [
+    'После перезапуска можно восстановить сохранённые снимки. Последние изменения могут в них отсутствовать.',
+    'You can restore saved snapshots after restarting. They may not include your latest changes.'
+  ],
+  restartWindow: ['Перезапустить окно', 'Restart window'],
+  openLogAndRestart: ['Открыть лог и перезапустить окно', 'Open log and restart window'],
   noCloseReply: [
     'Редактор не ответил на запрос сохранения.',
     'The editor did not respond to the save request.'
