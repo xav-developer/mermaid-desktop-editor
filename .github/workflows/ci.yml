@@ -11,26 +11,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  filesystem:
-    name: Filesystem tests (${{ matrix.os }})
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx vitest run tests/unit/fileService.spec.ts tests/unit/fileWatcher.spec.ts tests/unit/docHandlers.spec.ts
-      - name: macOS-only filesystem tests
-        if: matrix.os == 'macos-15'
-        run: npx vitest run tests/unit/fileMetadataCoherence.spec.ts tests/unit/fileMetadataPolicy.spec.ts tests/unit/stagedFileMetadata.spec.ts
-
   quality:
     name: Lint, typecheck, unit
     runs-on: ubuntu-24.04
@@ -47,8 +27,8 @@ jobs:
       - run: npm run test:unit
       - run: npm run format:check
 
-  e2e:
-    name: E2E (${{ matrix.os }})
+  tests:
+    name: Filesystem + E2E (${{ matrix.os }})
     needs: quality
     timeout-minutes: 30
     strategy:
@@ -77,11 +57,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb xclip libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64
-      - run: npm ci
-      - run: ${{ matrix.runner }}
+      - id: install
+        run: npm ci
+      - name: Filesystem tests
+        run: npx vitest run tests/unit/fileService.spec.ts tests/unit/fileWatcher.spec.ts tests/unit/docHandlers.spec.ts
+      - name: macOS-only filesystem tests
+        if: matrix.os == 'macos-15'
+        run: npx vitest run tests/unit/fileMetadataCoherence.spec.ts tests/unit/fileMetadataPolicy.spec.ts tests/unit/stagedFileMetadata.spec.ts
+      # Собираем результаты E2E и при падении файловых тестов. Ошибка любого шага остаётся блокирующей.
+      - name: E2E
+        id: e2e
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: ${{ matrix.runner }}
         shell: bash
       - name: Upload report on failure
-        if: failure()
+        if: failure() && steps.e2e.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-${{ matrix.os }}
