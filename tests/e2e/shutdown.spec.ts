@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { launchApp, setContent, state, waitForRender } from './helpers'
+import { launchApp, setContent, state, waitForMainWindow, waitForRender } from './helpers'
 
 const exec = promisify(execFile)
 type Run = Awaited<ReturnType<typeof launchApp>>
@@ -241,10 +241,7 @@ test.describe('штатный выход main + descendants (PID + start time)',
       ).toBe(1)
       expect(run.app.process().exitCode).toBeNull()
       await run.app.evaluate(({ app }) => app.emit('activate'))
-      await expect
-        .poll(() => run.app.windows().filter((page) => page.url().endsWith('/index.html')).length)
-        .toBe(1)
-      const page = run.app.windows().find((page) => page.url().endsWith('/index.html'))!
+      const page = await waitForMainWindow(run.app)
       await page.waitForFunction(() =>
         Boolean((window as unknown as { __MDE_TEST__?: unknown }).__MDE_TEST__)
       )
@@ -278,9 +275,7 @@ test.describe('штатный выход main + descendants (PID + start time)',
       await expect.poll(() => run.page.isClosed()).toBe(true)
       expect(run.app.process().exitCode).toBeNull()
       await run.app.evaluate(({ app }) => app.emit('activate'))
-      await expect.poll(() => run.app.windows().length).toBeGreaterThan(0)
-      const page = run.app.windows().find((page) => page.url().endsWith('/index.html'))!
-      await page.waitForSelector('.app')
+      const page = await waitForMainWindow(run.app)
       await expect(page.locator('[data-path="before.mmd"]')).toBeVisible()
       await fs.writeFile(path.join(folder, 'after-reopen.mmd'), '')
       await expect(page.locator('[data-path="after-reopen.mmd"]')).toBeVisible()

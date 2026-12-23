@@ -1,5 +1,5 @@
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright'
-import { test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { execFileSync, type ChildProcess } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
@@ -74,6 +74,22 @@ function killAppTree(proc: ChildProcess): void {
   }
 }
 
+export async function waitForMainWindow(app: ElectronApplication): Promise<Page> {
+  await app.firstWindow()
+  const mainPages = () => app.windows().filter((page) => page.url().endsWith('/index.html'))
+  await expect.poll(() => mainPages().length, { intervals: [20, 50, 100] }).toBe(1)
+  const page = mainPages()[0]!
+  await page.waitForSelector('.app')
+  // DOM доступен ещё до ready-to-show, когда нативное окно скрыто.
+  const win = await app.browserWindow(page)
+  try {
+    await expect.poll(() => win.evaluate((window: Electron.BrowserWindow) => window.isVisible())).toBe(true)
+  } finally {
+    await win.dispose()
+  }
+  return page
+}
+
 export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
   const userData = options.userData ?? (await fs.mkdtemp(path.join(os.tmpdir(), 'mde-e2e-user-')))
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mde-e2e-files-'))
@@ -83,8 +99,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     args: [path.resolve(process.cwd(), 'out/main/index.js'), ...(options.args ?? [])],
     env
   })
-  const page = await app.firstWindow()
-  await page.waitForSelector('.app')
+  const page = await waitForMainWindow(app)
   await page.waitForFunction(() => Boolean((window as unknown as { __MDE_TEST__?: unknown }).__MDE_TEST__))
 
   const proc = app.process()
