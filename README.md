@@ -10,10 +10,9 @@
 
 ## Возможности
 
-Этот раздел описывает **текущие исходники**. История изменений версий перечислена
-в CHANGELOG. История проверок — в
-`docs/10-next-improvements-verification/README.md`; исключённые из плана проверки и
-нереализованные обязательства — в `docs/09-next-improvements/README.md`.
+Этот раздел описывает **текущие исходники**. Возможности опубликованной сборки
+могут отличаться. См. [историю изменений](CHANGELOG.md), [отчёт о проверках](docs/10-next-improvements-verification/README.md)
+и [ограничения этапа](docs/09-next-improvements/README.md).
 
 - Редактирование `.mmd` / `.mermaid` с подсветкой синтаксиса, номерами строк, поиском/заменой, автоотступами и Undo/Redo.
 - Только `.mmd` / `.mermaid`: Markdown больше не открывается и не сохраняется, включая пути через aliases на `.md`.
@@ -83,7 +82,7 @@ Enter выполняет то же действие. Имя, иконка и с�
 
 | Платформа | Файл |
 | --- | --- |
-| macOS (Apple Silicon, arm64) | `Mermaid-Desktop-Editor-<версия>-mac-arm64.dmg` (внутри `.app`); локально также доступен zip с `.app` |
+| macOS (Apple Silicon, arm64) | `Mermaid-Desktop-Editor-<версия>-mac-arm64.dmg` (внутри `.app`) |
 | Linux (x86_64) | `Mermaid-Desktop-Editor-<версия>-linux-x86_64.AppImage` |
 | Windows (x86_64) | `Mermaid-Desktop-Editor-<версия>-win-x64.exe` (portable) |
 
@@ -110,17 +109,18 @@ xattr -dr com.apple.quarantine "/Applications/Mermaid Desktop Editor.app"
 
 **Windows.** SmartScreen → «Подробнее» → «Выполнить в любом случае». Portable `.exe` распаковывает ресурсы во временный каталог при запуске — это нормально.
 
-**Linux.** Сделайте файл исполняемым:
+**Linux.** Укажите версию скачанного AppImage и сделайте файл исполняемым:
 
 ```bash
-chmod +x "Mermaid-Desktop-Editor-0.3.0-linux-x86_64.AppImage"
-./"Mermaid-Desktop-Editor-0.3.0-linux-x86_64.AppImage"
+file="Mermaid-Desktop-Editor-0.1.0-linux-x86_64.AppImage"
+chmod +x "$file"
+./"$file"
 ```
 
 AppImage требует FUSE. Если FUSE нет:
 
 ```bash
-./"Mermaid-Desktop-Editor-0.3.0-linux-x86_64.AppImage" --appimage-extract-and-run
+./"$file" --appimage-extract-and-run
 ```
 
 Подпись и notarization описаны как отдельная опция (`.github/workflows/sign.yml`); сертификаты не нужны для локальной сборки.
@@ -167,7 +167,7 @@ npm run dev          # Electron + Vite с HMR
 npm run typecheck    # tsc (main/preload) + vue-tsc (renderer), strict
 npm run lint         # ESLint 10 (flat config)
 npm run format       # Prettier
-npm run test:unit    # Vitest; фактические результаты см. docs/10
+npm run test:unit    # Vitest
 npm run test:e2e     # Playwright + Electron (сборка + E2E)
 npm run build        # typecheck + electron-vite build → out/
 ```
@@ -316,10 +316,14 @@ Windows portable не является installer и не регистрируе�
 
 ## Тестирование
 
-- **История:** после четвёртого repair предыдущего этапа независимые reviewer/tester сообщили PASS, 93 unit и 60 E2E; goal verifier — BLOCKED только по ручному smoke и реальным подписям. Это не результаты нового этапа.
-- **Текущие проверки:** команды, результаты, visual evidence и ограничения — в `docs/18-ui-consistency-verification/README.md`; независимые заключения этапа получаются отдельно.
-- **CI:** `.github/workflows/ci.yml` — lint/typecheck/unit, E2E на macOS/Linux/Windows, матрица сборок.
-- **Ручной smoke:** см. `docs/02-specification/README.md` §16.5.
+[CI](.github/workflows/ci.yml) проверяет код, типы, unit-тесты и форматирование.
+На Linux, Windows и macOS файловые тесты и E2E выполняются отдельными шагами
+одного задания для каждой ОС. При отправке изменений в `main` и ручном запуске
+CI также собирает и проверяет Linux AppImage.
+
+[Релизный workflow](.github/workflows/release.yml) собирает пакеты для трёх ОС
+и публикует их с `SHA256SUMS.txt` через черновик GitHub Release.
+Ручная проверка сборок описана в [спецификации, §16.5](docs/02-specification/README.md).
 
 ```bash
 npm run test:unit
@@ -330,19 +334,12 @@ npm run test:e2e
 
 ## Документы
 
-- `docs/00-business/README.md` — входное ТЗ.
-- `docs/01-analysis/README.md` — анализ ТЗ, риски, решения по открытым вопросам.
-- `docs/02-specification/README.md` — техническая спецификация.
-- `docs/03-traceability/README.md` — трассируемость 100 требований P0.
-- `docs/04-implementation-plan/README.md` — план из 17 этапов.
-- `docs/mermaid-matrix.md` — матрица типов `mermaid@12.2.0`.
-- `docs/05-acceptance-report/README.md` — отчёт о реализации и проверках.
-- `docs/08-improvements-verification/README.md` — история предыдущего этапа.
-- `docs/09-next-improvements/README.md` — неизменяемый план следующего этапа.
-- `docs/10-next-improvements-verification/README.md` — новые результаты и blockers.
-- `docs/17-ui-consistency-plan/README.md` — согласованный неизменяемый план пяти правок.
-- `docs/18-ui-consistency-verification/README.md` — отчёт реализации этих правок.
-- `CHANGELOG.md` — история изменений (Keep a Changelog).
+- [Участие в разработке](CONTRIBUTING.md), [политика безопасности](SECURITY.md), [история изменений](CHANGELOG.md).
+- [Правила ведения документации](docs/README.md) и [хронология проекта](docs/).
+- [ТЗ](docs/00-business/README.md), [анализ](docs/01-analysis/README.md), [спецификация](docs/02-specification/README.md) и [трассировка требований](docs/03-traceability/README.md).
+- [План реализации](docs/04-implementation-plan/README.md) и [отчёт о приёмке](docs/05-acceptance-report/README.md).
+- [Матрица типов диаграмм](docs/mermaid-matrix.md) и [проверки интерфейса](docs/18-ui-consistency-verification/README.md).
+- [Переход на публичный репозиторий](docs/29-public-ci/README.md) и [проверка CI на трёх ОС](docs/30-ci-verification/README.md).
 
 ---
 

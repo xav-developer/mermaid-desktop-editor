@@ -5,7 +5,15 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версионирование — [Semantic Versioning](https://semver.org/lang/ru/).
 
+Даты версий отражают изменения исходного кода. Готовые сборки доступны в [GitHub Releases](https://github.com/xav-developer/mermaid-desktop-editor/releases).
+
 ## [Unreleased]
+
+### Changed
+
+- Репозиторий стал публичным.
+- [Релизный workflow](.github/workflows/release.yml) загружает сборки для трёх ОС в черновик GitHub Release, проверяет артефакты и добавляет `SHA256SUMS.txt` перед публикацией.
+- В [CI](.github/workflows/ci.yml) файловые тесты и E2E выполняются на одном runner для каждой ОС.
 
 ## [0.5.0] — 2026-12-01
 
@@ -225,8 +233,9 @@ Native приёмка новой сборки на Arch Linux/Wayland остаё
   (для максимальной совместимости используйте PNG).
 - Интерфейс на русском языке.
 
-[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.4.0...HEAD
-[0.4.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.2.0...v0.3.0
+[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/bda65ea...main
+[0.5.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/c72e8de...bda65ea
+[0.4.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/bc9355a...c72e8de
+[0.3.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.2.0...bc9355a
 [0.2.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/xav-developer/mermaid-desktop-editor/releases/tag/v0.1.0
