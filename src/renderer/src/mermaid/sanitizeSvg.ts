@@ -57,15 +57,9 @@ export interface SanitizedSvg {
 
 export type SanitizeResult = { ok: true; value: SanitizedSvg } | { ok: false; reason: string }
 
-function isDangerousUrl(value: string): boolean {
-  const trimmed = value.trim().toLowerCase()
-  if (trimmed.startsWith('javascript:')) return true
-  if (trimmed.startsWith('vbscript:')) return true
-  if (trimmed.startsWith('data:text/html')) return true
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return true
-  if (trimmed.startsWith('file:')) return true
-  if (trimmed.startsWith('//')) return true
-  return false
+function isLocalReference(value: string, image: boolean): boolean {
+  const url = value.trim()
+  return url.startsWith('#') || (image && /^data:image\/(?:png|gif|jpeg|webp);base64,/i.test(url))
 }
 
 function sanitizeStyleText(text: string): string {
@@ -84,8 +78,9 @@ function cleanAttributes(element: Element): void {
       element.removeAttribute(attribute.name)
       continue
     }
-    if (name === 'href' || name === 'xlink:href' || name === 'src') {
-      if (isDangerousUrl(value)) {
+    if (attribute.localName.toLowerCase() === 'href' || name === 'src') {
+      const tag = element.localName.toLowerCase()
+      if (!isLocalReference(value, tag === 'image' || tag === 'img')) {
         element.removeAttribute(attribute.name)
       }
     }
@@ -114,6 +109,7 @@ function sanitizeElement(element: Element, insideForeignObject: boolean): void {
 
   if (insideForeignObject) {
     if (element.namespaceURI === 'http://www.w3.org/1999/xhtml' && !FOREIGN_OBJECT_ALLOWED.has(tag)) {
+      for (const child of [...element.children]) sanitizeElement(child, true)
       unwrap(element)
       return
     }
@@ -203,7 +199,7 @@ export function sanitizeSvg(raw: string): SanitizeResult {
 export function hasExternalResources(svg: string): boolean {
   for (const match of svg.matchAll(/(?:href|src)\s*=\s*"([^"]*)"/gi)) {
     const value = match[1] ?? ''
-    if (/^(?:https?:)?\/\//i.test(value)) return true
+    if (!isLocalReference(value, true)) return true
   }
   return /url\(\s*['"]?\s*(?:https?:)?\/\//i.test(svg)
 }
