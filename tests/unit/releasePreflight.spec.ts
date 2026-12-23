@@ -136,6 +136,22 @@ describe('wiring настоящих workflow файлов', () => {
   const release = load(readFileSync('.github/workflows/release.yml', 'utf8'))
   const ci = load(readFileSync('.github/workflows/ci.yml', 'utf8'))
   const sign = load(readFileSync('.github/workflows/sign.yml', 'utf8'))
+  it('все workflow используют согласованные SHA Actions и актуальную сборку Node.js 26', () => {
+    const refs = new Map<string, string>()
+    for (const workflow of [ci, release, sign]) {
+      for (const job of Object.values(workflow.jobs)) {
+        const setup = job.steps.find((step) => step.uses?.startsWith('actions/setup-node@'))
+        expect(setup?.with).toMatchObject({ 'node-version': 26, 'check-latest': true })
+        for (const { uses } of job.steps) {
+          if (!uses) continue
+          expect(uses).toMatch(/^actions\/[\w-]+@[a-f0-9]{40}$/)
+          const name = uses.split('@')[0]!
+          if (!refs.has(name)) refs.set(name, uses)
+          expect(uses).toBe(refs.get(name))
+        }
+      }
+    }
+  })
   it('prepare проверяет CI и передаёт ID draft, тег и SHA во все последующие задания', () => {
     const jobs = release.jobs
     expect(jobs.prepare!['timeout-minutes']).toBe(15)
@@ -145,7 +161,7 @@ describe('wiring настоящих workflow файлов', () => {
       draft_id: '${{ steps.draft.outputs.draft_id }}'
     })
     expect(
-      jobs.prepare!.steps.find((step) => step.uses === 'actions/checkout@v4')!.with!['fetch-depth']
+      jobs.prepare!.steps.find((step) => step.uses?.startsWith('actions/checkout@'))!.with!['fetch-depth']
     ).toBe(0)
     expect(jobs.prepare!.steps.find((step) => step.id === 'preflight')).toMatchObject({
       run: 'node scripts/release-preflight.mjs',
@@ -179,7 +195,10 @@ describe('wiring настоящих workflow файлов', () => {
     const packaged = build!.steps.findIndex((step) => step.run === '${{ matrix.packaged }}')
     expect(packaged).toBeGreaterThanOrEqual(0)
     expect(build!.steps.slice(packaged + 1)).toMatchObject([
-      { uses: 'actions/checkout@v4', with: { ref: '${{ github.sha }}', path: '.release-tools' } },
+      {
+        uses: expect.stringMatching(/^actions\/checkout@/),
+        with: { ref: '${{ github.sha }}', path: '.release-tools' }
+      },
       {
         id: 'upload',
         run: 'node .release-tools/scripts/release-draft.mjs build',
@@ -220,11 +239,11 @@ describe('wiring настоящих workflow файлов', () => {
   })
   it('бинарники не проходят через artifacts; остаются только отчёты Playwright на падении', () => {
     const releaseSteps = Object.values(release.jobs).flatMap((job) => job.steps)
-    expect(releaseSteps.filter((step) => step.uses === 'actions/upload-artifact@v4')).toHaveLength(0)
-    expect(releaseSteps.filter((step) => step.uses === 'actions/download-artifact@v4')).toHaveLength(0)
+    expect(releaseSteps.filter((step) => step.uses?.startsWith('actions/upload-artifact@'))).toHaveLength(0)
+    expect(releaseSteps.filter((step) => step.uses?.startsWith('actions/download-artifact@'))).toHaveLength(0)
 
     const ciSteps = Object.values(ci.jobs).flatMap((job) => job.steps)
-    const uploads = ciSteps.filter((step) => step.uses === 'actions/upload-artifact@v4')
+    const uploads = ciSteps.filter((step) => step.uses?.startsWith('actions/upload-artifact@'))
     expect(uploads).toHaveLength(1)
     expect(uploads[0]!.with).toMatchObject({
       name: 'playwright-${{ matrix.os }}',
@@ -247,7 +266,7 @@ describe('wiring настоящих workflow файлов', () => {
   it('sign.yml хранит artifacts не более суток', () => {
     const uploads = Object.values(sign.jobs)
       .flatMap((job) => job.steps)
-      .filter((step) => step.uses === 'actions/upload-artifact@v4')
+      .filter((step) => step.uses?.startsWith('actions/upload-artifact@'))
     expect(uploads).toHaveLength(2)
     for (const upload of uploads) expect(upload.with?.['retention-days']).toBe(1)
   })
