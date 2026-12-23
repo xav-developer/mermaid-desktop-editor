@@ -19,6 +19,49 @@ function packagedExecutable(): string {
   return path.join(root, 'release/linux-unpacked/mermaid-desktop-editor')
 }
 
+async function checkThirdPartyLicenses(resourcesPath: string): Promise<void> {
+  const resource = (file: string) => fs.readFile(path.join(resourcesPath, file), 'utf8')
+  expect(await resource('LICENSES.md')).toBe(await fs.readFile('LICENSES.md', 'utf8'))
+  const notices = await resource('THIRD-PARTY.txt')
+  expect(notices).toBe(await fs.readFile('out/THIRD-PARTY.txt', 'utf8'))
+  for (const file of [
+    'mermaid/LICENSE',
+    '@codemirror/view/LICENSE',
+    'readdirp/LICENSE',
+    'd3-sankey/node_modules/d3-array/LICENSE',
+    'dompurify/LICENSE',
+    'dompurify/LICENSE-MPL',
+    'es-toolkit/NOTICE',
+    'elkjs/LICENSE.md'
+  ]) {
+    expect(notices.includes(await fs.readFile(path.join('node_modules', file), 'utf8')), file).toBe(true)
+  }
+  for (const marker of [
+    'elkjs@0.9.3 — EPL-2.0',
+    'Copyright (c) 2017 Kiel University',
+    'Copyright (c) 2021 Kiel University',
+    'Copyright 2020 Google LLC',
+    'Notices for Eclipse Layout Kernel',
+    'fastdom@1.0.12',
+    'langium@4.4.0',
+    'Copyright Joyent, Inc.'
+  ]) {
+    expect(notices.includes(marker), marker).toBe(true)
+  }
+  expect(await resource('LICENSE.electron.txt')).toBe(
+    await fs.readFile('node_modules/electron/LICENSE', 'utf8')
+  )
+  const credits = await resource('LICENSES.chromium.html')
+  for (const marker of [
+    'The Chromium Project',
+    'The Chromium Authors',
+    'Copyright Node.js contributors.',
+    'Copyright Joyent, Inc.'
+  ]) {
+    expect(credits.includes(marker), marker).toBe(true)
+  }
+}
+
 test('упакованная сборка загружает app:// и рендерит диаграмму', async () => {
   const executablePath = packagedExecutable()
   const exists = await fs
@@ -53,6 +96,7 @@ test('упакованная сборка загружает app:// и ренд�
     expect
       .soft(await fs.readFile(path.join(resourcesPath, 'LICENSE'), 'utf8').catch(() => null))
       .toBe(await fs.readFile('LICENSE', 'utf8'))
+    await checkThirdPartyLicenses(resourcesPath)
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()
         .find((win) => win.webContents.getURL().startsWith('app://bundle/'))

@@ -76,6 +76,8 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: ${{ matrix.runner }}
         shell: bash
+      - name: Проверить лицензии модулей сборки
+        run: npm run licenses
       - name: Upload report on failure
         if: failure() && steps.e2e.outcome == 'failure'
         uses: actions/upload-artifact@v4
