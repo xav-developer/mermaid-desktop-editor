@@ -105,9 +105,13 @@ async function checkLicenseScroll(page: Page, text: Locator, theme: string): Pro
       scroll: el.scrollHeight
     })
     const end: ReturnType<typeof position>[] = []
-    el.addEventListener('keydown', (event) => {
-      if (event instanceof KeyboardEvent && event.key === 'End' && event.target === el) end.push(position())
-    })
+    el.addEventListener(
+      'keydown',
+      (event) => {
+        if (event instanceof KeyboardEvent && event.key === 'End' && event.target === el) end.push(position())
+      },
+      { capture: true }
+    )
     return () => ({ ...position(), end })
   })
   const read = () => probe.evaluate((snapshot) => snapshot())
@@ -130,6 +134,22 @@ async function checkLicenseScroll(page: Page, text: Locator, theme: string): Pro
         return Math.abs(scroll - client - top)
       })
       .toBeLessThanOrEqual(1)
+    await expect(text).toBeFocused()
+    await page.keyboard.press('Home')
+    await expect.poll(async () => (await read()).top).toBe(0)
+    // Синтетическое событие не прокручивает область средствами Chromium.
+    const handled = await text.evaluate((el) => {
+      const end = (shiftKey: boolean) =>
+        el.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true, shiftKey })
+        )
+      const modified = end(true)
+      const initial = el.scrollTop
+      const plain = end(false)
+      return { modified, initial, plain, remaining: el.scrollHeight - el.clientHeight - el.scrollTop }
+    })
+    expect(handled).toMatchObject({ modified: true, initial: 0, plain: false })
+    expect(Math.abs(handled.remaining)).toBeLessThanOrEqual(1)
     await expect(text).toBeFocused()
   } finally {
     await test.info().attach(`about-scroll-${theme}`, {
