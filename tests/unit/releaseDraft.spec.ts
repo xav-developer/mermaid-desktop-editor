@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { runDraft } from '../../scripts/release-draft.mjs'
 
 const sha = 'a'.repeat(40)
@@ -35,6 +35,7 @@ const approval = {
 }
 const dirs: string[] = []
 afterEach(() => {
+  vi.restoreAllMocks()
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
@@ -210,6 +211,7 @@ describe('сборка и приёмка draft', () => {
     expect(state.writes).toEqual(['POST /7/assets'])
   })
   it('создаёт суммы при первом finalize и сверяет их при повторе', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
     const { state, run } = fixture()
     state.assets.pop()
     await run('finalize')
@@ -220,11 +222,13 @@ describe('сборка и приёмка draft', () => {
   })
   it('повтор одной платформы сохраняет другие outputs; finalize ждёт отдельной приёмки', async () => {
     const { state, run, output, summary } = fixture()
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     await run('build')
     expect(state.writes).toEqual(['DELETE /assets/13', 'POST /7/assets'])
     const win = readFileSync(output, 'utf8').trim().slice('win='.length)
     expect(JSON.parse(win)).toEqual({ ...files[2], id: 22 })
     await expect(run('finalize')).rejects.toThrow('изменено')
+    expect(log).not.toHaveBeenCalled()
     await run('finalize', { RELEASE_BUILDS: JSON.stringify({ ...builds, win }) })
     expect(state.writes.slice(2)).toEqual(['DELETE /assets/14', 'POST /7/assets'])
     expect(state.assets.at(-1)?.bytes).toEqual(checksum.bytes)
@@ -232,6 +236,7 @@ describe('сборка и приёмка draft', () => {
     const accepted = readFileSync(summary, 'utf8')
       .split('\n')
       .find((line) => line.startsWith('{'))!
+    expect(log).toHaveBeenCalledWith(`RELEASE_CANDIDATE=${accepted}`)
     expect(JSON.parse(accepted)).toEqual({
       ...candidate,
       files: [...files.slice(0, 2), JSON.parse(win)],
