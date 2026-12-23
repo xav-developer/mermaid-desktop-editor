@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { launchApp, setContent, state, waitForMainWindow, waitForRender } from './helpers'
+import { launchApp, quitApp, setContent, state, waitForMainWindow, waitForRender } from './helpers'
 
 test('сбой главного renderer: сессия, recovery, очередь открытия и один watcher', async () => {
   const run = await launchApp()
@@ -80,7 +80,7 @@ test('сбой главного renderer при Quit не перезапуска
   const run = await launchApp()
   const proc = run.app.process()
   try {
-    await run.app.evaluate(({ app, BrowserWindow }) => {
+    await run.app.evaluate(({ BrowserWindow }) => {
       const contents = BrowserWindow.getAllWindows().find((win) =>
         win.webContents.getURL().endsWith('/index.html')
       )!.webContents
@@ -89,9 +89,9 @@ test('сбой главного renderer при Quit не перезапуска
         if (channel === 'app:requestClose') contents.forcefullyCrashRenderer()
         else send(channel, ...args)
       }
-      setTimeout(() => app.quit(), 20)
     })
-    await expect.poll(() => proc.exitCode).toBe(0)
+    await expect(quitApp(run)).rejects.toThrow('Сбой главного renderer во время Quit')
+    expect(proc.exitCode).toBe(0)
     const log = await fs.readFile(path.join(run.userData, 'logs', 'main.log'), 'utf8')
     expect(log).toContain('"renderer.gone"')
     expect(log.match(/"window\.ready"/g)).toHaveLength(1)

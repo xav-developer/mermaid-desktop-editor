@@ -24,7 +24,11 @@ async function fixture() {
     proc.emit('exit', code, signal)
   }
   const close = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-  const page = { url: () => '/index.html', waitForSelector: vi.fn(), waitForFunction: vi.fn() }
+  const page = Object.assign(new EventEmitter(), {
+    url: () => '/index.html',
+    waitForSelector: vi.fn(),
+    waitForFunction: vi.fn()
+  })
   launch.mockResolvedValueOnce({
     firstWindow: () => page,
     windows: () => [page],

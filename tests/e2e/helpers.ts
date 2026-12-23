@@ -191,15 +191,22 @@ export async function quitApp(launched: LaunchedApp): Promise<void> {
     }
     proc.once('exit', onExit)
   })
+  let crashed = false
+  const onCrash = () => {
+    crashed = true
+  }
+  launched.page.once('crash', onCrash)
   const closed = app.close()
   try {
     await withTimeout(Promise.all([closed, exited]), 30_000)
+    if (crashed) throw new Error('Сбой главного renderer во время Quit')
     closeStats.graceful++
   } catch (error) {
     if (proc.exitCode === null && proc.signalCode === null) forceClose(proc)
     await withTimeout(Promise.allSettled([closed, exited]), 5_000).catch(() => undefined)
     throw error
   } finally {
+    launched.page.off('crash', onCrash)
     proc.off('exit', onExit!)
     if (proc.exitCode !== null || proc.signalCode !== null) {
       quitCompleted.add(app)
