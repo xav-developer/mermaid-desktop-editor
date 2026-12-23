@@ -258,7 +258,8 @@ function scheduleRender(tab: DocumentTab): void {
       !documents.findTab(tab.docId)
     )
       return
-    renderKeys.set(tab.docId, { key, outcome })
+    if (outcome.kind === 'ok') renderKeys.set(tab.docId, { key, outcome })
+    else renderKeys.delete(tab.docId)
     applyOutcome(tab.docId, outcome)
   })
 }
