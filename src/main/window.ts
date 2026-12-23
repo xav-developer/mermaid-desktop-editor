@@ -89,7 +89,7 @@ export function createMainWindow(deps: WindowDeps): MainWindowHandle {
   let closeTimer: NodeJS.Timeout | null = null
 
   const requestClose = (): boolean => {
-    if (win.isDestroyed()) return false
+    if (win.isDestroyed() || win.webContents.isCrashed()) return false
     if (closePending) return true
     closePending = true
     win.webContents.send(EVENTS.requestClose)
@@ -182,10 +182,6 @@ export function createMainWindow(deps: WindowDeps): MainWindowHandle {
   win.once('ready-to-show', () => {
     win.show()
     logger.info('window.ready')
-  })
-
-  win.webContents.on('render-process-gone', (_event, details) => {
-    logger.error('renderer.gone', { reason: details.reason, exitCode: details.exitCode })
   })
 
   win.webContents.on('preload-error', (_event, preloadPath, error) => {

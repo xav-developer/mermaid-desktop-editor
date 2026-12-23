@@ -10,6 +10,7 @@ body:
         в последнем релизе и ещё не описана в существующих issues.
 
         **Не вставляйте сюда содержимое конфиденциальных документов и токены.**
+        Об уязвимостях сообщайте [приватно](https://github.com/xav-developer/mermaid-desktop-editor/security/advisories/new).
   - type: input
     id: version
     attributes:

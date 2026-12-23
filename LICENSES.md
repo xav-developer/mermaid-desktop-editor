@@ -1,49 +1,35 @@
-# Сторонние лицензии
+# Лицензии в поставке Mermaid Desktop Editor
 
-Mermaid Desktop Editor распространяется под лицензией MIT.
+В каталоге ресурсов приложения (`Contents/Resources` на macOS, `resources` на
+Linux и Windows) доступны без подключения к сети:
 
-Приложение включает следующие сторонние компоненты (production-зависимости):
+- `LICENSE` — лицензия MIT самого редактора.
+- `THIRD-PARTY.txt` — перечень модулей из собранных chunks, их версии, лицензии,
+  исходные copyright и уведомления. Отдельно приведены дополнительные тексты для
+  кода, встроенного в опубликованные пакеты, и вспомогательного кода сборки.
+- `LICENSE.electron.txt` — лицензия Electron.
+- `LICENSES.chromium.html` — исходный файл из дистрибутива Electron. См. разделы
+  `The Chromium Project` и `Node.js`, включая лицензии сторонних компонентов Node.js.
 
-| Пакет | Версия | Лицензия | Репозиторий |
-| --- | --- | --- | --- |
-| @codemirror/autocomplete | 6.20.4 | MIT | git+https://code.haverbeke.berlin/codemirror/autocomplete.git |
-| @codemirror/commands | 6.11.1 | MIT | git+https://code.haverbeke.berlin/codemirror/commands.git |
-| @codemirror/language | 6.13.1 | MIT | git+https://code.haverbeke.berlin/codemirror/language.git |
-| @codemirror/search | 6.7.2 | MIT | git+https://code.haverbeke.berlin/codemirror/search.git |
-| @codemirror/state | 6.7.6 | MIT | git+https://code.haverbeke.berlin/codemirror/state.git |
-| @codemirror/theme-one-dark | 6.1.3 | MIT | https://github.com/codemirror/theme-one-dark.git |
-| @codemirror/view | 6.43.15 | MIT | git+https://code.haverbeke.berlin/codemirror/view.git |
-| @lezer/highlight | 1.2.5 | MIT | git+https://code.haverbeke.berlin/lezer/highlight.git |
-| chokidar | 6.0.0 | MIT | git+https://github.com/paulmillr/chokidar.git |
-| mermaid | 12.2.0 | MIT | https://github.com/mermaid-js/mermaid |
-| vue | 3.5.44 | MIT | git+https://github.com/vuejs/core.git |
+## Eclipse Layout Kernel
 
-Кроме того, в поставку входят Electron (MIT), Chromium (BSD-3-Clause и др.) и Node.js (MIT);
-их тексты лицензий находятся в ресурсах соответствующих проектов и в каталоге `LICENSES`
-внутри установленного приложения Electron.
+Mermaid использует `elkjs@0.9.3` (`lib/elk.bundled.js`). Исходный код доступен
+под Eclipse Public License 2.0. Скачать исходники можно по ссылкам:
 
-## Текст лицензии MIT
+- [elkjs 0.9.3](https://github.com/kieler/elkjs/tree/0.9.3);
+- [Eclipse Layout Kernel 0.9.1](https://github.com/eclipse-elk/elk/tree/v0.9.1)
+  с [изменением №955](https://github.com/eclipse-elk/elk/pull/955), указанным
+  в [описании выпуска elkjs](https://github.com/kieler/elkjs/releases/tag/0.9.3).
 
-```
-MIT License
+Текст EPL-2.0, уведомления Kiel University и `NOTICE.md` проекта ELK приведены
+в `THIRD-PARTY.txt`. В `elk.bundled.js` также встроен `web-worker` (Google LLC,
+Apache-2.0); уведомление и текст Apache License 2.0 включены в тот же файл.
 
-Copyright (c) the respective contributors
+## Проверка из исходников
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+После `npm run build` команда `npm run licenses` повторно формирует
+`out/THIRD-PARTY.txt` по спискам модулей main, preload и renderer.
+При упаковке `electron-builder` формирует этот файл заново и проверяет
+ресурсы целевого дистрибутива до подписи. При обновлении Mermaid, её parser,
+RoughJS или elkjs нужно сверить встроенные компоненты и тексты
+`scripts/licenses/embedded.txt` с новыми исходниками.

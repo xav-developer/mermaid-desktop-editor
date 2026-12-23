@@ -24,7 +24,8 @@ export function mermaidBlocks(raw: string): MermaidBlock[] {
   for (const match of lines) {
     if (!match[0]) break
     line++
-    const text = (match[1] ?? '').replace(line === 1 ? /^\uFEFF/ : /$^/, '')
+    const content = match[1] ?? ''
+    const text = line === 1 ? content.replace(/^\uFEFF/, '') : content
     const offset = match.index
     if (open) {
       const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(text)

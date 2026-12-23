@@ -1,8 +1,5 @@
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { spawnSync } from 'node:child_process'
-import os from 'node:os'
-import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { resolveRelease, requireSuccessfulCi } from '../../scripts/release-preflight.mjs'
 
@@ -111,16 +108,18 @@ describe('wiring настоящих workflow файлов', () => {
   // Используем уже установленный YAML parser из toolchain проекта.
   const { load } = createRequire(import.meta.url)('js-yaml') as {
     load: (source: string) => {
+      on: { workflow_dispatch: { inputs: Record<string, unknown> } }
       jobs: Record<
         string,
         {
+          if?: string
           needs?: string | string[]
           outputs?: Record<string, string>
           'timeout-minutes'?: number
           env?: Record<string, string>
           strategy?: {
             matrix?: {
-              include?: Array<{ os: string; script: string; packaged: string }>
+              include?: Array<{ os: string; platform: string; script: string; packaged: string }>
             }
           }
           steps: Array<{
@@ -137,12 +136,13 @@ describe('wiring настоящих workflow файлов', () => {
   const release = load(readFileSync('.github/workflows/release.yml', 'utf8'))
   const ci = load(readFileSync('.github/workflows/ci.yml', 'utf8'))
   const sign = load(readFileSync('.github/workflows/sign.yml', 'utf8'))
-  it('prepare создаёт draft; build/finalize закреплены на SHA и публикуют после проверки тега', () => {
+  it('prepare проверяет CI и передаёт ID draft, тег и SHA во все последующие задания', () => {
     const jobs = release.jobs
     expect(jobs.prepare!['timeout-minutes']).toBe(15)
     expect(jobs.prepare!.outputs).toEqual({
       tag: '${{ steps.preflight.outputs.tag }}',
-      sha: '${{ steps.preflight.outputs.sha }}'
+      sha: '${{ steps.preflight.outputs.sha }}',
+      draft_id: '${{ steps.draft.outputs.draft_id }}'
     })
     expect(
       jobs.prepare!.steps.find((step) => step.uses === 'actions/checkout@v4')!.with!['fetch-depth']
@@ -151,81 +151,72 @@ describe('wiring настоящих workflow файлов', () => {
       run: 'node scripts/release-preflight.mjs',
       env: { RELEASE_TAG: '${{ github.event.inputs.tag || github.ref_name }}' }
     })
-    const draft = jobs.prepare!.steps.find((step) => step.run?.includes('gh release create'))
-    expect(draft?.run).toContain('--draft')
-    expect(draft?.run).toContain('gh release edit "$RELEASE_TAG" --notes-file .github/release-notes.md')
-    expect(jobs.build!.needs).toBe('prepare')
-    expect(jobs.finalize!.needs).toEqual(['prepare', 'build'])
-    for (const name of ['build', 'finalize'])
-      expect(jobs[name]!.steps.find((step) => step.uses === 'actions/checkout@v4')!.with!.ref).toBe(
-        '${{ needs.prepare.outputs.sha }}'
-      )
-    const build = jobs.build!.steps
-    const uploads = build.filter((step) => step.run?.includes('gh release upload'))
-    expect(uploads).toHaveLength(1)
-    expect(uploads[0]!.run).toContain('${{ matrix.artifact }}')
-    expect(uploads[0]!.run).toContain('--clobber')
-    expect(uploads[0]!.env).toMatchObject({ RELEASE_TAG: '${{ needs.prepare.outputs.tag }}' })
-    const packaged = build.findIndex((step) => step.run === '${{ matrix.packaged }}')
-    expect(packaged).toBeGreaterThanOrEqual(0)
-    expect(build.indexOf(uploads[0]!)).toBeGreaterThan(packaged)
-    const finalize = jobs.finalize!.steps
-    const tagCheck = finalize.findIndex((step) =>
-      step.run?.includes('git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}"')
-    )
-    const publish = finalize.findIndex((step) => step.run?.includes('gh release edit'))
-    expect(tagCheck).toBeGreaterThanOrEqual(0)
-    expect(publish).toBeGreaterThan(tagCheck)
-    expect(finalize[tagCheck]!.env).toEqual({
-      RELEASE_TAG: '${{ needs.prepare.outputs.tag }}',
-      RELEASE_SHA: '${{ needs.prepare.outputs.sha }}'
-    })
-    const complete = finalize.findIndex((step) => step.run?.includes('test "$count" -eq 3'))
-    expect(complete).toBeGreaterThanOrEqual(0)
-    expect(complete).toBeLessThan(publish)
-    const checksums = finalize.findIndex((step) => step.run === 'node scripts/checksums.mjs release')
-    const verify = finalize.findIndex((step) => step.run === 'node scripts/verify-artifacts.mjs release')
-    expect(checksums).toBeGreaterThanOrEqual(0)
-    expect(verify).toBeGreaterThanOrEqual(0)
-    expect(checksums).toBeLessThan(publish)
-    expect(verify).toBeLessThan(publish)
-    expect(
-      finalize.some(
-        (step) => step.run?.includes('gh release upload') && step.run.includes('release/SHA256SUMS.txt')
-      )
-    ).toBe(true)
-  })
-  it.each([
-    { resolved: sha, fetchStatus: 0, parseStatus: 0, expected: 0 },
-    { resolved: otherSha, fetchStatus: 0, parseStatus: 0, expected: 1 },
-    { resolved: '', fetchStatus: 1, parseStatus: 0, expected: 1 },
-    { resolved: '', fetchStatus: 0, parseStatus: 1, expected: 1 },
-    { resolved: sha, fetchStatus: 0, parseStatus: 1, expected: 1 }
-  ])('повторная проверка тега не зависит от наличия нового script в старом теге: %j', (fixture) => {
-    const step = release.jobs.finalize!.steps.find((candidate) =>
-      candidate.run?.includes('git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}"')
-    )
-    expect(step?.run).toBeDefined()
-    // Подмена команды только в дочернем shell: реальные git/fetch не запускаются.
-    const stub = `git() {
-      if [ "$1" = fetch ]; then return "$FETCH_STATUS"; fi
-      if [ "$1" = rev-parse ]; then printf '%s' "$RESOLVED_SHA"; return "$PARSE_STATUS"; fi
-      return 99
-    }\n`
-    const result = spawnSync('bash', ['-e', '-c', stub + step!.run!], {
-      encoding: 'utf8',
-      timeout: 5000,
+    expect(jobs.prepare!.steps.find((step) => step.id === 'draft')).toMatchObject({
+      run: 'node scripts/release-draft.mjs prepare',
       env: {
-        ...process.env,
-        RELEASE_TAG: 'v0.2.0',
-        RELEASE_SHA: sha,
-        RESOLVED_SHA: fixture.resolved,
-        FETCH_STATUS: String(fixture.fetchStatus),
-        PARSE_STATUS: String(fixture.parseStatus)
+        RELEASE_TAG: '${{ steps.preflight.outputs.tag }}',
+        RELEASE_SHA: '${{ steps.preflight.outputs.sha }}',
+        RELEASE_PUBLISH: '${{ inputs.publish }}',
+        RELEASE_ACCEPTED: '${{ inputs.accepted_candidate }}'
       }
     })
-    expect(result.error).toBeUndefined()
-    expect(result.status).toBe(fixture.expected)
+    expect(jobs.build!.needs).toBe('prepare')
+    expect(jobs.finalize!.needs).toEqual(['prepare', 'build'])
+    expect(jobs.publish!.needs).toBe('prepare')
+    for (const name of ['build', 'finalize', 'publish']) {
+      const step = jobs[name]!.steps.find((step) => step.run?.endsWith(`release-draft.mjs ${name}`))
+      expect(step?.env).toMatchObject({
+        GH_TOKEN: '${{ github.token }}',
+        RELEASE_TAG: '${{ needs.prepare.outputs.tag }}',
+        RELEASE_SHA: '${{ needs.prepare.outputs.sha }}',
+        RELEASE_DRAFT_ID: '${{ needs.prepare.outputs.draft_id }}'
+      })
+    }
+  })
+  it('собирает SHA тега; защитные проверки берутся из workflow даже для старого тега', () => {
+    const { build, finalize, publish } = release.jobs
+    expect(build!.steps[0]!.with?.ref).toBe('${{ needs.prepare.outputs.sha }}')
+    const packaged = build!.steps.findIndex((step) => step.run === '${{ matrix.packaged }}')
+    expect(packaged).toBeGreaterThanOrEqual(0)
+    expect(build!.steps.slice(packaged + 1)).toMatchObject([
+      { uses: 'actions/checkout@v4', with: { ref: '${{ github.sha }}', path: '.release-tools' } },
+      {
+        id: 'upload',
+        run: 'node .release-tools/scripts/release-draft.mjs build',
+        env: { RELEASE_PLATFORM: '${{ matrix.platform }}' }
+      }
+    ])
+    for (const job of [finalize, publish]) expect(job!.steps[0]!.with?.ref).toBe('${{ github.sha }}')
+    expect(build!.strategy!.matrix!.include!.map(({ script, platform }) => [script, platform])).toEqual([
+      ['dist:mac', 'mac'],
+      ['dist:linux', 'linux'],
+      ['dist:win', 'win']
+    ])
+    expect(build!.outputs).toEqual({
+      mac: '${{ steps.upload.outputs.mac }}',
+      linux: '${{ steps.upload.outputs.linux }}',
+      win: '${{ steps.upload.outputs.win }}'
+    })
+    expect(finalize!.steps.at(-1)?.env?.RELEASE_BUILDS).toBe('${{ toJSON(needs.build.outputs) }}')
+  })
+  it('только отдельный workflow_dispatch с подтверждением публикует без пересборки', () => {
+    expect(release.on.workflow_dispatch.inputs).toMatchObject({
+      publish: { type: 'boolean', default: false },
+      accepted_candidate: { type: 'string' }
+    })
+    expect(release.jobs.build!.if).toBe('${{ !inputs.publish }}')
+    expect(release.jobs.publish!.if).toBe("github.event_name == 'workflow_dispatch' && inputs.publish")
+    expect(release.jobs.publish!.steps.at(-1)).toMatchObject({
+      run: 'node scripts/release-draft.mjs publish',
+      env: {
+        RELEASE_PUBLISH: '${{ inputs.publish }}',
+        RELEASE_ACCEPTED: '${{ inputs.accepted_candidate }}'
+      }
+    })
+    for (const name of ['prepare', 'build', 'finalize']) {
+      for (const { run } of release.jobs[name]!.steps)
+        expect(run ?? '').not.toMatch(/gh release|--clobber|release-draft\.mjs publish/)
+    }
   })
   it('бинарники не проходят через artifacts; остаются только отчёты Playwright на падении', () => {
     const releaseSteps = Object.values(release.jobs).flatMap((job) => job.steps)
@@ -244,20 +235,6 @@ describe('wiring настоящих workflow файлов', () => {
     expect(ciSteps.some((step) => String(step.with?.path ?? '').includes('release/'))).toBe(false)
     expect(ci.jobs.package!.strategy!.matrix!.include!.map((entry) => entry.os)).toEqual(['ubuntu-24.04'])
   })
-  it('draft-релиз создаётся с --verify-tag, публикация выключает draft, notes берутся из репозитория', () => {
-    const draft = release.jobs.prepare!.steps.find((step) => step.run?.includes('gh release create'))
-    expect(draft?.run).toContain('--verify-tag')
-    expect(draft?.run).toContain('::error::Релиз $RELEASE_TAG уже опубликован')
-    expect(draft?.run).toContain('gh release edit "$RELEASE_TAG" --notes-file .github/release-notes.md')
-
-    const publish = release.jobs.finalize!.steps.find((step) => step.run?.includes('gh release edit'))
-    expect(publish?.run).toContain('--draft=false')
-
-    const notes = '.github/release-notes.md'
-    expect(existsSync(notes)).toBe(true)
-    expect(readFileSync(notes, 'utf8').trim().length).toBeGreaterThan(0)
-    expect(draft?.run).toContain(`--notes-file ${notes}`)
-  })
   it('build в release.yml требует packaged smoke: MDE_PACKAGED_REQUIRED=1', () => {
     expect(release.jobs.build!.env?.MDE_PACKAGED_REQUIRED).toBe('1')
   })
@@ -273,68 +250,5 @@ describe('wiring настоящих workflow файлов', () => {
       .filter((step) => step.uses === 'actions/upload-artifact@v4')
     expect(uploads).toHaveLength(2)
     for (const upload of uploads) expect(upload.with?.['retention-days']).toBe(1)
-  })
-  it.each([
-    { scenario: 'релиза нет', viewStatus: 1, viewOutput: '', expected: 0, action: 'create' },
-    { scenario: 'draft есть', viewStatus: 0, viewOutput: 'true', expected: 0, action: 'edit' },
-    { scenario: 'релиз опубликован', viewStatus: 0, viewOutput: 'false', expected: 1, action: 'error' },
-    { scenario: 'view падает с кодом 4', viewStatus: 4, viewOutput: '', expected: 4, action: 'auth' }
-  ])('шаг draft release ведёт себя по статусу gh: $scenario', (fixture) => {
-    const step = release.jobs.prepare!.steps.find((candidate) => candidate.run?.includes('gh release create'))
-    expect(step?.run).toBeDefined()
-    const dir = mkdtempSync(path.join(os.tmpdir(), 'mde-gh-'))
-    try {
-      const calls = path.join(dir, 'calls.log')
-      const stub = path.join(dir, 'gh')
-      writeFileSync(
-        stub,
-        [
-          '#!/usr/bin/env bash',
-          'echo "$@" >> "$GH_CALLS"',
-          'case "$1 $2" in',
-          '  "release view") printf \'%s\\n\' "$GH_VIEW_OUTPUT"; exit "$GH_VIEW_STATUS" ;;',
-          '  "release create" | "release edit") exit 0 ;;',
-          'esac',
-          'exit 99',
-          ''
-        ].join('\n')
-      )
-      chmodSync(stub, 0o755)
-      const result = spawnSync('bash', ['-e', '-c', step!.run!], {
-        encoding: 'utf8',
-        timeout: 5000,
-        env: {
-          ...process.env,
-          PATH: `${dir}:${process.env['PATH'] ?? ''}`,
-          GH_CALLS: calls,
-          GH_VIEW_OUTPUT: fixture.viewOutput,
-          GH_VIEW_STATUS: String(fixture.viewStatus),
-          RELEASE_TAG: 'v0.2.0'
-        }
-      })
-      expect(result.error).toBeUndefined()
-      expect(result.status).toBe(fixture.expected)
-      const recorded = existsSync(calls) ? readFileSync(calls, 'utf8') : ''
-      if (fixture.action === 'create') {
-        expect(recorded).toContain('release create v0.2.0 --draft --verify-tag')
-        expect(recorded).not.toContain('release edit')
-      }
-      if (fixture.action === 'edit') {
-        expect(recorded).toContain('release edit v0.2.0 --notes-file .github/release-notes.md')
-        expect(recorded).not.toContain('release create')
-      }
-      if (fixture.action === 'error') {
-        expect(result.stdout).toContain('::error::Релиз v0.2.0 уже опубликован')
-        expect(recorded).not.toContain('release create')
-        expect(recorded).not.toContain('release edit')
-      }
-      if (fixture.action === 'auth') {
-        expect(result.stdout).toContain('gh exit 4')
-        expect(recorded).not.toContain('release create')
-        expect(recorded).not.toContain('release edit')
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
   })
 })

@@ -5,8 +5,12 @@ import { setTimeout } from 'node:timers/promises'
 
 const command = (file, args) => execFileSync(file, args, { encoding: 'utf8', timeout: 30_000 }).trim()
 
-export function resolveRelease(tag, run = command) {
+export function validateTag(tag) {
   if (!/^v\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(tag)) throw new Error('Некорректный тег релиза')
+}
+
+export function resolveRelease(tag, run = command) {
+  validateTag(tag)
   const sha = run('git', ['rev-parse', '--verify', `refs/tags/${tag}^{commit}`])
   if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('Тег не разрешён в commit SHA')
   const pkg = JSON.parse(run('git', ['show', `${sha}:package.json`]))

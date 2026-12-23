@@ -9,22 +9,32 @@
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-23
+
+### Fixed
+
+- После выбора локальной версии при конфликте вкладка остаётся изменённой. Закрытие и выход требуют решения о сохранении.
+- Save и Save All останавливаются, если перед записью обнаружена другая версия файла, в том числе после предыдущего подтверждения.
+- Открытие нескольких файлов учитывает ранние уведомления об изменении, переименовании и удалении.
+- При сбое основного renderer открывается новое окно с доступными данными сессии и восстановления. Повторный сбой за пять минут требует решения пользователя.
+
+### Security
+
+- Для ссылок в SVG разрешены локальные фрагменты, для изображений также разрешены встроенные PNG, GIF, JPEG и WebP.
+- Обновлены DOMPurify, Vite и транзитивные зависимости инструментов разработки и упаковки.
+
 ### Changed
 
 - Репозиторий стал публичным.
-- [Релизный workflow](.github/workflows/release.yml) загружает сборки для трёх ОС в черновик GitHub Release, проверяет артефакты и добавляет `SHA256SUMS.txt` перед публикацией.
-- В [CI](.github/workflows/ci.yml) файловые тесты и E2E выполняются на одном runner для каждой ОС.
-
-## [0.5.0] — 2026-12-01
-
-### Changed
-
+- [Релизный workflow](.github/workflows/release.yml) сверяет три дистрибутива и `SHA256SUMS.txt` в черновике. Публикация требует отдельного подтверждения после ручной проверки.
+- В [CI](.github/workflows/ci.yml) выполняются тесты скриптов сборки, все unit-тесты macOS и проверка автономной работы при экспорте SVG.
 - Чтение документа и проверка hash ограничены размером и повторяются при обнаруженном изменении файла;
   watcher повторно проверяет недостоверное наблюдение, а Save не считает ошибку проверки отсутствием файла.
 
 ### Added
 
 - Полный текст лицензии приложения доступен в окне «О программе» без подключения к сети.
+- В ресурсы приложения включены тексты лицензий и уведомлений для собранных модулей, Electron, Chromium и Node.js.
 
 ## [0.4.0] — 2026-11-30
 
@@ -233,8 +243,8 @@ Native приёмка новой сборки на Arch Linux/Wayland остаё
   (для максимальной совместимости используйте PNG).
 - Интерфейс на русском языке.
 
-[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/bda65ea...main
-[0.5.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/c72e8de...bda65ea
+[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.5.0...main
+[0.5.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/c72e8de...v0.5.0
 [0.4.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/bc9355a...c72e8de
 [0.3.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.2.0...bc9355a
 [0.2.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.1.0...v0.2.0

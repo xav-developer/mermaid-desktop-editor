@@ -1,8 +1,14 @@
 # Mermaid Desktop Editor
 
+[![CI](https://github.com/xav-developer/mermaid-desktop-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xav-developer/mermaid-desktop-editor/actions/workflows/ci.yml)
+[![Последний релиз](https://img.shields.io/github/v/release/xav-developer/mermaid-desktop-editor)](https://github.com/xav-developer/mermaid-desktop-editor/releases/latest)
+[![Лицензия](https://img.shields.io/github/license/xav-developer/mermaid-desktop-editor)](LICENSE)
+
 Автономный кроссплатформенный редактор Mermaid-диаграмм: Electron + Vue 3 + TypeScript (strict) + CodeMirror 6 + официальный `mermaid@12.2.0`.
 
 Работает полностью offline: без сервера, аккаунта, телеметрии и сетевых запросов. Все ресурсы, включая движок Mermaid, входят в поставку.
+
+[Скачать](https://github.com/xav-developer/mermaid-desktop-editor/releases/latest) · [План развития](ROADMAP.md) · [Сообщить об ошибке](https://github.com/xav-developer/mermaid-desktop-editor/issues/new/choose) · [Безопасность](SECURITY.md)
 
 ![Светлая тема](docs/screenshots/light.png)
 
@@ -24,7 +30,8 @@
 - Настройки font size, wrap, indent, system/light/dark, ru/en; локальная галерея примеров закреплённого Mermaid.
 - Видимые переключатели «Код» / «Диаграмма», отдельный sandbox DOM-процесс Mermaid с отменой и deadline в Main.
 - Копирование текущей диаграммы в clipboard SVG.
-- Отслеживание внешних изменений файлов: чистая вкладка обновляется автоматически, при конфликте предлагается безопасный выбор без потери правок.
+- При внешнем изменении файла чистая вкладка обновляется автоматически. После выбора локальной версии при конфликте вкладка остаётся изменённой до сохранения. Если на диске обнаружена ещё одна версия, редактор снова предложит выбор.
+- После сбоя основного окна редактор открывает его заново и предлагает доступные копии восстановления. При повторном сбое в течение пяти минут можно открыть журнал, перезапустить окно или выйти.
 - Экспорт SVG: полная диаграмма независимо от zoom/pan, а не только видимая часть.
 - Подтверждённый крестик/«Выход» на Linux/Windows запускает штатное завершение независимо от служебных окон. Начатые файловые операции завершаются до выхода; отмена закрытия сохраняет приложение. На macOS закрытие окна и Quit различаются.
 - Безопасный рендеринг недоверенного Mermaid-кода: `securityLevel: strict`, CSP, sandbox renderer, санитизация SVG, запрет внешних ссылок и JS.
@@ -68,7 +75,6 @@ Enter выполняет то же действие. Имя, иконка и с�
 Границы и фактические результаты проверок: [история проводника](docs/14-file-explorer-verification/README.md),
 [оформление и действия](docs/16-explorer-appearance-verification/README.md),
 [согласованность UI и форматов](docs/18-ui-consistency-verification/README.md).
-Это изменение исходников, не опубликованный релиз.
 
 ## Установка
 
@@ -154,7 +160,7 @@ AppImage требует FUSE. Если FUSE нет:
 
 ## Разработка
 
-Требования: **Node.js ≥ 22.12** (проверено на 26.13), npm 11+.
+Требования для разработки: **Node.js 22 от 22.22.2, 24 от 24.15.0 или 26 и новее**, npm 11+.
 
 ```bash
 npm ci
@@ -237,7 +243,9 @@ AppImage и Windows EXE не запускаются.
 
 ```bash
 npm run dist:mac     # macOS arm64  → release/*.dmg
-# В средах без доступа к GitHub/local Electron используйте:
+# Для команд :local заранее подготовьте node_modules/electron/dist
+# после npm ci, пока доступна сеть или заполнен кэш Electron:
+npx install-electron --no
 npm run dist:dir:local   # распакованное приложение для проверки
 npm run dist:mac:local   # dmg из локального Electron
 npm run dist:linux   # Linux x86_64 → release/*.AppImage
@@ -262,7 +270,7 @@ npm run dist:win:docker     # Windows x64 portable exe
 Скрипт `scripts/build-docker.mjs`:
 
 - копирует репозиторий во временный каталог (локальные `node_modules/out` не затрагиваются);
-- запускает `npm ci`, `npm run build` и `electron-builder` в `node:24-bookworm-slim`;
+- запускает `npm ci`, `npm run build` и `electron-builder` в `node:24.22.0-bookworm-slim`;
 - на arm64-хосте для Windows дополнительно ставит multiarch `libc6/libstdc++6/zlib1g` (нужно для NSIS);
 - копирует артефакт в `release/` и пересчитывает `SHA256SUMS.txt`.
 
@@ -285,7 +293,7 @@ npm run dist:win:docker     # Windows x64 portable exe
 10. Нет автообновлений, плагинов, облачной синхронизации и мобильных версий.
 11. UI ru/en; upstream Mermaid diagnostics и native OS chrome не переводятся приложением.
 12. Deadline Mermaid не hard-real-time: Main/ОС, передача и вставка SVG добавляют задержку. Отдельный host требует памяти и холодного запуска после принудительной отмены.
-13. Ручной smoke трёх ОС и реальные Developer ID/notarization/Authenticode артефакты остаются BLOCKED; локальная automation не заменяет эти проверки.
+13. Для обычных сборок не используются Developer ID, notarization и Authenticode. Перед публикацией требуется ручная проверка дистрибутивов на трёх ОС.
 14. Linux: подавлена активация меню приложения через bare Alt; проверены Openbox/X11 и Alt+Shift. Команды оконного менеджера (например, Alt+Space) не изменяются. Исходная пользовательская DE/Wayland-среда ещё не проверена.
 15. Electron 45 имеет дефект standard SVG clipboard readback; приложение записывает native SVG и text/plain. Тесты используют native SVG readers macOS, Linux (`xclip`) и Windows (`GetClipboardData`), без plaintext fallback. Actual roundtrip проверен на macOS и Linux/Xvfb с изначально пустым clipboard; Windows и сторонние SVG consumers требуют отдельной проверки. Протоколы и ограничения Linux — в docs/10.
 
@@ -316,14 +324,15 @@ Windows portable не является installer и не регистрируе�
 
 ## Тестирование
 
-[CI](.github/workflows/ci.yml) проверяет код, типы, unit-тесты и форматирование.
-На Linux, Windows и macOS файловые тесты и E2E выполняются отдельными шагами
-одного задания для каждой ОС. При отправке изменений в `main` и ручном запуске
-CI также собирает и проверяет Linux AppImage.
+[CI](.github/workflows/ci.yml) проверяет код, типы, unit-тесты, скрипты сборки и форматирование.
+На Linux и Windows перед E2E выполняются файловые тесты, на macOS — весь набор unit-тестов,
+включая проверки, доступные только на macOS. При отправке изменений в `main` и ручном запуске
+CI также собирает и проверяет Linux AppImage. В E2E проверяется отсутствие внешних запросов
+главного окна и процесса рендера от старта до успешного экспорта SVG.
 
 [Релизный workflow](.github/workflows/release.yml) собирает пакеты для трёх ОС
-и публикует их с `SHA256SUMS.txt` через черновик GitHub Release.
-Ручная проверка сборок описана в [спецификации, §16.5](docs/02-specification/README.md).
+и загружает их с `SHA256SUMS.txt` в черновик GitHub Release. После ручной проверки
+требуется [отдельное подтверждение публикации](docs/32-release-readiness/release.md).
 
 ```bash
 npm run test:unit
@@ -335,6 +344,7 @@ npm run test:e2e
 ## Документы
 
 - [Участие в разработке](CONTRIBUTING.md), [политика безопасности](SECURITY.md), [история изменений](CHANGELOG.md).
+- [План развития](ROADMAP.md), [ревью перед v0.5.0](docs/31-comprehensive-review/README.md) и [подготовка выпуска](docs/32-release-readiness/README.md).
 - [Правила ведения документации](docs/README.md) и [хронология проекта](docs/).
 - [ТЗ](docs/00-business/README.md), [анализ](docs/01-analysis/README.md), [спецификация](docs/02-specification/README.md) и [трассировка требований](docs/03-traceability/README.md).
 - [План реализации](docs/04-implementation-plan/README.md) и [отчёт о приёмке](docs/05-acceptance-report/README.md).

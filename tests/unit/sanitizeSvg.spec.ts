@@ -25,6 +25,18 @@ describe('sanitizeSvg', () => {
     expect(result.svg).not.toContain('evil.example')
   })
 
+  it('оставляет только внутренние ссылки и встроенные растровые изображения', () => {
+    const result = sanitize(
+      '<svg xmlns="http://www.w3.org/2000/svg"><use href="#node"/><image href="data:image/png;base64,AA"/>' +
+        '<a href="data:image/png;base64,AA"/><image href="picture.png"/><image href="data:image/svg+xml,svg"/>' +
+        '<foreignObject><section xmlns="http://www.w3.org/1999/xhtml"><a href="data:text/plain,link">текст</a></section></foreignObject></svg>'
+    )
+    expect(result.svg.match(/href="[^"]*"/g)).toEqual(['href="#node"', 'href="data:image/png;base64,AA"'])
+    expect(result.svg).toContain('текст')
+    expect(hasExternalResources(result.svg)).toBe(false)
+    expect(hasExternalResources('<svg><image href="picture.png"/></svg>')).toBe(true)
+  })
+
   it('keeps safe foreignObject content and drops scripts inside it', () => {
     const result = sanitize(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><foreignObject width="100" height="50"><div xmlns="http://www.w3.org/1999/xhtml"><script>alert(1)</script><span>Метка</span></div></foreignObject></svg>'

@@ -137,6 +137,10 @@ async function diskSnapshot(
       readOnly: true
     }
   }
+  return diskSnapshotFromFile(target, file)
+}
+
+function diskSnapshotFromFile(target: string, file: TextFileData): DiskSnapshot {
   return {
     exists: true,
     path: target,
@@ -574,8 +578,23 @@ export function registerDocHandlers(ctx: AppContext): void {
         { ...record, format: record.format },
         sha256(encodeContent(request.content, request.eol, request.bom, record.format))
       )
-      if (write.entry.unverified) return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.SAVE_UNKNOWN }
+      const target = write.target
+      if (write.entry.unverified || target === undefined)
+        return { ok: false, code: 'UNKNOWN', message: ERROR_MESSAGES.SAVE_UNKNOWN }
       if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
+      // После Keep ожидаемая версия приходит из renderer, а не из registry или истории событий.
+      if (
+        target &&
+        ((request.expectedHash !== null && target.file.hash !== request.expectedHash) ||
+          (request.expectedMtimeMs !== null && target.file.mtimeMs !== request.expectedMtimeMs))
+      ) {
+        return {
+          ok: false,
+          code: 'CONFLICT',
+          message: ERROR_MESSAGES.SAVE_CONFLICT,
+          conflict: { ...diskSnapshotFromFile(savedPath, target.file), observation: target.observation }
+        }
+      }
       const written = await ctx.files.writeAtomic(
         savedPath,
         request.content,

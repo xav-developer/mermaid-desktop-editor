@@ -9,6 +9,14 @@ on:
       tag:
         description: 'Тег релиза (например, v0.5.0)'
         required: true
+        type: string
+      publish:
+        description: 'Подтверждаю ручную приёмку всех трёх файлов и публикацию без пересборки'
+        type: boolean
+        default: false
+      accepted_candidate:
+        description: 'Только для публикации: проверенный JSON из сводки finalize'
+        type: string
 
 permissions:
   contents: write
@@ -26,6 +34,7 @@ jobs:
     outputs:
       tag: ${{ steps.preflight.outputs.tag }}
       sha: ${{ steps.preflight.outputs.sha }}
+      draft_id: ${{ steps.draft.outputs.draft_id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,38 +47,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: node scripts/release-preflight.mjs
-      - name: Создать draft release
+      - name: Подготовить draft или проверить ID принятого комплекта
+        id: draft
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.preflight.outputs.tag }}
-        run: |
-          draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft' 2>/dev/null)" || {
-            rc=$?
-            if [ "$rc" -ne 1 ]; then
-              echo "::error::Не удалось получить статус релиза $RELEASE_TAG (gh exit $rc)"
-              exit "$rc"
-            fi
-            draft=""
-          }
-          case "$draft" in
-            true)
-              echo "Draft $RELEASE_TAG уже существует"
-              gh release edit "$RELEASE_TAG" --notes-file .github/release-notes.md
-              ;;
-            false)
-              echo "::error::Релиз $RELEASE_TAG уже опубликован"
-              exit 1
-              ;;
-            *)
-              gh release create "$RELEASE_TAG" --draft --verify-tag \
-                --title "Mermaid Desktop Editor $RELEASE_TAG" \
-                --notes-file .github/release-notes.md
-              ;;
-          esac
+          RELEASE_SHA: ${{ steps.preflight.outputs.sha }}
+          RELEASE_PUBLISH: ${{ inputs.publish }}
+          RELEASE_ACCEPTED: ${{ inputs.accepted_candidate }}
+        run: node scripts/release-draft.mjs prepare
 
   build:
     name: Build (${{ matrix.os }})
     needs: prepare
+    if: ${{ !inputs.publish }}
+    outputs:
+      mac: ${{ steps.upload.outputs.mac }}
+      linux: ${{ steps.upload.outputs.linux }}
+      win: ${{ steps.upload.outputs.win }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -77,15 +72,15 @@ jobs:
         include:
           - os: macos-15
             script: dist:mac
-            artifact: 'release/*.dmg'
+            platform: mac
             packaged: npx playwright test tests/e2e/packaged.spec.ts
           - os: ubuntu-24.04
             script: dist:linux
-            artifact: 'release/*.AppImage'
+            platform: linux
             packaged: xvfb-run -a npx playwright test tests/e2e/packaged.spec.ts
           - os: windows-2025
             script: dist:win
-            artifact: 'release/*.exe'
+            platform: win
             packaged: npx playwright test tests/e2e/packaged.spec.ts
     runs-on: ${{ matrix.os }}
     env:
@@ -117,62 +112,61 @@ jobs:
       - name: Smoke-тест упакованного приложения
         run: ${{ matrix.packaged }}
         shell: bash
+      # Старый тег может не содержать защитных проверок текущего workflow.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .release-tools
       - name: Загрузить артефакт в draft release
+        id: upload
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release upload "$RELEASE_TAG" ${{ matrix.artifact }} --clobber
-        shell: bash
+          RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+          RELEASE_DRAFT_ID: ${{ needs.prepare.outputs.draft_id }}
+          RELEASE_PLATFORM: ${{ matrix.platform }}
+        run: node .release-tools/scripts/release-draft.mjs build
 
   finalize:
-    name: Проверка и публикация релиза
+    name: Проверка draft перед ручной приёмкой
     needs: [prepare, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
-          fetch-depth: 0
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Скачать ассеты draft release
+      - name: Сверить файлы со сборками и загрузить SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          mkdir -p release
-          gh release download "$RELEASE_TAG" --dir release --clobber \
-            --pattern '*.dmg' --pattern '*.AppImage' --pattern '*.exe'
-      - name: Проверить комплект
-        run: |
-          count=$(find release -maxdepth 1 -type f \
-            \( -name '*.dmg' -o -name '*.AppImage' -o -name '*.exe' \) | wc -l | tr -d ' ')
-          test "$count" -eq 3 || {
-            echo "::error::Ожидалось 3 артефакта, найдено $count"
-            exit 1
-          }
-      - run: node scripts/checksums.mjs release
-      - run: node scripts/verify-artifacts.mjs release
-      - name: Повторно проверить тег перед публикацией
-        env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
           RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
-        run: |
-          git fetch --force --no-tags origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
-          resolved_sha="$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")"
-          if [ "$resolved_sha" != "$RELEASE_SHA" ]; then
-            echo "::error::Тег релиза переместился после preflight"
-            exit 1
-          fi
-      - name: Загрузить SHA256SUMS.txt
+          RELEASE_DRAFT_ID: ${{ needs.prepare.outputs.draft_id }}
+          RELEASE_BUILDS: ${{ toJSON(needs.build.outputs) }}
+        run: node scripts/release-draft.mjs finalize
+
+  publish:
+    name: Публикация принятого комплекта
+    needs: prepare
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Повторно сверить принятые файлы и опубликовать draft
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release upload "$RELEASE_TAG" release/SHA256SUMS.txt --clobber
-      - name: Опубликовать релиз
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release edit "$RELEASE_TAG" --draft=false
+          RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+          RELEASE_DRAFT_ID: ${{ needs.prepare.outputs.draft_id }}
+          RELEASE_PUBLISH: ${{ inputs.publish }}
+          RELEASE_ACCEPTED: ${{ inputs.accepted_candidate }}
+        run: node scripts/release-draft.mjs publish

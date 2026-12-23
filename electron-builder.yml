@@ -8,6 +8,8 @@ directories:
 
 files:
   - out/**/*
+  - '!out/**/license-inputs.json'
+  - '!out/THIRD-PARTY.txt'
   - package.json
   # Все runtime-зависимости собраны в out/ (Renderor — Vite, Main — Rolldown + chokidar),
   # поэтому node_modules в поставку не входят (иначе asar ≈ 100 МБ из-за Mermaid).
@@ -19,6 +21,11 @@ extraResources:
     to: LICENSE
   - from: LICENSES.md
     to: LICENSES.md
+  - from: out/THIRD-PARTY.txt
+    to: THIRD-PARTY.txt
+
+beforePack: ./scripts/licenses.mjs
+afterPack: ./scripts/licenses.mjs
 
 asar: true
 compression: normal

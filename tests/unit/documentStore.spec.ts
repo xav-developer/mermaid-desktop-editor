@@ -93,6 +93,7 @@ describe('Mermaid admission и recovery ownership', () => {
         expect(store.state.tabs.map((tab) => tab.docId)).toEqual(['a', 'b'])
         expect(store.state.activeId).toBe('b')
         expect(admitted).toBe(store.findTab('b'))
+        expect(store.dirtyCount.value).toBe(event === 'missing' ? 1 : 0)
         expect(admitted).toMatchObject({
           path: event === 'rebound' ? '/moved.mmd' : b.path,
           content:
@@ -106,6 +107,78 @@ describe('Mermaid admission и recovery ownership', () => {
         })
         expect(api.doc.close).not.toHaveBeenCalled()
       }
+    }
+  )
+
+  it('до ответа OpenDialog применяет версии A по порядку и только к актуальной привязке', async () => {
+    const api = createFakeApi()
+    const gate = deferred<DocumentSnapshot[]>()
+    api.doc.openDialog.mockReturnValueOnce(gate.promise)
+    const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const a = snapshot({ docId: 'a', path: '/a.mmd', content: 'old' })
+    const b = snapshot({ docId: 'b', path: '/b.mmd', content: 'second' })
+    const opening = documents.openDialog()
+    await documents.handleChanged(changed('a', 4, 'latest', '/moved.mmd', 2))
+    await documents.handleChanged(changed('a', 1, 'first', '/a.mmd'))
+    documents.handleMissing({
+      docId: 'a',
+      path: '/a.mmd',
+      reason: 'deleted',
+      observation: { binding: 1, version: 2 }
+    })
+    documents.handleRebound({
+      docId: 'a',
+      oldPath: '/a.mmd',
+      disk: disk({ path: '/moved.mmd', content: 'moved' }),
+      observation: { binding: 2, version: 3 }
+    })
+    await documents.handleChanged(changed('a', 5, 'wrong path', '/a.mmd', 2))
+    await documents.handleChanged(changed('a', 6, 'wrong binding', '/moved.mmd', 1))
+    expect(documents.state.tabs).toHaveLength(0)
+    gate.resolve([a, b, b])
+    await opening
+    expect(documents.state.tabs.map((tab) => tab.docId)).toEqual(['a', 'b'])
+    expect(documents.findTab('a')).toMatchObject({
+      path: '/moved.mmd',
+      content: 'latest',
+      savedContent: 'latest',
+      observation: { binding: 2, version: 4 },
+      diskState: 'ok',
+      saveState: 'clean'
+    })
+    expect(await documents.sessionPaths()).toMatchObject({
+      openPaths: ['/moved.mmd', '/b.mmd'],
+      activePath: '/b.mmd'
+    })
+  })
+
+  it.each(['cancel', 'error'] as const)(
+    'ранние события не переходят в следующее открытие после %s, параллельный OpenPath их не теряет',
+    async (result) => {
+      const api = createFakeApi()
+      const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const dialog = deferred<DocumentSnapshot[]>()
+      const path = deferred<DocumentSnapshot | null>()
+      api.doc.openDialog.mockReturnValueOnce(dialog.promise)
+      api.doc.openPath.mockReturnValueOnce(path.promise)
+      const opening = documents.openDialog()
+      await documents.handleChanged(changed('unused', 1, 'stale', '/unused.mmd'))
+      const concurrent = documents.openPath('/a.mmd', true, defaultBlockView())
+      documents.handleMissing({ docId: 'a', path: '/a.mmd', reason: 'deleted' })
+      await documents.handleAppeared({ docId: 'a', ...disk({ path: '/a.mmd', content: 'appeared' }) })
+      if (result === 'error') {
+        dialog.reject(new Error('IPC failed'))
+        await expect(opening).rejects.toThrow('IPC failed')
+      } else {
+        dialog.resolve([])
+        await opening
+      }
+      api.doc.openPath.mockResolvedValueOnce(
+        snapshot({ docId: 'unused', path: '/unused.mmd', content: 'new' })
+      )
+      expect((await documents.openPath('/unused.mmd'))?.content).toBe('new')
+      path.resolve(snapshot({ docId: 'a', path: '/a.mmd', content: 'old' }))
+      expect(await concurrent).toMatchObject({ content: 'appeared', diskState: 'ok', saveState: 'clean' })
     }
   )
 
@@ -464,6 +537,110 @@ function changed(
 }
 
 describe('Save/watcher: порядок IPC и snapshot', () => {
+  it.each(['keep', 'dismiss'] as const)(
+    '%s: отмена Save As и Undo к отправленному тексту не разрешают потерю локальной версии',
+    async (action) => {
+      const api = createFakeApi({ confirmUnsaved: 'cancel' })
+      const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+      const tab = await documents.createNew('base')
+      tab.path = '/tmp/a.mmd'
+      documents.setContent(tab.docId, 'sent')
+      const external = changed(tab.docId, 2, 'external')
+      api.doc.save.mockResolvedValueOnce({
+        ...savedResult,
+        watch: { binding: 1, version: 2, events: [{ type: 'changed', event: external }] }
+      })
+      expect(await documents.save(tab.docId)).toBe(true)
+      expect(tab).toMatchObject({ savedContent: 'sent', saveState: 'dirty', diskState: 'external-change' })
+      expect(api.doc.setDirty).toHaveBeenLastCalledWith(tab.docId, true)
+      if (action === 'keep') expect(await documents.resolveConflict(tab.docId, 'keep')).toBe(true)
+      documents.setContent(tab.docId, 'edit')
+      documents.setContent(tab.docId, 'sent')
+      expect(tab.saveState).toBe('dirty')
+      expect(await documents.saveAs(tab.docId)).toBe(false)
+      expect(tab.saveState).toBe('dirty')
+      expect(documents.dirtyCount.value).toBe(1)
+      expect(api.doc.setDirty).toHaveBeenLastCalledWith(tab.docId, true)
+      await vi.advanceTimersByTimeAsync(RECOVERY_DEBOUNCE_MS)
+      expect(api.recovery.write).toHaveBeenLastCalledWith(expect.objectContaining({ content: 'sent' }))
+      expect(await documents.close(tab.docId)).toBe(false)
+      expect(await documents.closeAll()).toBe(false)
+      expect(api.dialog.confirmUnsaved).toHaveBeenCalledTimes(2)
+      expect(api.doc.close).not.toHaveBeenCalled()
+      expect(api.recovery.drop).not.toHaveBeenCalled()
+      expect(documents.findTab(tab.docId)).toBe(tab)
+      if (action === 'dismiss') {
+        api.dialog.confirmUnsaved.mockResolvedValueOnce('discard')
+        expect(await documents.close(tab.docId)).toBe(true)
+        expect(api.doc.close).toHaveBeenCalledWith({ docId: tab.docId, discard: true })
+      } else {
+        expect(await documents.bulk('file.saveAll')).toEqual({ done: 1, total: 1, reason: null })
+        expect(api.doc.save).toHaveBeenLastCalledWith(
+          expect.objectContaining({ content: 'sent', expectedHash: external.hash, expectedMtimeMs: 2 })
+        )
+        expect(tab.saveState).toBe('clean')
+        expect(api.doc.setDirty).toHaveBeenLastCalledWith(tab.docId, false)
+        expect(api.recovery.drop).toHaveBeenCalledWith(tab.docId)
+      }
+    }
+  )
+
+  it('Quit не удаляет чистую вкладку при позднем конфликте без изменения текста во время flush', async () => {
+    const api = createFakeApi({
+      saveResult: { ...savedResult, watch: { binding: 1, version: 3, events: [] } }
+    })
+    const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const tab = await documents.createNew('base')
+    tab.path = '/tmp/a.mmd'
+    documents.setContent(tab.docId, 'sent')
+    await documents.save(tab.docId)
+    expect(await documents.closeAll(() => documents.handleChanged(changed(tab.docId, 2, 'external')))).toBe(
+      false
+    )
+    expect(api.doc.close).not.toHaveBeenCalled()
+    expect(tab).toMatchObject({ closing: false, saveState: 'dirty', content: 'sent' })
+    expect(await documents.resolveConflict(tab.docId, 'keep')).toBe(true)
+    await documents.handleChanged(changed(tab.docId, 4, 'next'))
+    expect(tab).toMatchObject({ confirmedDisk: null, pendingDisk: { content: 'next' }, saveState: 'dirty' })
+    expect(await documents.resolveConflict(tab.docId, 'keep')).toBe(true)
+    api.dialog.confirmUnsaved.mockResolvedValueOnce('save')
+    expect(await documents.closeAll()).toBe(true)
+    expect(api.doc.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ content: 'sent', expectedMtimeMs: 4 })
+    )
+    expect(api.doc.close).toHaveBeenCalledWith({ docId: tab.docId, discard: true })
+  })
+
+  it('Close перепроверяет dirty после ожидания recovery и сохраняет только подтверждённую версию', async () => {
+    const api = createFakeApi({ confirmUnsaved: 'save' })
+    const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])
+    const tab = await documents.createNew('base')
+    tab.path = '/tmp/a.mmd'
+    const gate = deferred<RecoveryWriteResult>()
+    api.recovery.write.mockReturnValueOnce(gate.promise)
+    documents.setContent(tab.docId, 'sent')
+    await vi.advanceTimersByTimeAsync(RECOVERY_DEBOUNCE_MS)
+    api.doc.save.mockResolvedValueOnce({ ...savedResult, watch: { binding: 1, version: 2, events: [] } })
+    await documents.save(tab.docId)
+    const closing = documents.close(tab.docId)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(tab.closing).toBe(true)
+    const external = changed(tab.docId, 2, 'external')
+    await documents.handleChanged(external)
+    gate.resolve({ ok: true })
+    expect(await closing).toBe(false)
+    expect(api.doc.close).not.toHaveBeenCalled()
+    expect(api.recovery.drop).not.toHaveBeenCalled()
+    expect(tab).toMatchObject({ closing: false, saveState: 'dirty', content: 'sent' })
+    expect(await documents.resolveConflict(tab.docId, 'keep')).toBe(true)
+    expect(await documents.close(tab.docId)).toBe(true)
+    expect(api.dialog.confirmUnsaved).toHaveBeenCalledOnce()
+    expect(api.doc.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ content: 'sent', expectedHash: external.hash, expectedMtimeMs: 2 })
+    )
+    expect(api.doc.close).toHaveBeenCalledWith({ docId: tab.docId, discard: true })
+  })
+
   it('appeared после missing во время Save не заменяет успешно сохранённую локальную копию', async () => {
     const api = createFakeApi()
     const documents = createDocumentStore(api as unknown as Parameters<typeof createDocumentStore>[0])

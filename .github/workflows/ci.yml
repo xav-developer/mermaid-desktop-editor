@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -24,7 +27,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run test:unit
+      - run: npm run test:coverage -- --coverage.reporter=text
+      - run: npm run test:release-build
       - run: npm run format:check
 
   tests:
@@ -60,16 +64,20 @@ jobs:
       - id: install
         run: npm ci
       - name: Filesystem tests
+        if: matrix.os != 'macos-15'
         run: npx vitest run tests/unit/fileService.spec.ts tests/unit/fileWatcher.spec.ts tests/unit/docHandlers.spec.ts
-      - name: macOS-only filesystem tests
+      # На macOS запускаем весь набор, чтобы новые Darwin-only тесты попадали в CI автоматически.
+      - name: Unit and filesystem tests (macOS)
         if: matrix.os == 'macos-15'
-        run: npx vitest run tests/unit/fileMetadataCoherence.spec.ts tests/unit/fileMetadataPolicy.spec.ts tests/unit/stagedFileMetadata.spec.ts
+        run: npm run test:unit
       # Собираем результаты E2E и при падении файловых тестов. Ошибка любого шага остаётся блокирующей.
       - name: E2E
         id: e2e
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: ${{ matrix.runner }}
         shell: bash
+      - name: Проверить лицензии модулей сборки
+        run: npm run licenses
       - name: Upload report on failure
         if: failure() && steps.e2e.outcome == 'failure'
         uses: actions/upload-artifact@v4

@@ -1,10 +1,33 @@
-import { resolve } from 'node:path'
+import { relative, resolve } from 'node:path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
 import { DEV_CSP, PROD_CSP } from './src/shared/csp'
 
 const root = process.cwd()
+
+// Включая динамические chunks и вложенные версии пакетов, но не весь dev/production lockfile.
+function licenseInputs(): Plugin {
+  return {
+    name: 'mde-license-inputs',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const inputs = new Set<string>()
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue
+        for (const id of chunk.moduleIds) {
+          const file = relative(root, id).replaceAll('\\', '/')
+          if (file.startsWith('node_modules/')) inputs.add(file)
+        }
+      }
+      this.emitFile({
+        type: 'asset',
+        fileName: 'license-inputs.json',
+        source: JSON.stringify([...inputs].sort())
+      })
+    }
+  }
+}
 
 function cspPlugin(): Plugin {
   return {
@@ -23,7 +46,7 @@ export default defineConfig({
   main: {
     // chokidar — ESM-only; бандлим его в Main, иначе require() не найдёт пакет
     // в упакованном приложении (node_modules в поставку не входят).
-    plugins: [externalizeDepsPlugin({ exclude: ['chokidar'] })],
+    plugins: [externalizeDepsPlugin({ exclude: ['chokidar'] }), licenseInputs()],
     resolve: { alias: { '@shared': resolve(root, 'src/shared') } },
     build: {
       rollupOptions: { input: { index: resolve(root, 'src/main/index.ts') } },
@@ -32,7 +55,7 @@ export default defineConfig({
     }
   },
   preload: {
-    plugins: [externalizeDepsPlugin()],
+    plugins: [externalizeDepsPlugin(), licenseInputs()],
     resolve: { alias: { '@shared': resolve(root, 'src/shared') } },
     build: {
       rollupOptions: {
@@ -48,7 +71,7 @@ export default defineConfig({
   renderer: {
     root: resolve(root, 'src/renderer'),
     base: './',
-    plugins: [vue(), cspPlugin()],
+    plugins: [vue(), cspPlugin(), licenseInputs()],
     resolve: {
       alias: {
         '@renderer': resolve(root, 'src/renderer/src'),
