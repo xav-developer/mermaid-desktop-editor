@@ -18,6 +18,11 @@ const emit = defineEmits<{
 const listRef = ref<HTMLElement | null>(null)
 let observer: ResizeObserver | undefined
 const dragged = ref<string | null>(null)
+function focusSelected(): void {
+  listRef.value?.querySelector<HTMLElement>('[aria-selected="true"], .tabs__new')?.focus()
+}
+defineExpose({ focusSelected })
+
 function reveal(): void {
   const list = listRef.value
   const active = list?.querySelector<HTMLElement>('[aria-selected="true"]')
@@ -35,7 +40,7 @@ watch(
     await nextTick()
     reveal()
     if (!hadFocus || focused?.isConnected || document.activeElement !== document.body) return
-    listRef.value?.querySelector<HTMLElement>('[aria-selected="true"], .tabs__new')?.focus()
+    focusSelected()
   }
 )
 onMounted(() => {
