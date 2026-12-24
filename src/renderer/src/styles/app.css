@@ -145,6 +145,12 @@ svg {
   border-bottom: 1px solid var(--border);
 }
 
+@media (max-width: 640px) {
+  .canvas-toggle span {
+    display: none;
+  }
+}
+
 .tab__title {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -681,6 +687,11 @@ svg {
   cursor: grabbing;
 }
 
+.preview__viewport.is-shared {
+  /* Позицию ряда определяет pan, включая переходы фокуса с клавиатуры. */
+  overflow: clip;
+}
+
 .preview__canvas {
   position: absolute;
   left: 0;
@@ -692,6 +703,77 @@ svg {
 .preview__canvas svg {
   max-width: none !important;
   height: auto;
+}
+
+.canvas-row {
+  display: flex;
+  width: max-content;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.canvas-diagram {
+  position: relative;
+  background: var(--bg);
+  outline: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.canvas-diagram.is-active {
+  outline: 2px solid var(--accent);
+}
+
+.canvas-diagram.is-target {
+  outline: 3px dashed var(--accent);
+}
+
+.canvas-diagram__header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+  padding: 6px 10px;
+  border: none;
+  background: var(--bg-elev);
+  cursor: grab;
+}
+
+.canvas-diagram__header[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.canvas-diagram__header:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.canvas-diagram__header span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.canvas-diagram__svg {
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.canvas-diagram__status {
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--fg-muted);
+}
+
+.canvas-diagram__status.is-stale {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 5px;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .preview__placeholder {

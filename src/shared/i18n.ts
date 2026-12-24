@@ -287,6 +287,7 @@ export const messages = {
   rendering: ['Рендеринг…', 'Rendering…'],
   pleaseWait: ['Подождите немного.', 'Please wait.'],
   diagram: ['Диаграмма', 'Diagram'],
+  sharedCanvas: ['Общий холст', 'Shared canvas'],
   previewStale: ['Предпросмотр устарел', 'Preview is outdated'],
   goToLine: ['Перейти к строке {line}', 'Go to line {line}'],
   line: ['Строка {line}', 'Line {line}'],

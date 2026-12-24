@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MERMAID_VERSION, SESSION_DEBOUNCE_MS } from '@shared/constants'
 import type { AppInfo, DiskSnapshot, MenuCommand, RecoveryEntryMeta, ResolvedTheme } from '@shared/ipc'
 import { getApi } from './api'
 import { createDocumentStore, type DocumentTab } from './stores/documentStore'
 import { createSettingsStore } from './stores/settingsStore'
 import { createUiStore } from './stores/uiStore'
-import { mermaidRenderer, type RenderOutcome } from './mermaid/MermaidRenderer'
+import { MermaidRenderer, type PreviewUpdate } from './mermaid/MermaidRenderer'
 import { exportFileName, prepareSvgForExport } from './export/ExportService'
 import TabBar from './components/TabBar.vue'
 import EditorPane from './components/EditorPane.vue'
@@ -116,11 +116,12 @@ const splitDragging = ref(false)
 const errorDismissed = ref(false)
 const workspace = ref<HTMLElement | null>(null)
 const editorRef = ref<InstanceType<typeof EditorPane> | null>(null)
+const tabBarRef = ref<InstanceType<typeof TabBar> | null>(null)
 const previewRef = ref<InstanceType<typeof PreviewPane> | null>(null)
 
 async function copyDiagram(): Promise<void> {
   const tab = activeTab.value
-  if (!tab?.render.svg || tab.render.kind !== 'ok') return
+  if (!tab?.render.svg || !canExport.value) return
   const prepared = prepareSvgForExport(tab.render.svg, tab.render.width, tab.render.height)
   if (!prepared.ok) {
     ui.toast(prepared.reason, 'error')
@@ -139,12 +140,43 @@ async function copyDiagram(): Promise<void> {
 
 const activeTab = documents.active
 const theme = computed<ResolvedTheme>(() => settings.state.resolvedTheme)
+const sharedCanvas = ref(false)
+const canExport = computed(() => {
+  const tab = activeTab.value
+  return tab?.render.kind === 'ok' && mermaidRenderer.isCurrent(tab.docId, documentSource(tab), theme.value)
+})
 const isMac = computed(() => appInfo.value?.platform === 'darwin')
 
 const showEditor = computed(() => settings.state.settings.ui.showEditor)
 const showPreview = computed(() => settings.state.settings.ui.showPreview)
 const bothVisible = computed(() => showEditor.value && showPreview.value)
 const ratio = computed(() => settings.state.settings.ui.splitRatio)
+
+function toggleCanvas(): void {
+  sharedCanvas.value = !sharedCanvas.value
+  if (sharedCanvas.value && !showPreview.value) settings.update({ ui: { showPreview: true } })
+}
+
+function moveTab(docId: string, index: number): void {
+  const tabs = documents.state.tabs
+  const from = tabs.findIndex((tab) => tab.docId === docId)
+  if (from < 0 || from === index || index < 0 || index >= tabs.length) return
+  const [tab] = tabs.splice(from, 1)
+  if (tab) tabs.splice(index, 0, tab)
+}
+
+function selectTab(docId: string): void {
+  documents.activate(docId)
+  if (sharedCanvas.value) previewRef.value?.reveal(docId)
+}
+
+async function selectDiagram(docId: string): Promise<void> {
+  documents.activate(docId)
+  await nextTick()
+  if (documents.state.activeId === docId && !ui.state.dialog && !conflictTab.value) {
+    tabBarRef.value?.focusSelected()
+  }
+}
 
 const editorStyle = computed(() => {
   if (bothVisible.value) return { flex: `0 0 ${(ratio.value * 100).toFixed(2)}%` }
@@ -192,14 +224,19 @@ watch(
 
 const unsubscribers: Array<() => void> = []
 let sessionTimer: ReturnType<typeof setTimeout> | null = null
-const renderKeys = new Map<string, { key: string; outcome: RenderOutcome }>()
-let renderGeneration = 0
+const mermaidRenderer = new MermaidRenderer(applyOutcome)
 let sessionPaused = true
 let sessionGeneration = 0
 const sessionWrites = new SerialQueue()
 
-function applyOutcome(docId: string, outcome: RenderOutcome): void {
+function applyOutcome(docId: string, outcome: PreviewUpdate): void {
   switch (outcome.kind) {
+    case 'rendering':
+      documents.setRender(docId, {
+        kind: 'rendering',
+        stale: Boolean(documents.findTab(docId)?.render.svg)
+      })
+      break
     case 'ok':
       documents.setRender(docId, {
         kind: 'ok',
@@ -237,45 +274,19 @@ function applyOutcome(docId: string, outcome: RenderOutcome): void {
   }
 }
 
-function scheduleRender(tab: DocumentTab): void {
-  const source = documentSource(tab)
-  const renderTheme = theme.value
-  const key = `${renderTheme}:${source}`
-  const generation = ++renderGeneration
-  mermaidRenderer.cancel()
-  const completed = renderKeys.get(tab.docId)
-  if (completed?.key === key) {
-    applyOutcome(tab.docId, completed.outcome)
-    return
-  }
-  documents.setRender(tab.docId, { kind: 'rendering' })
-  mermaidRenderer.schedule(tab.docId, source, renderTheme, (outcome) => {
-    if (
-      generation !== renderGeneration ||
-      activeTab.value?.docId !== tab.docId ||
-      documentSource(tab) !== source ||
-      theme.value !== renderTheme ||
-      !documents.findTab(tab.docId)
-    )
-      return
-    if (outcome.kind === 'ok') renderKeys.set(tab.docId, { key, outcome })
-    else renderKeys.delete(tab.docId)
-    applyOutcome(tab.docId, outcome)
-  })
-}
-
 watch(
-  [() => activeTab.value?.docId, () => activeTab.value && documentSource(activeTab.value), theme],
-  () => {
-    if (activeTab.value) scheduleRender(activeTab.value)
-    else {
-      renderGeneration++
-      mermaidRenderer.cancel()
-    }
-    errorDismissed.value = false
-  },
-  { immediate: false }
+  [
+    () => documents.state.tabs.map((tab) => ({ docId: tab.docId, code: documentSource(tab) })),
+    () => documents.state.activeId,
+    theme,
+    sharedCanvas
+  ],
+  ([sources, id, mode, shared]) => mermaidRenderer.sync(sources, id, mode, shared)
 )
+
+watch([() => activeTab.value?.content, theme], () => {
+  errorDismissed.value = false
+})
 
 watch(
   () => ui.state.dialog,
@@ -354,13 +365,6 @@ watch(
   () => [documents.state.activeId, documents.state.tabs.map((tab) => [tab.path, tab.content, tab.view])],
   () => persistSession(),
   { deep: true }
-)
-
-watch(
-  () => documents.state.tabs.map((tab) => tab.docId),
-  (ids) => {
-    for (const id of renderKeys.keys()) if (!ids.includes(id)) renderKeys.delete(id)
-  }
 )
 
 async function saveActiveDoc(saveAs = false): Promise<void> {
@@ -503,17 +507,26 @@ function startDrag(event: PointerEvent): void {
   window.addEventListener('pointerup', onUp)
 }
 
+let exportDocId: string | undefined
+watch(
+  () => documents.state.activeId,
+  (id) => {
+    if (ui.state.dialog === 'export' && id !== exportDocId) ui.closeDialog()
+  }
+)
+
 function openExport(): void {
-  if (!activeTab.value?.render.svg || activeTab.value.render.kind !== 'ok') {
+  if (!activeTab.value?.render.svg || !canExport.value) {
     ui.toast(t('exportDisabled'), 'error')
     return
   }
+  exportDocId = activeTab.value.docId
   ui.openDialog('export')
 }
 
 async function runExport(): Promise<void> {
   const tab = activeTab.value
-  if (!tab?.render.svg || tab.render.kind !== 'ok') {
+  if (!tab?.render.svg || tab.docId !== exportDocId || !canExport.value) {
     ui.toast(t('exportDisabled'), 'error')
     return
   }
@@ -623,7 +636,6 @@ onMounted(async () => {
   const explorerReady = explorer.init().catch(() => {
     explorerError('unavailable')
   })
-  await mermaidRenderer.prepare(settings.state.resolvedTheme).catch(() => undefined)
 
   unsubscribers.push(api.app.onMenuCommand((command) => void handleMenuCommand(command)))
   unsubscribers.push(
@@ -693,14 +705,6 @@ onMounted(async () => {
   if (recoveryEntries.value.length > 0) ui.openDialog('recovery')
   else await api.app.ready()
 
-  if (activeTab.value) scheduleRender(activeTab.value)
-  else {
-    // После восстановления сессии активная вкладка может появиться позже.
-    setTimeout(() => {
-      if (activeTab.value) scheduleRender(activeTab.value)
-    }, 0)
-  }
-
   installTestHooks()
 })
 
@@ -710,7 +714,7 @@ function installTestHooks(): void {
   testWindow.__MDE_TEST__ = {
     getEditorHistory: () => ({ content: activeTab.value?.content, ...editorRef.value?.historySnapshot() }),
     getState: () => ({
-      cacheSizes: { render: renderKeys.size, editor: editorRef.value?.cacheSize() ?? 0 },
+      cacheSizes: { render: mermaidRenderer.cacheSize, editor: editorRef.value?.cacheSize() ?? 0 },
       activeId: documents.state.activeId,
       tabs: documents.state.tabs.map((tab) => ({
         docId: tab.docId,
@@ -784,29 +788,17 @@ onBeforeUnmount(() => {
 <template>
   <div class="app" @dragover.prevent @drop="onDrop">
     <TabBar
+      ref="tabBarRef"
       :tabs="documents.state.tabs"
       :active-id="documents.state.activeId"
-      @select="documents.activate"
-      @move="
-        (docId, index) => {
-          const from = documents.state.tabs.findIndex((tab) => tab.docId === docId)
-          if (from >= 0) {
-            const [tab] = documents.state.tabs.splice(from, 1)
-            if (tab) documents.state.tabs.splice(index, 0, tab)
-          }
-        }
-      "
+      @select="selectTab"
+      @move="moveTab"
       @close="(docId) => void documents.close(docId)"
       @create="() => void documents.createNew('')"
     />
 
     <div class="workspace-toolbar" role="group" :aria-label="t('paneControls')">
-      <button
-        class="tool-btn"
-        type="button"
-        :disabled="activeTab?.render.kind !== 'ok'"
-        @click="copyDiagram()"
-      >
+      <button class="tool-btn" type="button" :disabled="!canExport" @click="copyDiagram()">
         {{ t('copySvg') }}
       </button>
       <button class="tool-btn" type="button" @click="ui.openDialog('settings')">{{ t('settings') }}</button>
@@ -839,6 +831,21 @@ onBeforeUnmount(() => {
         @click="handleMenuCommand({ command: 'view.togglePreview' })"
       >
         {{ t('diagram') }}
+      </button>
+      <button
+        class="tool-btn canvas-toggle"
+        type="button"
+        :aria-pressed="sharedCanvas"
+        :aria-label="t('sharedCanvas')"
+        :title="t('sharedCanvas')"
+        @click="toggleCanvas"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+          <rect x="1" y="2" width="6" height="12" rx="1" />
+          <rect x="9" y="2" width="6" height="12" rx="1" />
+          <path d="M1 5h6m2 0h6" />
+        </svg>
+        <span>{{ t('sharedCanvas') }}</span>
       </button>
     </div>
     <div class="explorer-workspace">
@@ -878,8 +885,13 @@ onBeforeUnmount(() => {
         />
         <div v-show="showPreview" class="pane-wrap" :style="previewStyle">
           <PreviewPane
+            :key="String(sharedCanvas)"
             ref="previewRef"
             :tab="activeTab"
+            :canvas-tabs="sharedCanvas ? documents.state.tabs : undefined"
+            :can-export="canExport"
+            @select="selectDiagram"
+            @move="moveTab"
             @export="openExport"
             @locate="goToLine"
             @view="
