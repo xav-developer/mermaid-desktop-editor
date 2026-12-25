@@ -22,6 +22,21 @@ test('S-8: запуск, редактирование, рендер и эксп�
     const svg = await fs.readFile(path.join(run.workDir, files[0]!), 'utf8')
     expect(/^<svg\b.*OfflineResult.*<\/svg>\s*$/s.test(svg)).toBe(true)
 
+    await page.getByRole('button', { name: 'Примеры', exact: true }).click()
+    await page.getByRole('option', { name: /kanban/ }).click()
+    const scheme = page.getByRole('dialog').getByRole('img', { name: 'Канбан-доска' })
+    // При переносе заголовка карточки между tspan в textContent пропадает пробел.
+    const kanban = scheme.locator('svg[aria-roledescription="kanban"]')
+    await expect(kanban).toContainText(/Create\s*Documentation/)
+    await expect(kanban).toContainText('MC-2038')
+    const links = await scheme.evaluate((el) =>
+      [...el.shadowRoot!.querySelectorAll('[href], [src], [*|href]')].map(
+        (node) => node.getAttribute('href') ?? node.getAttribute('xlink:href') ?? node.getAttribute('src')
+      )
+    )
+    expect(links.filter((link) => /^(https?:)?\/\//i.test(link ?? ''))).toEqual([])
+    await page.keyboard.press('Escape')
+
     const audits = await run.app.evaluate(({ BrowserWindow, session }) =>
       BrowserWindow.getAllWindows().map(({ webContents }) => {
         const ses: AuditedSession = webContents.session

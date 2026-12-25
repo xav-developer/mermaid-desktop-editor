@@ -49,7 +49,7 @@ export const DIAGRAM_KEYWORDS = new Set([
   'info'
 ])
 
-const CONTROL_KEYWORDS = new Set([
+export const CONTROL_KEYWORDS = new Set([
   'subgraph',
   'end',
   'direction',

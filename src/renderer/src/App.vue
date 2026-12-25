@@ -22,7 +22,9 @@ import RecoveryDialog from './components/RecoveryDialog.vue'
 import ExportDialog from './components/ExportDialog.vue'
 import ToastHost from './components/ToastHost.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
-import { examples } from './examples'
+import ExamplesDialog from './components/ExamplesDialog.vue'
+import type { Example } from './examples'
+import { createExamplePreview } from './mermaid/examplePreview'
 import { documentSource } from './editor/documentSource'
 import { t } from './i18n'
 import { isRestorableRecovery } from '@shared/validators'
@@ -118,6 +120,30 @@ const workspace = ref<HTMLElement | null>(null)
 const editorRef = ref<InstanceType<typeof EditorPane> | null>(null)
 const tabBarRef = ref<InstanceType<typeof TabBar> | null>(null)
 const previewRef = ref<InstanceType<typeof PreviewPane> | null>(null)
+const gallery = ref<InstanceType<typeof ExamplesDialog> | null>(null)
+const examplePreview = createExamplePreview()
+const openingExample = ref(false)
+const exampleFailed = ref(false)
+
+function showExamples(): void {
+  exampleFailed.value = false
+  ui.openDialog('gallery')
+}
+
+async function openExample(example: Example): Promise<void> {
+  const owner = gallery.value
+  if (!owner || openingExample.value || conflictTab.value || closePending) return
+  openingExample.value = true
+  exampleFailed.value = false
+  try {
+    await documents.insertExternalContent(example.source, example.fixture)
+    if (owner === gallery.value && ui.state.dialog === 'gallery') ui.closeDialog()
+  } catch {
+    if (owner === gallery.value) exampleFailed.value = true
+  } finally {
+    openingExample.value = false
+  }
+}
 
 async function copyDiagram(): Promise<void> {
   const tab = activeTab.value
@@ -384,6 +410,24 @@ async function saveActiveDoc(saveAs = false): Promise<void> {
 }
 
 async function handleMenuCommand(command: MenuCommand): Promise<void> {
+  if (ui.state.dialog === 'gallery' && command.command !== 'view.language') {
+    if (conflictTab.value || ui.state.statusMessage || openingExample.value) return
+    switch (command.command) {
+      case 'edit.undo':
+      case 'edit.redo':
+        if (document.activeElement instanceof HTMLInputElement) {
+          document.execCommand(command.command === 'edit.undo' ? 'undo' : 'redo')
+        }
+        return
+      case 'edit.find':
+        gallery.value?.focusSearch()
+        return
+      case 'view.toggleTheme':
+        break
+      default:
+        return
+    }
+  }
   switch (command.command) {
     case 'file.new':
       await documents.createNew('')
@@ -772,6 +816,7 @@ function installTestHooks(): void {
 async function onDrop(event: DragEvent): Promise<void> {
   if (!event.dataTransfer?.files.length) return
   event.preventDefault()
+  if (ui.state.dialog === 'gallery') return
   await openExternal(
     Array.from(event.dataTransfer.files, (file) => api.doc.droppedPath(file)).filter(Boolean)
   )
@@ -802,7 +847,9 @@ onBeforeUnmount(() => {
         {{ t('copySvg') }}
       </button>
       <button class="tool-btn" type="button" @click="ui.openDialog('settings')">{{ t('settings') }}</button>
-      <button class="tool-btn" type="button" @click="ui.openDialog('gallery')">{{ t('gallery') }}</button>
+      <button class="tool-btn" type="button" @click="showExamples">
+        {{ t('gallery') }}
+      </button>
       <button
         class="tool-btn"
         type="button"
@@ -926,22 +973,17 @@ onBeforeUnmount(() => {
       @update="settings.update"
       @close="ui.closeDialog()"
     />
-    <BaseDialog v-if="ui.state.dialog === 'gallery'" :title="t('gallery')" @close="ui.closeDialog()">
-      <button
-        v-for="example in examples"
-        :key="example.name"
-        class="btn"
-        type="button"
-        @click="
-          () => {
-            documents.insertExternalContent(example.source, `${example.name}.mmd`)
-            ui.closeDialog()
-          }
-        "
-      >
-        {{ example.name }}
-      </button>
-    </BaseDialog>
+    <ExamplesDialog
+      v-if="ui.state.dialog === 'gallery'"
+      ref="gallery"
+      :theme="theme"
+      :preview="examplePreview"
+      :busy="openingExample"
+      :failed="exampleFailed"
+      :blocked="!!conflictTab || !!ui.state.statusMessage"
+      @open="openExample"
+      @close="ui.closeDialog()"
+    />
     <ShortcutsDialog v-if="ui.state.dialog === 'shortcuts'" :is-mac="isMac" @close="ui.closeDialog()" />
     <RecoveryDialog
       v-if="ui.state.dialog === 'recovery'"
@@ -966,7 +1008,7 @@ onBeforeUnmount(() => {
       @close="dismissConflict()"
     />
 
-    <ToastHost :toasts="ui.state.toasts" @dismiss="ui.dismissToast" />
+    <ToastHost :inert="ui.state.dialog === 'gallery'" :toasts="ui.state.toasts" @dismiss="ui.dismissToast" />
 
     <BaseDialog v-if="ui.state.statusMessage" :title="t('status')" @close="ui.setStatus(null)">
       <p style="margin: 0">{{ ui.state.statusMessage }}</p>

@@ -346,7 +346,9 @@ test('N08/N09: gallery создаёт dirty документ; reorder и обы�
   try {
     await run.page.locator('.cm-content').fill('flowchart TD\n Keep-->Me')
     await run.page.getByRole('button', { name: 'Примеры', exact: true }).click()
-    await run.page.getByRole('button', { name: 'sequence', exact: true }).click()
+    await run.page.getByRole('option', { name: /sequenceDiagram/ }).click()
+    expect((await state(run.page)).tabs).toHaveLength(1)
+    await run.page.getByRole('button', { name: 'Открыть в новой вкладке' }).click()
     await expect.poll(async () => (await state(run.page)).tabs.length).toBe(2)
     expect((await activeTab(run.page)).saveState).toBe('dirty')
     await expect.poll(() => waitForRender(run.page)).toBe('ok')
