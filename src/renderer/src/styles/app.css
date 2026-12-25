@@ -1174,6 +1174,10 @@ kbd {
   max-width: 380px;
 }
 
+.toasts[inert] {
+  z-index: 39;
+}
+
 .toast {
   display: flex;
   align-items: flex-start;

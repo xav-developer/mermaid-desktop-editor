@@ -129,14 +129,22 @@ export function buildMenu(ctx: MenuContext): Menu {
         type: 'checkbox',
         checked: ui.showEditor,
         enabled: ui.showPreview,
-        click: () => sendCommand('view.toggleEditor')
+        click: (item) => {
+          // Electron меняет галочку до click. Диалог может отклонить команду;
+          // при успехе меню обновится из сохранённых настроек.
+          item.checked = ui.showEditor
+          sendCommand('view.toggleEditor')
+        }
       },
       {
         label: t('showPreview'),
         type: 'checkbox',
         checked: ui.showPreview,
         enabled: ui.showEditor,
-        click: () => sendCommand('view.togglePreview')
+        click: (item) => {
+          item.checked = ui.showPreview
+          sendCommand('view.togglePreview')
+        }
       },
       {
         label: t('language'),

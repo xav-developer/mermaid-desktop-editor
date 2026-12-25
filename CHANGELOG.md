@@ -9,6 +9,16 @@
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-25
+
+### Added
+
+- В разделе «Примеры» можно просмотреть диаграмму и код каждого из 34 примеров. Поиск учитывает русские и английские названия, имена файлов и синтаксис Mermaid. Список можно отфильтровать по категории.
+
+### Changed
+
+- Выбор строки обновляет предпросмотр. Чтобы создать несохранённую копию примера, нажмите «Открыть в новой вкладке» или Enter в поиске либо списке.
+
 ## [0.6.0] — 2026-12-25
 
 ### Added
@@ -269,7 +279,9 @@ Native приёмка новой сборки на Arch Linux/Wayland остаё
   (для максимальной совместимости используйте PNG).
 - Интерфейс на русском языке.
 
-[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.5.1...main
+[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.7.0...main
+[0.7.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/c72e8de...v0.5.0
 [0.4.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/bc9355a...c72e8de
