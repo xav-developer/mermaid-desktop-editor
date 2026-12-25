@@ -25,7 +25,10 @@ test('S-8: запуск, редактирование, рендер и эксп�
     await page.getByRole('button', { name: 'Примеры', exact: true }).click()
     await page.getByRole('option', { name: /kanban/ }).click()
     const scheme = page.getByRole('dialog').getByRole('img', { name: 'Канбан-доска' })
-    await expect(scheme.locator('svg').first()).toContainText('Create Documentation')
+    // При переносе заголовка карточки между tspan в textContent пропадает пробел.
+    const kanban = scheme.locator('svg[aria-roledescription="kanban"]')
+    await expect(kanban).toContainText(/Create\s*Documentation/)
+    await expect(kanban).toContainText('MC-2038')
     const links = await scheme.evaluate((el) =>
       [...el.shadowRoot!.querySelectorAll('[href], [src], [*|href]')].map(
         (node) => node.getAttribute('href') ?? node.getAttribute('xlink:href') ?? node.getAttribute('src')
