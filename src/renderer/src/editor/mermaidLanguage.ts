@@ -46,6 +46,7 @@ export const DIAGRAM_KEYWORDS = new Set([
   'railroad-ebnf-beta',
   'railroad-abnf-beta',
   'agentflow',
+  'agentflow-beta',
   'info'
 ])
 

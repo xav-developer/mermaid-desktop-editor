@@ -1,10 +1,8 @@
 /**
- * Матрица типов диаграмм, поставляемых mermaid@12.2.0.
+ * Каталог 34 встроенных примеров для mermaid@12.4.1.
  *
- * Перечень получен интроспекцией установленного пакета (parse/detectType/реестр конфигурации)
- * и проверен рендером каждого типа в Chromium. Подробности и ограничения — docs/mermaid-matrix.md.
- *
- * При обновлении Mermaid тест tests/unit/mermaidMatrix.spec.ts падает, если состав изменился.
+ * Реестр детекторов шире каталога: дополнительные и служебные id
+ * проверяются отдельно в tests/unit/mermaidMatrix.spec.ts. См. docs/mermaid-matrix.md.
  */
 
 export type DiagramStatus = 'stable' | 'beta' | 'utility'
@@ -339,7 +337,7 @@ const DIAGRAM_LABELS_EN: Record<string, string> = {
   info: 'Mermaid information'
 }
 
-/** Типы, для которых в Mermaid нет отдельной секции конфигурации. */
+/** Заголовки без отдельного детектора в поставляемой сборке Mermaid. */
 export const MERMAID_UNSUPPORTED_TYPES = [
   {
     syntax: 'zenuml',
@@ -347,6 +345,6 @@ export const MERMAID_UNSUPPORTED_TYPES = [
   },
   {
     syntax: 'abnf',
-    reason: 'Модуль не зарегистрирован детектором в mermaid@12.2.0; ABNF доступен как railroad-abnf-beta.'
+    reason: 'В mermaid@12.4.1 нет детектора для abnf; ABNF доступен как railroad-abnf-beta.'
   }
 ] as const

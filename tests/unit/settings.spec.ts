@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { MERMAID_VERSION } from '@shared/constants'
 import { DEFAULT_SETTINGS, mergeSettings, normalizeSettings } from '@shared/settings'
 import { SettingsStore } from '../../src/main/services/SettingsStore'
 import { Logger } from '../../src/main/services/Logger'
@@ -12,6 +13,13 @@ describe('settings model', () => {
     expect(normalized.ui.theme).toBe('system')
     expect(normalized).not.toHaveProperty('export')
     expect(normalized.session.openPaths).toEqual([])
+  })
+
+  it('по умолчанию использует текущую версию Mermaid, не заменяя сохранённую строку', () => {
+    expect(normalizeSettings({}).lastMermaidVersion).toBe(MERMAID_VERSION)
+    const previous = normalizeSettings({ version: 1, lastMermaidVersion: '12.2.0' })
+    expect(previous).toMatchObject({ version: 1, lastMermaidVersion: '12.2.0' })
+    expect(mergeSettings(previous, { ui: { theme: 'dark' } }).lastMermaidVersion).toBe('12.2.0')
   })
 
   it('clamps invalid values', () => {

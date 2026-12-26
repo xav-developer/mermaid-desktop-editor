@@ -2,6 +2,9 @@ import { _electron as electron, expect, test } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import manifest from '../../package.json'
+import { setContent, waitForRender } from './helpers'
+import { expectLayoutLoaded } from './mermaidLayout'
 
 function packagedExecutable(): string {
   // Локальная проверка свежей сборки вне release/, без перезаписи существующих артефактов.
@@ -24,6 +27,7 @@ async function checkThirdPartyLicenses(resourcesPath: string): Promise<void> {
   expect(await resource('LICENSES.md')).toBe(await fs.readFile('LICENSES.md', 'utf8'))
   const notices = await resource('THIRD-PARTY.txt')
   expect(notices).toBe(await fs.readFile('out/THIRD-PARTY.txt', 'utf8'))
+  expect(notices.endsWith(await fs.readFile('scripts/licenses/embedded.txt', 'utf8'))).toBe(true)
   for (const file of [
     'mermaid/LICENSE',
     '@codemirror/view/LICENSE',
@@ -37,13 +41,34 @@ async function checkThirdPartyLicenses(resourcesPath: string): Promise<void> {
     expect(notices.includes(await fs.readFile(path.join('node_modules', file), 'utf8')), file).toBe(true)
   }
   for (const marker of [
-    'elkjs@0.9.3 — EPL-2.0',
+    '=== mermaid@12.4.1 — MIT ===',
+    '=== elkjs@0.12.2 — EPL-2.0 OR GPL-3.0-or-later ===',
+    'GNU General Public License v3.0 or later',
     'Copyright (c) 2017 Kiel University',
     'Copyright (c) 2021 Kiel University',
+    'web-worker@1.4.1',
     'Copyright 2020 Google LLC',
-    'Notices for Eclipse Layout Kernel',
+    'browser-pack@6.1.0',
+    'umd@3.0.3',
+    '@babel/helpers@7.29.7',
+    'https://github.com/eclipse-elk/elk/blob/v0.12.2/NOTICE.md',
+    '# Notices for Eclipse Layout Kernel',
+    'Guava 33.3.0-jre',
+    'MurmurHash3 was written by Austin Appleby',
+    'GWT 2.13.0',
+    'INCLUDES MODIFICATIONS BY RICHARD ZSCHECH AS WELL AS GOOGLE.',
+    'Copyright © 1991-2018 Unicode, Inc.',
+    'Copyright © 1991-2017 Unicode, Inc.',
+    'EMF GWT 2.12.4',
+    'Eclipse Public License - v 1.0',
+    'The Apache Software License, Version 1.1',
+    'This product includes software developed by the Apache Software Foundation (http://www.apache.org/).',
+    '# Notices for Eclipse Xtext',
     'fastdom@1.0.12',
+    'js-yaml@4.3.2',
     'langium@4.4.0',
+    'path-browserify@1.0.1',
+    'webpack@5.94.0',
     'Copyright Joyent, Inc.'
   ]) {
     expect(notices.includes(marker), marker).toBe(true)
@@ -112,27 +137,20 @@ test('упакованная сборка загружает app:// и ренд�
     const url = page.url()
     expect(url.startsWith('app://bundle/')).toBe(true)
 
-    await page.evaluate(() =>
-      (
-        window as unknown as {
-          __MDE_TEST__: {
-            setContent: (id: string, text: string) => void
-            getActiveId: () => string
-            waitForRender: () => Promise<string>
-          }
-        }
-      ).__MDE_TEST__.setContent(
-        (window as unknown as { __MDE_TEST__: { getActiveId: () => string } }).__MDE_TEST__.getActiveId(),
-        'flowchart TD\n  App-->Packed'
-      )
-    )
-    const outcome = await page.evaluate(() =>
-      (
-        window as unknown as { __MDE_TEST__: { waitForRender: () => Promise<string> } }
-      ).__MDE_TEST__.waitForRender()
-    )
-    expect(outcome).toBe('ok')
-    await expect(page.locator('.preview__canvas svg')).toHaveCount(1)
+    const svg = page.locator('.preview__canvas svg')
+    await setContent(page, '---\nconfig:\n  layout: elk\n---\nflowchart TD\n  App --> PackedELK')
+    expect(await waitForRender(page)).toBe('ok')
+    await expect(svg).toContainText('PackedELK')
+    await expectLayoutLoaded(app, 'elk')
+
+    await setContent(page, 'info')
+    expect(await waitForRender(page)).toBe('ok')
+    await expect(svg.locator('text.version')).toHaveText(`v${manifest.dependencies.mermaid}`)
+
+    await setContent(page, 'flowchart TD\n  App-->Packed')
+    expect(await waitForRender(page)).toBe('ok')
+    await expect(svg).toHaveCount(1)
+    await expect(svg).toContainText('Packed')
 
     const csp = await page.evaluate(
       () =>
