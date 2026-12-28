@@ -2,9 +2,19 @@ import { constants as fsConstants, promises as fs, type Stats } from 'node:fs'
 import type { FileHandle } from 'node:fs/promises'
 import { createHash, randomBytes } from 'node:crypto'
 import path from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { AppError } from '@shared/errors'
 import { MAX_FILE_BYTES } from '@shared/constants'
 import type { Eol, DocumentFormat } from '@shared/ipc'
+import type { Logger } from './Logger'
+
+const RENAME_DELAYS_MS = [25, 50, 100, 200, 400]
+
+export interface ReplacementGuard {
+  expected: { hash: string | null; mtimeMs: number | null } | null
+  trackTemporary: (file: string) => void
+  exclusive: (replace: () => Promise<void>) => Promise<void>
+}
 
 export interface TextFileData {
   identity: { dev: number; ino: number; nlink: number }
@@ -88,6 +98,8 @@ function sameMetadata(a: Stats, b: Stats): boolean {
 }
 
 export class FileService {
+  constructor(private readonly logger?: Logger) {}
+
   async assertDocumentTarget(target: string): Promise<string> {
     if (/\.md$/i.test(target)) throw new AppError('OPEN_UNSUPPORTED_EXT')
     const canonical = await this.realpathOrSelf(target)
@@ -275,7 +287,8 @@ export class FileService {
     content: string,
     eol: Eol,
     bom: boolean,
-    format: DocumentFormat = 'mermaid'
+    format: DocumentFormat = 'mermaid',
+    guard?: ReplacementGuard
   ): Promise<WriteResult> {
     await this.assertDocumentTarget(realPath)
     const dir = path.dirname(realPath)
@@ -294,18 +307,28 @@ export class FileService {
 
     const tmp = path.join(dir, `.${base}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`)
     let handle: FileHandle | undefined
-    let writtenStat: { mtimeMs: number; size: number }
+    let writtenStat: Stats | undefined
+    const windows = process.platform === 'win32' ? guard : undefined
+    windows?.trackTemporary(tmp)
     try {
-      handle = await fs.open(tmp, 'w', mode !== undefined ? mode & 0o777 : 0o666)
+      handle = await fs.open(tmp, 'wx', mode !== undefined ? mode & 0o777 : 0o666)
       await handle.writeFile(buffer)
       await handle.sync()
       writtenStat = await handle.stat()
       await handle.close()
       handle = undefined
-      await fs.rename(tmp, realPath)
+      if (windows) await this.replaceWindows(tmp, realPath, writtenStat, buffer, windows)
+      else await fs.rename(tmp, realPath)
     } catch (error) {
-      if (handle) await handle.close().catch(() => undefined)
-      await fs.rm(tmp, { force: true }).catch(() => undefined)
+      if (handle) {
+        await handle.close().catch(() => undefined)
+        await fs.rm(tmp, { force: true }).catch(() => undefined)
+      } else if (writtenStat) {
+        const remaining = await fs.lstat(tmp).catch(() => null)
+        if (remaining?.isFile() && sameIdentity(writtenStat, remaining))
+          await fs.rm(tmp, { force: true }).catch(() => undefined)
+      }
+      if (error instanceof AppError) throw error
       const code = (error as NodeJS.ErrnoException).code
       if (code === 'EACCES' || code === 'EPERM') throw new AppError('SAVE_EACCES')
       if (code === 'ENOSPC') throw new AppError('SAVE_ENOSPC')
@@ -336,6 +359,66 @@ export class FileService {
       eol,
       bom
     }
+  }
+
+  private async replaceWindows(
+    tmp: string,
+    target: string,
+    written: Stats,
+    buffer: Buffer,
+    guard: ReplacementGuard
+  ): Promise<void> {
+    const started = performance.now()
+    for (let attempt = 0; ; attempt++) {
+      let failure: NodeJS.ErrnoException | undefined
+      await guard.exclusive(async () => {
+        if (attempt > 0) await this.verifyReplacement(target, guard.expected)
+        try {
+          await fs.rename(tmp, target)
+        } catch (error) {
+          failure = error as NodeJS.ErrnoException
+        }
+      })
+      if (!failure) return
+      const { code } = failure
+      this.logger?.warn('doc.rename_failed', {
+        code,
+        attempt: attempt + 1,
+        elapsedMs: Math.round(performance.now() - started)
+      })
+      const wait = RENAME_DELAYS_MS[attempt]
+      if (wait === undefined || (code !== 'EPERM' && code !== 'EACCES' && code !== 'EBUSY')) throw failure
+      // При ошибке после фактической замены нельзя повторять уже выполненную запись.
+      await delay(wait)
+      const staged = await this.readStable(tmp).catch(() => null)
+      if (
+        !staged ||
+        staged.realPath !== tmp ||
+        !sameIdentity(written, staged.stat) ||
+        !staged.buffer.equals(buffer)
+      )
+        throw failure
+    }
+  }
+
+  private async verifyReplacement(target: string, expected: ReplacementGuard['expected']): Promise<void> {
+    const current = await fs.lstat(target).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null
+      throw error
+    })
+    if (!current && !expected) return
+    if (!current?.isFile() || !expected) throw new AppError('SAVE_CONFLICT')
+    const file = await this.readStable(target).catch((error) => {
+      if (error instanceof AppError && error.code === 'OPEN_NOT_FOUND') throw new AppError('SAVE_CONFLICT')
+      throw error
+    })
+    if (
+      file.realPath !== target ||
+      file.stat.mtimeMs !== expected.mtimeMs ||
+      sha256(file.buffer) !== expected.hash
+    )
+      throw new AppError('SAVE_CONFLICT')
+    await assertWritableIfExists(target)
   }
 
   async writeBinaryAtomic(realPath: string, data: Uint8Array): Promise<{ path: string; size: number }> {

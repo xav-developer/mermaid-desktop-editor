@@ -1,10 +1,11 @@
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import path from 'node:path'
 import { promises as fs } from 'node:fs'
 
 export async function withReadDenied(
   file: string,
-  check: (code: 'EACCES' | 'EBUSY', mode: number) => Promise<void>
+  check: (code: 'EACCES' | 'EPERM', mode: number) => Promise<void>
 ): Promise<void> {
   const mode = (await fs.stat(file)).mode & 0o777
   if (process.platform !== 'win32') {
@@ -17,32 +18,18 @@ export async function withReadDenied(
     return
   }
 
-  // Без FileShare.Read второе открытие для чтения завершится с EBUSY.
-  // Дескриптор живёт до EOF на stdin; ACL файла не меняется.
-  const script = `
-    $ErrorActionPreference = 'Stop'
-    $share = [IO.FileShare]::Write -bor [IO.FileShare]::Delete
-    $stream = [IO.File]::Open($env:MDE_TEST_FILE, 'Open', 'Read', $share)
-    try {
-      [Console]::WriteLine('ready')
-      [void][Console]::ReadLine()
-    } finally {
-      $stream.Dispose()
-    }`
-  const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
-    env: { ...process.env, MDE_TEST_FILE: file },
-    stdio: ['pipe', 'pipe', 'inherit'],
-    windowsHide: true,
-    timeout: 10_000
-  })
-  const closed = once(child, 'close').then(([code]) => {
-    if (code !== 0) throw new Error(`Ошибка ограничения чтения в PowerShell: ${code}`)
-  })
+  // У нового тестового файла только унаследованные права. Запрещаем текущему
+  // пользователю лишь чтение данных; возможность заменить файл остаётся.
+  const exec = promisify(execFile)
+  const system = path.join(process.env['SystemRoot']!, 'System32')
+  const { stdout } = await exec(path.join(system, 'whoami.exe'), ['/user', '/fo', 'csv', '/nh'])
+  const sid = stdout.match(/S-1-\d+(?:-\d+)+/)?.[0]
+  if (!sid) throw new Error('Не удалось определить SID пользователя теста')
+  const acl = path.join(system, 'icacls.exe')
+  await exec(acl, [file, '/deny', `*${sid}:(RD)`, '/L'])
   try {
-    await Promise.race([once(child.stdout, 'data'), closed])
-    await check('EBUSY', mode)
+    await check('EPERM', mode)
   } finally {
-    child.stdin.end()
-    await closed
+    await exec(acl, [file, '/remove:d', `*${sid}`, '/L'])
   }
 }

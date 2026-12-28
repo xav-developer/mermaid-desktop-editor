@@ -35,6 +35,8 @@ export function ensureExtension(filePath: string, extension: string): string {
 
 function saveErrorCode(error: AppError): SaveErrorCode {
   switch (error.code) {
+    case 'SAVE_CONFLICT':
+      return 'CONFLICT'
     case 'SAVE_EACCES':
       return 'EACCES'
     case 'SAVE_ENOSPC':
@@ -386,7 +388,14 @@ async function saveAsFlow(
       return { ok: false, code: 'CONFLICT', message: ERROR_MESSAGES.SAVE_CONFLICT }
     }
     if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
-    const written = await ctx.files.writeAtomic(realTarget, content, eol, bom, record.format)
+    const written = await ctx.files.writeAtomic(
+      realTarget,
+      content,
+      eol,
+      bom,
+      record.format,
+      ctx.watcher.replacementGuard(write, checkedDisk.exists ? checkedDisk : null)
+    )
     ctx.registry.updateAfterSave(docId, {
       path: realTarget,
       displayPath: finalPath,
@@ -603,7 +612,8 @@ export function registerDocHandlers(ctx: AppContext): void {
         request.content,
         request.eol,
         request.bom,
-        record.format
+        record.format,
+        ctx.watcher.replacementGuard(write, target?.file ?? null)
       )
       ctx.registry.updateAfterSave(request.docId, {
         path: savedPath,
@@ -627,6 +637,12 @@ export function registerDocHandlers(ctx: AppContext): void {
         bom: request.bom
       }
     } catch (error) {
+      if (error instanceof AppError && error.code === 'SAVE_CONFLICT') {
+        const conflict = await ctx.watcher.readSnapshot(request.docId, () =>
+          diskSnapshot(ctx, savedPath, record.format)
+        )
+        return { ok: false, code: 'CONFLICT', message: error.message, conflict }
+      }
       ctx.logger.error('doc.save_failed', {
         code: error instanceof AppError ? error.code : 'UNKNOWN'
       })

@@ -84,6 +84,46 @@ function checkNow(poll = true): void {
   check.call(watcher, entries.get('document'), poll)
 }
 
+it('замена ждёт чтения watcher, не читает собственный temp и сохраняет новое событие цели', async () => {
+  const { source, files, known, native } = await fixture()
+  const token = await watcher.beginWrite('document', source, known, sha256(Buffer.from('local')))
+  const guard = watcher.replacementGuard(token, known)
+  const tmp = `${source}.tmp`
+  guard.trackTemporary(tmp)
+  const reading = barrier(),
+    resume = barrier()
+  const read = files.readTextFile.bind(files)
+  const order: string[] = []
+  const spy = vi.spyOn(files, 'readTextFile').mockImplementationOnce(async (...args) => {
+    reading.release()
+    await resume.promise
+    const file = await read(...args)
+    order.push('read')
+    return file
+  })
+  native.emit('change', source)
+  await reading.promise
+  const replacing = guard.exclusive(async () => {
+    order.push('rename')
+    native.emit('add', tmp)
+    native.emit('unlink', tmp)
+  })
+  resume.release()
+  await replacing
+  expect(order).toEqual(['read', 'rename'])
+  expect(spy).toHaveBeenCalledTimes(1)
+  await guard.exclusive(async () => {
+    await fs.writeFile(source, 'external')
+    native.emit('change', source)
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+  const replace = vi.fn(async () => undefined)
+  await expect(guard.exclusive(replace)).rejects.toMatchObject({ code: 'SAVE_CONFLICT' })
+  expect(replace).not.toHaveBeenCalled()
+  const result = await watcher.finishWrite(token, false)
+  expect(result.events).toMatchObject([{ type: 'changed', file: { content: 'external' } }])
+})
+
 it('нестабильный файл повторно проверяется poll при прежних size и mtime без native event', async () => {
   const { source, files, events, native, known } = await fixture()
   await native.close()

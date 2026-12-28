@@ -73,7 +73,7 @@ async function bootstrap(): Promise<void> {
   }
   setLanguage(settings.get().ui.language)
 
-  const files = new FileService()
+  const files = new FileService(logger)
   const registry = new DocumentRegistry()
   const recovery = new RecoveryStore(path.join(userData, RECOVERY_DIR), logger)
   const dialogs = new DialogService(logger)

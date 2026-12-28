@@ -5,8 +5,7 @@ import { SerialQueue } from '@shared/SerialQueue'
 import { t } from '@shared/i18n'
 import { AppError } from '@shared/errors'
 import type { DiskSnapshot, DocumentFormat, FileObservationVersion } from '@shared/ipc'
-import type { TextFileData } from './FileService'
-import type { FileService } from './FileService'
+import type { FileService, ReplacementGuard, TextFileData } from './FileService'
 import type { Logger } from './Logger'
 
 type WatcherChange =
@@ -22,6 +21,7 @@ export interface LocalWrite {
   entry: WatchEntry
   /** Последнее чтение самой цели, включая совпавший hash; null — подтверждённое отсутствие. */
   target?: { file: TextFileData; observation: FileObservationVersion } | null
+  temporaryPath?: string
   staged: boolean
   created: boolean
   expectedHash: string
@@ -252,9 +252,13 @@ export class FileWatcher {
     entry.ready = new Promise<void>((resolve) => {
       ready = resolve
     })
-    entry.watcher.on('change', () => this.check(entry))
-    entry.watcher.on('add', () => this.check(entry))
-    entry.watcher.on('unlink', () => this.check(entry))
+    const changed = (file: string) => {
+      if (entry.write?.temporaryPath && file === entry.write.temporaryPath) return
+      this.check(entry)
+    }
+    entry.watcher.on('change', changed)
+    entry.watcher.on('add', changed)
+    entry.watcher.on('unlink', changed)
     entry.watcher.on('ready', () => {
       ready()
       this.check(entry)
@@ -297,6 +301,25 @@ export class FileWatcher {
       entry.write = undefined
       if (staged) this.closeEntry(entry)
       throw error
+    }
+  }
+
+  replacementGuard(token: LocalWrite, expected: ReplacementGuard['expected']): ReplacementGuard {
+    const { entry } = token
+    return {
+      expected,
+      trackTemporary: (file) => {
+        token.temporaryPath = file
+      },
+      // Одна попытка в очереди чтений. Между попытками watcher продолжает наблюдение.
+      exclusive: (replace) =>
+        this.queue.run(entry.docId, async () => {
+          const current = token.target?.file ?? null
+          if (entry.unverified || token.target === undefined) throw new AppError('SAVE_UNKNOWN')
+          if (current?.hash !== expected?.hash || current?.mtimeMs !== expected?.mtimeMs)
+            throw new AppError('SAVE_CONFLICT')
+          await replace()
+        })
     }
   }
 

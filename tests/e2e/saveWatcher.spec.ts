@@ -43,6 +43,7 @@ async function installBarrier(
       const path = process.getBuiltinModule('node:path') as typeof import('node:path')
       const open = fs.promises.open
       const original = fs.promises.rename
+      const stat = fs.promises.stat
       const io: SaveBarrier['io'] = { targetOpens: 0, temp: 'not-started', rename: 'not-started' }
       const errorCode = (error: unknown) => {
         const code = (error as NodeJS.ErrnoException)?.code
@@ -59,6 +60,7 @@ async function installBarrier(
         restore: () => {
           fs.promises.open = open
           fs.promises.rename = original
+          fs.promises.stat = stat
         }
       }
       ;(globalThis as unknown as { renameProbe: SaveBarrier }).renameProbe = probe
@@ -105,9 +107,21 @@ async function installBarrier(
           throw error
         }
         if (dest !== target) return
-        probe.reached = true
-        await completion
-        if (fail) throw Object.assign(new Error('post-rename fault'), { code: 'EACCES' })
+        const pause = async () => {
+          probe.reached = true
+          await completion
+          if (fail) throw Object.assign(new Error('post-rename fault'), { code: 'EACCES' })
+        }
+        // На Windows очередь watcher защищает сам rename. Удерживаем Save на следующем
+        // stat документа, когда замена завершена и watcher снова может читать цель.
+        if (process.platform !== 'win32' || dest.endsWith('.json')) return pause()
+        fs.promises.stat = (async (...args: Parameters<typeof stat>) => {
+          if (String(args[0]) === target) {
+            fs.promises.stat = stat
+            await pause()
+          }
+          return stat(...args)
+        }) as typeof stat
       }
       process.env['MDE_E2E_SAVE_PATH'] = target
     },
@@ -245,6 +259,62 @@ async function classified(run: LaunchedApp, docId: string, size: number): Promis
         )
     })
     .toBe(true)
+}
+
+if (process.platform === 'win32') {
+  test('Windows: открытая цель, исчерпание попыток и освобождение после первого EPERM', async () => {
+    const run = await launchApp()
+    const { page, app } = run
+    const target = path.join(await fs.realpath(run.workDir), 'blocked.mmd')
+    const base = 'flowchart TD\n A-->BASE'
+    const local = 'flowchart TD\n A-->LOCAL'
+    const save = () => page.evaluate(() => (window as unknown as RendererProbe).__MDE_TEST__.save())
+    try {
+      await fs.writeFile(target, base)
+      await page.evaluate((file) => (window as unknown as RendererProbe).__MDE_TEST__.openPath(file), target)
+      await page.locator('.cm-content').fill(local)
+      // Внешний процесс удерживает файл на протяжении всей первой команды.
+      const reader = await fs.open(target, 'r')
+      try {
+        expect(await save()).toBe(false)
+        expect(await activeTab(page)).toMatchObject({ content: local, saveState: 'error' })
+        expect(await fs.readFile(target, 'utf8')).toBe(base)
+        expect(await fs.readdir(run.workDir)).toEqual(['blocked.mmd'])
+      } finally {
+        await reader.close()
+      }
+      // Перехват только наблюдает системную ошибку и закрывает реальный дескриптор.
+      await app.evaluate(async (_, target) => {
+        const fs = process.getBuiltinModule('node:fs')!.promises
+        const original = fs.rename
+        const handle = await fs.open(target, 'r')
+        const attempts: string[] = []
+        Object.assign(globalThis, { attempts })
+        fs.rename = async (...args) => {
+          if (String(args[1]) !== target) return original(...args)
+          try {
+            await original(...args)
+            attempts.push('ok')
+          } catch (error) {
+            attempts.push((error as NodeJS.ErrnoException).code ?? 'unknown')
+            throw error
+          } finally {
+            if (attempts.length === 1) await handle.close()
+          }
+        }
+      }, target)
+      expect(await save()).toBe(true)
+      const attempts = await app.evaluate(() => (globalThis as unknown as { attempts: string[] }).attempts)
+      expect(attempts[0]).toBe('EPERM')
+      expect(attempts.at(-1)).toBe('ok')
+      expect(attempts.length).toBeLessThanOrEqual(6)
+      expect(await activeTab(page)).toMatchObject({ content: local, saveState: 'clean', diskState: 'ok' })
+      expect(await fs.readFile(target, 'utf8')).toBe(local)
+      expect(await fs.readdir(run.workDir)).toEqual(['blocked.mmd'])
+    } finally {
+      await run.close()
+    }
+  })
 }
 
 for (const external of [false, true]) {

@@ -1202,6 +1202,99 @@ it('Save после подтверждения CONFLICT snapshot не счита
   expect(await fs.readFile(target, 'utf8')).toBe('local')
 })
 
+if (process.platform === 'win32') {
+  for (const operation of ['save', 'saveAsSame', 'saveAsNew'] as const) {
+    it.each(operation === 'saveAsNew' ? ['appeared'] : ['hash', 'mtime', 'deleted'])(
+      `Windows ${operation}: изменение цели между попытками (%s) запрещает замену`,
+      async (change) => {
+        const source = path.join(dir, 'source.mmd')
+        const target = operation === 'saveAsNew' ? path.join(dir, 'target.mmd') : source
+        const stamp = new Date(100_000)
+        await fs.writeFile(source, 'base')
+        await fs.utimes(source, stamp, stamp)
+        const opened = (await openDocument(ctx, source, true))!
+        vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(target)
+        const rename = vi.spyOn(fs, 'rename').mockImplementationOnce(async () => {
+          if (change === 'deleted') await fs.unlink(target)
+          else if (change === 'mtime') await fs.utimes(target, stamp, new Date(200_000))
+          else {
+            await fs.writeFile(target, 'disk')
+            await fs.utimes(target, stamp, stamp)
+          }
+          throw Object.assign(new Error('blocked'), { code: 'EPERM' })
+        })
+        const result = await handlers.get(operation === 'save' ? IPC.docSave : IPC.docSaveAs)!(event, {
+          docId: opened.docId,
+          content: 'edit',
+          eol: 'lf',
+          bom: false,
+          format: 'mermaid',
+          expectedHash: opened.hash,
+          expectedMtimeMs: opened.mtimeMs
+        })
+        expect(result).toMatchObject({ ok: false, code: 'CONFLICT' })
+        if (operation === 'save')
+          expect(result).toMatchObject({
+            conflict: { exists: change !== 'deleted', observation: expect.anything() }
+          })
+        expect(rename).toHaveBeenCalledTimes(1)
+        if (change === 'deleted') await expect(fs.stat(target)).rejects.toMatchObject({ code: 'ENOENT' })
+        else expect(await fs.readFile(target, 'utf8')).toBe(change === 'mtime' ? 'base' : 'disk')
+        expect(ctx.registry.get(opened.docId)?.path).toBe(source)
+        if (source !== target) expect(await fs.readFile(source, 'utf8')).toBe('base')
+        expect((await fs.readdir(dir)).filter((name) => name.endsWith('.tmp'))).toEqual([])
+      }
+    )
+  }
+}
+
+it.each(['EPERM', 'EACCES', 'EBUSY', 'ENOSPC', 'after'] as const)(
+  'повторяется только отказ замены на Windows до физической записи: %s',
+  async (code) => {
+    const target = path.join(dir, 'blocked.mmd')
+    await fs.writeFile(target, 'base')
+    const opened = (await openDocument(ctx, target, true))!
+    const original = fs.rename.bind(fs)
+    const rename = vi.spyOn(fs, 'rename').mockImplementationOnce(async (...args) => {
+      if (code === 'after') await original(...args)
+      throw Object.assign(new Error('rename'), { code: code === 'after' ? 'EPERM' : code })
+    })
+    const result = await handlers.get(IPC.docSave)!(event, {
+      docId: opened.docId,
+      content: 'sent',
+      eol: 'lf',
+      bom: false,
+      format: 'mermaid',
+      expectedHash: opened.hash,
+      expectedMtimeMs: opened.mtimeMs
+    })
+    const retry = process.platform === 'win32' && code !== 'ENOSPC' && code !== 'after'
+    expect(rename).toHaveBeenCalledTimes(retry ? 2 : 1)
+    if (retry) expect(rename.mock.calls[1]).toEqual(rename.mock.calls[0])
+    expect(result).toMatchObject({ ok: retry })
+    expect(await fs.readFile(target, 'utf8')).toBe(retry || code === 'after' ? 'sent' : 'base')
+    expect((await fs.readdir(dir)).filter((name) => name.endsWith('.tmp'))).toEqual([])
+  }
+)
+
+// На Windows post-rename барьер должен отпускать очередь watcher до ожидания событий.
+function afterRename(target: string, pause: () => Promise<void>) {
+  const original = fs.rename.bind(fs)
+  return vi.spyOn(fs, 'rename').mockImplementation(async (...args) => {
+    await original(...args)
+    if (String(args[1]) !== target || !String(args[0]).endsWith('.tmp')) return
+    if (process.platform !== 'win32') return pause()
+    const stat = fs.stat.bind(fs)
+    const probe = vi.spyOn(fs, 'stat').mockImplementation((async (...args: Parameters<typeof stat>) => {
+      if (String(args[0]) === target) {
+        probe.mockRestore()
+        await pause()
+      }
+      return stat(...args)
+    }) as typeof stat)
+  })
+}
+
 it.each(['appeared', 'rebound'] as const)(
   'реальное %s после own rename не теряется при ошибке/успехе Save',
   async (transition) => {
@@ -1211,13 +1304,9 @@ it.each(['appeared', 'rebound'] as const)(
     const opened = (await openDocument(ctx, source, true))!
     const reached = barrier(),
       completion = barrier()
-    const originalRename = fs.rename.bind(fs)
-    const rename = vi.spyOn(fs, 'rename').mockImplementation(async (...args) => {
-      await originalRename(...args)
-      if (String(args[1]) === source) {
-        reached.release()
-        await completion.promise
-      }
+    const rename = afterRename(source, async () => {
+      reached.release()
+      await completion.promise
     })
     const log = vi.spyOn(ctx.logger, 'info')
     const saving = handlers.get(IPC.docSave)!(event, {
@@ -1300,15 +1389,11 @@ for (const operation of ['save', 'saveAsSame', 'saveAsNew'] as const) {
       const reached = barrier(),
         completion = barrier()
       let ownMtimeMs: number | undefined
-      const originalRename = fs.rename.bind(fs)
-      const rename = vi.spyOn(fs, 'rename').mockImplementation(async (...args) => {
-        await originalRename(...args)
-        if (String(args[1]) === target && String(args[0]).endsWith('.tmp')) {
-          ownMtimeMs = (await fs.stat(target)).mtimeMs
-          reached.release()
-          await completion.promise
-          if (scenario === 'failure') throw Object.assign(new Error('fault after rename'), { code: 'EACCES' })
-        }
+      const rename = afterRename(target, async () => {
+        ownMtimeMs = (await fs.stat(target)).mtimeMs
+        reached.release()
+        await completion.promise
+        if (scenario === 'failure') throw Object.assign(new Error('fault after rename'), { code: 'EACCES' })
       })
       const log = vi.spyOn(ctx.logger, 'info')
       const snapshots: string[] = []
