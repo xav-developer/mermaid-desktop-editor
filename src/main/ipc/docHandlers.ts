@@ -35,8 +35,6 @@ export function ensureExtension(filePath: string, extension: string): string {
 
 function saveErrorCode(error: AppError): SaveErrorCode {
   switch (error.code) {
-    case 'SAVE_CONFLICT':
-      return 'CONFLICT'
     case 'SAVE_EACCES':
       return 'EACCES'
     case 'SAVE_ENOSPC':
@@ -316,6 +314,15 @@ async function openDocument(
   }
 }
 
+async function versionConflict(ctx: AppContext, docId: string, target: string): Promise<SaveResult> {
+  const record = ctx.registry.getOrThrow(docId)
+  const result = { ok: false, code: 'CONFLICT', message: ERROR_MESSAGES.SAVE_CONFLICT } as const
+  // Для другой цели Save As нельзя предлагать загрузить её в исходную вкладку.
+  if (record.path !== target) return result
+  const conflict = await ctx.watcher.readSnapshot(docId, () => diskSnapshot(ctx, target, record.format))
+  return { ...result, conflict }
+}
+
 async function saveAsFlow(
   ctx: AppContext,
   docId: string,
@@ -385,7 +392,7 @@ async function saveAsFlow(
       checkedDisk.hash !== shownDisk.hash ||
       checkedDisk.mtimeMs !== shownDisk.mtimeMs
     ) {
-      return { ok: false, code: 'CONFLICT', message: ERROR_MESSAGES.SAVE_CONFLICT }
+      return await versionConflict(ctx, docId, realTarget)
     }
     if (!ctx.canMutate(owner)) return { ok: false, canceled: true }
     const written = await ctx.files.writeAtomic(
@@ -425,6 +432,8 @@ async function saveAsFlow(
       bom
     }
   } catch (error) {
+    if (error instanceof AppError && error.code === 'SAVE_CONFLICT')
+      return await versionConflict(ctx, docId, realTarget)
     return { ok: false, ...saveFailure(error) }
   } finally {
     try {
@@ -538,15 +547,7 @@ export function registerDocHandlers(ctx: AppContext): void {
     try {
       const stat = await ctx.files.statStrict(record.path)
       if (stat.exists && request.expectedMtimeMs !== null && stat.mtimeMs !== request.expectedMtimeMs) {
-        const disk = await ctx.watcher.readSnapshot(request.docId, () =>
-          diskSnapshot(ctx, record.path!, record.format)
-        )
-        return {
-          ok: false,
-          code: 'CONFLICT',
-          message: ERROR_MESSAGES.SAVE_CONFLICT,
-          conflict: disk
-        }
+        return await versionConflict(ctx, request.docId, record.path)
       }
       if (stat.exists && request.expectedHash) {
         let hash: string | null = null
@@ -559,15 +560,7 @@ export function registerDocHandlers(ctx: AppContext): void {
           if (!(error instanceof AppError && error.code === 'OPEN_NOT_FOUND')) throw error
         }
         if (hash !== null && hash !== request.expectedHash) {
-          const disk = await ctx.watcher.readSnapshot(request.docId, () =>
-            diskSnapshot(ctx, record.path!, record.format)
-          )
-          return {
-            ok: false,
-            code: 'CONFLICT',
-            message: ERROR_MESSAGES.SAVE_CONFLICT,
-            conflict: disk
-          }
+          return await versionConflict(ctx, request.docId, record.path)
         }
       }
     } catch (error) {
@@ -637,12 +630,8 @@ export function registerDocHandlers(ctx: AppContext): void {
         bom: request.bom
       }
     } catch (error) {
-      if (error instanceof AppError && error.code === 'SAVE_CONFLICT') {
-        const conflict = await ctx.watcher.readSnapshot(request.docId, () =>
-          diskSnapshot(ctx, savedPath, record.format)
-        )
-        return { ok: false, code: 'CONFLICT', message: error.message, conflict }
-      }
+      if (error instanceof AppError && error.code === 'SAVE_CONFLICT')
+        return await versionConflict(ctx, request.docId, savedPath)
       ctx.logger.error('doc.save_failed', {
         code: error instanceof AppError ? error.code : 'UNKNOWN'
       })

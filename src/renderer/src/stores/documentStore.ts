@@ -477,7 +477,8 @@ export function createDocumentStore(api: PreloadApi): DocumentStore {
         if (result.conflict) tab.errorMessage = null
         else {
           reportError(tab, result.message)
-          if (tab.diskState === 'ok') tab.diskState = 'external-change'
+          // Конфликт другой цели Save As не меняет состояние исходного файла.
+          if (!as && tab.path && tab.diskState === 'ok') tab.diskState = 'external-change'
         }
         updateDirty(tab)
         return false

@@ -1203,6 +1203,69 @@ it('Save после подтверждения CONFLICT snapshot не счита
 })
 
 if (process.platform === 'win32') {
+  it('Windows Save As: цель появилась в очереди перед первой заменой', async () => {
+    const target = path.join(dir, 'target.mmd')
+    const record = ctx.registry.createRecord()
+    const guard = ctx.watcher.replacementGuard.bind(ctx.watcher)
+    vi.spyOn(ctx.watcher, 'replacementGuard').mockImplementationOnce((token, expected) => {
+      const original = guard(token, expected)
+      return {
+        ...original,
+        exclusive: (replace) =>
+          original.exclusive(async () => {
+            await fs.writeFile(target, 'external')
+            await replace()
+          })
+      }
+    })
+    const rename = vi.spyOn(fs, 'rename')
+    expect(
+      await handlers.get(IPC.docSaveAs)!(event, {
+        docId: record.docId,
+        content: 'edit',
+        eol: 'lf',
+        bom: false,
+        format: 'mermaid'
+      })
+    ).toMatchObject({ ok: false, code: 'CONFLICT' })
+    expect(rename).not.toHaveBeenCalled()
+    expect(await fs.readFile(target, 'utf8')).toBe('external')
+    expect(record.path).toBeNull()
+  })
+
+  it('Windows Save: удаление между чтением и проверкой доступа перед повтором запрещает замену', async () => {
+    const target = path.join(dir, 'removed.mmd')
+    await fs.writeFile(target, 'base')
+    const opened = (await openDocument(ctx, target, true))!
+    const access = fs.access.bind(fs)
+    let removed = false
+    const rename = vi.spyOn(fs, 'rename').mockImplementationOnce(async () => {
+      vi.spyOn(fs, 'access').mockImplementation(async (file, mode) => {
+        if (file === target && !removed) {
+          await fs.unlink(target)
+          removed = true
+        }
+        return access(file, mode)
+      })
+      throw Object.assign(new Error('blocked'), { code: 'EPERM' })
+    })
+    expect(
+      await handlers.get(IPC.docSave)!(event, {
+        docId: opened.docId,
+        content: 'edit',
+        eol: 'lf',
+        bom: false,
+        format: 'mermaid',
+        expectedHash: opened.hash,
+        expectedMtimeMs: opened.mtimeMs
+      })
+    ).toMatchObject({ ok: false, code: 'CONFLICT', conflict: { exists: false } })
+    expect(removed).toBe(true)
+    expect(rename).toHaveBeenCalledTimes(1)
+    await expect(fs.stat(target)).rejects.toMatchObject({ code: 'ENOENT' })
+    expect((await fs.readdir(dir)).filter((name) => name.endsWith('.tmp'))).toEqual([])
+  })
+
   for (const operation of ['save', 'saveAsSame', 'saveAsNew'] as const) {
     it.each(operation === 'saveAsNew' ? ['appeared'] : ['hash', 'mtime', 'deleted'])(
       `Windows ${operation}: изменение цели между попытками (%s) запрещает замену`,
@@ -1233,10 +1296,11 @@ if (process.platform === 'win32') {
           expectedMtimeMs: opened.mtimeMs
         })
         expect(result).toMatchObject({ ok: false, code: 'CONFLICT' })
-        if (operation === 'save')
+        if (source === target)
           expect(result).toMatchObject({
             conflict: { exists: change !== 'deleted', observation: expect.anything() }
           })
+        else expect(result).not.toHaveProperty('conflict')
         expect(rename).toHaveBeenCalledTimes(1)
         if (change === 'deleted') await expect(fs.stat(target)).rejects.toMatchObject({ code: 'ENOENT' })
         else expect(await fs.readFile(target, 'utf8')).toBe(change === 'mtime' ? 'base' : 'disk')

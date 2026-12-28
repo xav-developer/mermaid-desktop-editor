@@ -280,6 +280,17 @@ if (process.platform === 'win32') {
         expect(await activeTab(page)).toMatchObject({ content: local, saveState: 'error' })
         expect(await fs.readFile(target, 'utf8')).toBe(base)
         expect(await fs.readdir(run.workDir)).toEqual(['blocked.mmd'])
+        await expect
+          .poll(async () => {
+            const log = await fs.readFile(path.join(run.userData, 'logs', 'main.log'), 'utf8')
+            return log
+              .trim()
+              .split('\n')
+              .map((line) => JSON.parse(line))
+              .filter((entry) => entry.event === 'doc.rename_failed')
+              .map((entry) => [entry.data.attempt, entry.data.code])
+          })
+          .toEqual([1, 2, 3, 4, 5, 6].map((attempt) => [attempt, 'EPERM']))
       } finally {
         await reader.close()
       }

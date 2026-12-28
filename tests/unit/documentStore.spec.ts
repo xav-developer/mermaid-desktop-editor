@@ -1259,6 +1259,24 @@ describe('documentStore', () => {
     expect(fake.doc.save).not.toHaveBeenCalled()
   })
 
+  it('конфликт новой цели Save As не помечает исходный файл изменённым на диске', async () => {
+    const fake = createFakeApi()
+    fake.doc.saveAs.mockResolvedValueOnce({ ok: false, code: 'CONFLICT', message: 'conflict' })
+    store = createDocumentStore(fake as unknown as Parameters<typeof createDocumentStore>[0])
+    const tab = await store.createNew('base')
+    tab.path = '/tmp/a.mmd'
+    store.setContent(tab.docId, 'local')
+    expect(await store.saveAs(tab.docId)).toBe(false)
+    expect(tab).toMatchObject({
+      path: '/tmp/a.mmd',
+      content: 'local',
+      saveState: 'dirty',
+      diskState: 'ok',
+      pendingDisk: null,
+      errorMessage: 'conflict'
+    })
+  })
+
   it('keeps local content on save conflict', async () => {
     const fake = createFakeApi({
       saveResult: { ok: false, code: 'CONFLICT', message: 'conflict', conflict: disk() }

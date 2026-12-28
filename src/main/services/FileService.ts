@@ -372,7 +372,8 @@ export class FileService {
     for (let attempt = 0; ; attempt++) {
       let failure: NodeJS.ErrnoException | undefined
       await guard.exclusive(async () => {
-        if (attempt > 0) await this.verifyReplacement(target, guard.expected)
+        // Даже первая попытка могла ждать чтения другого пути при Save As.
+        await this.verifyReplacement(target, guard.expected)
         try {
           await fs.rename(tmp, target)
         } catch (error) {
@@ -418,7 +419,12 @@ export class FileService {
       sha256(file.buffer) !== expected.hash
     )
       throw new AppError('SAVE_CONFLICT')
-    await assertWritableIfExists(target)
+    try {
+      await fs.access(target, fsConstants.W_OK)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new AppError('SAVE_CONFLICT')
+      throw error
+    }
   }
 
   async writeBinaryAtomic(realPath: string, data: Uint8Array): Promise<{ path: string; size: number }> {
