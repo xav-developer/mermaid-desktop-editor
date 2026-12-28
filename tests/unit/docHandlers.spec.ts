@@ -145,40 +145,39 @@ it.each(['markdown', 'unknown', null])('docNew format=%s отклоняется 
   expect(ctx.registry.all()).toEqual([])
 })
 
-it.skipIf(process.platform === 'win32')(
-  'canonical .MD закрыт для open/SaveAs/rebind/read/write, другие aliases допустимы',
-  async () => {
-    const markdown = path.join(dir, 'original.MD')
-    const alias = path.join(dir, 'alias.mmd')
-    const bytes = Buffer.from('\uFEFF# user\r\n```mermaid\nA-->B\n```\n')
-    await fs.writeFile(markdown, bytes)
-    await fs.symlink(markdown, alias)
-    const reading = vi.spyOn(fs, 'readFile')
-    expect(await openDocument(ctx, alias, true)).toBeNull()
-    expect(reading).not.toHaveBeenCalled()
-    const record = ctx.registry.createRecord()
-    vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(alias)
-    expect(
-      await handlers.get(IPC.docSaveAs)!(event, {
-        docId: record.docId,
-        content: 'changed',
-        eol: 'lf',
-        bom: false
-      })
-    ).toMatchObject({ ok: false })
-    vi.mocked(ctx.dialogs.openDocuments).mockResolvedValue([alias])
-    expect(await handlers.get(IPC.docRebind)!(event, { docId: record.docId })).toBeNull()
-    await expect(ctx.files.writeAtomic(alias, 'changed', 'lf', false)).rejects.toThrow()
-    expect(await ctx.files.tryReadTextFile(alias)).toBeNull()
-    expect(await fs.readFile(markdown)).toEqual(bytes)
-    expect(record.path).toBeNull()
-    const backing = path.join(dir, 'backing.txt'),
-      allowed = path.join(dir, 'allowed.mermaid')
-    await fs.writeFile(backing, 'flowchart LR')
-    await fs.symlink(backing, allowed)
-    expect(await openDocument(ctx, allowed, true)).toMatchObject({ content: 'flowchart LR', path: allowed })
-  }
-)
+it('canonical .MD закрыт для open/SaveAs/rebind/read/write, другие aliases допустимы', async () => {
+  const markdown = path.join(dir, 'original.MD')
+  const alias = path.join(dir, 'alias.mmd')
+  const bytes = Buffer.from('\uFEFF# user\r\n```mermaid\nA-->B\n```\n')
+  await fs.writeFile(markdown, bytes)
+  await fs.symlink(markdown, alias)
+  const reading = vi.spyOn(fs, 'readFile')
+  const opening = vi.spyOn(fs, 'open')
+  expect(await openDocument(ctx, alias, true)).toBeNull()
+  expect(reading).not.toHaveBeenCalled()
+  const record = ctx.registry.createRecord()
+  vi.mocked(ctx.dialogs.saveDocument).mockResolvedValue(alias)
+  expect(
+    await handlers.get(IPC.docSaveAs)!(event, {
+      docId: record.docId,
+      content: 'changed',
+      eol: 'lf',
+      bom: false
+    })
+  ).toMatchObject({ ok: false })
+  vi.mocked(ctx.dialogs.openDocuments).mockResolvedValue([alias])
+  expect(await handlers.get(IPC.docRebind)!(event, { docId: record.docId })).toBeNull()
+  await expect(ctx.files.writeAtomic(alias, 'changed', 'lf', false)).rejects.toThrow()
+  expect(await ctx.files.tryReadTextFile(alias)).toBeNull()
+  expect(opening).not.toHaveBeenCalled()
+  expect(await fs.readFile(markdown)).toEqual(bytes)
+  expect(record.path).toBeNull()
+  const backing = path.join(dir, 'backing.txt'),
+    allowed = path.join(dir, 'allowed.mermaid')
+  await fs.writeFile(backing, 'flowchart LR')
+  await fs.symlink(backing, allowed)
+  expect(await openDocument(ctx, allowed, true)).toMatchObject({ content: 'flowchart LR', path: allowed })
+})
 
 it('SaveAs отвергает явный .md до ensureExtension; bare name получает .mmd', async () => {
   const record = ctx.registry.createRecord()

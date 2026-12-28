@@ -692,20 +692,22 @@ test('wide root: визуальный порядок компонентов RTL-
 })
 
 test('короткий полный путь восстановленного недоступного root виден без ellipsis', async () => {
-  test.skip(process.platform === 'win32', 'POSIX fixture')
   let run = await launchApp()
   const workDirs = [run.workDir]
   try {
     const userData = run.userData
+    const root = path.resolve('/', path.basename(run.workDir), 'docs')
     await quitApp(run)
     const settingsPath = path.join(userData, 'settings.json')
     const saved = JSON.parse(await fs.readFile(settingsPath, 'utf8'))
-    saved.explorer = { rootPaths: ['/a/docs'], width: 360, visible: true }
+    saved.explorer = { rootPaths: [root], width: 360, visible: true }
     await fs.writeFile(settingsPath, JSON.stringify(saved))
     run = await launchApp({ userData })
     workDirs.push(run.workDir)
-    const item = run.page.locator('[role=treeitem][data-path=""][title="/a/docs"]')
-    await expect(item).toHaveAttribute('aria-label', 'docs [ /a/docs ]')
+    const item = row(run.page, '')
+    await expect(item).toHaveAttribute('title', root)
+    await expect(item).toHaveAttribute('aria-label', `docs [ ${root} ]`)
+    await expect(item.getByRole('alert')).toBeVisible()
     const geometry = await item.locator('.explorer__root-clip').evaluate((clip) => {
       const text = clip.querySelector('bdi')!.firstChild!
       const range = document.createRange()
@@ -719,7 +721,7 @@ test('короткий полный путь восстановленного н
         container: { left: container.left, right: container.right }
       }
     })
-    expect(geometry.text).toBe('/a/docs')
+    expect(geometry.text).toBe(root)
     expect(geometry.left).toBeGreaterThanOrEqual(geometry.container.left)
     expect(geometry.right).toBeLessThanOrEqual(geometry.container.right)
   } finally {

@@ -8,6 +8,7 @@ import type { Logger } from '../../src/main/services/Logger'
 import { normalizeSettings } from '@shared/settings'
 import { defaultBlockView } from '@shared/documentView'
 import type { RecoveryWriteRequest } from '@shared/ipc'
+import { withReadDenied } from '../helpers/withReadDenied'
 
 const dirs: string[] = []
 const logger = { error: vi.fn() } as unknown as Logger
@@ -53,22 +54,19 @@ afterEach(async () => {
   for (const dir of dirs.splice(0)) await fs.rm(dir, { recursive: true, force: true })
 })
 
-it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-  'write fail-closed: настоящий EACCES не разрешает overwrite legacy тем же id',
+it.skipIf(process.getuid?.() === 0)(
+  'write fail-closed: реальный отказ чтения не разрешает overwrite legacy тем же id',
   async () => {
     const { store, file, entry, bytes, dir } = await fixture()
     const request = replacement(entry.docId)
     await expect(store.write(request)).rejects.toThrow('INVALID_REQUEST')
-    await fs.chmod(file, 0o200)
-    try {
-      await expect(fs.readFile(file)).rejects.toMatchObject({ code: 'EACCES' })
+    await withReadDenied(file, async (code, mode) => {
+      await expect(fs.readFile(file)).rejects.toMatchObject({ code })
       expect(await store.read(entry.docId)).toBeNull()
-      await expect(store.write(request)).rejects.toMatchObject({ code: 'EACCES' })
-      expect((await fs.stat(file)).mode & 0o777).toBe(0o200)
+      await expect(store.write(request)).rejects.toMatchObject({ code })
+      expect((await fs.stat(file)).mode & 0o777).toBe(mode)
       expect(await fs.readdir(dir)).toEqual([`${entry.docId}.json`])
-    } finally {
-      await fs.chmod(file, 0o600)
-    }
+    })
     expect(await fs.readFile(file, 'utf8')).toBe(bytes)
     await expect(store.write(request)).rejects.toThrow('INVALID_REQUEST')
   }

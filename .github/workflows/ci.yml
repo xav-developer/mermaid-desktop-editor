@@ -67,7 +67,9 @@ jobs:
         run: npm ci
       - name: Filesystem tests
         if: runner.os != 'macOS'
-        run: npx vitest run tests/unit/fileService.spec.ts tests/unit/fileWatcher.spec.ts tests/unit/docHandlers.spec.ts
+        run: >-
+          npx vitest run tests/unit/fileService.spec.ts tests/unit/fileWatcher.spec.ts
+          tests/unit/docHandlers.spec.ts tests/unit/legacyRecovery.spec.ts tests/unit/directoryExplorer.spec.ts
       # На macOS запускаем весь набор, чтобы новые Darwin-only тесты попадали в CI автоматически.
       - name: Unit and filesystem tests (macOS)
         if: runner.os == 'macOS'

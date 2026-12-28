@@ -3,13 +3,14 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { launchApp, activeTab } from './helpers'
+import { withReadDenied } from '../helpers/withReadDenied'
 
 interface RendererProbe {
   __MDE_TEST__: { openPath: (path: string) => Promise<unknown>; save: () => Promise<boolean> }
 }
 
 test('recovery IPC: unreadable/corrupt JSON не заменяется; очередь и ENOENT остаются рабочими', async () => {
-  test.skip(process.platform === 'win32' || process.getuid?.() === 0, 'Нужны POSIX permissions без root')
+  test.skip(process.getuid?.() === 0, 'root обходит запрет чтения POSIX')
   const run = await launchApp()
   const id = randomUUID()
   const file = path.join(run.userData, 'recovery', `${id}.json`)
@@ -51,22 +52,20 @@ test('recovery IPC: unreadable/corrupt JSON не заменяется; очер�
     }, file)
     expect(await write()).toEqual({ ok: false, code: 'WRITE_FAILED' })
     expect(await fs.readFile(file, 'utf8')).toBe(bytes)
-    await fs.chmod(file, 0o200)
-    try {
-      await expect(fs.readFile(file)).rejects.toMatchObject({ code: 'EACCES' })
+    await withReadDenied(file, async (code, mode) => {
+      await expect(fs.readFile(file)).rejects.toMatchObject({ code })
       expect(await run.page.evaluate((id) => window.api.recovery.read(id), id)).toBeNull()
       expect(await write()).toEqual({ ok: false, code: 'WRITE_FAILED' })
-      expect((await fs.stat(file)).mode & 0o777).toBe(0o200)
-    } finally {
-      await fs.chmod(file, 0o600)
-    }
+      expect((await fs.stat(file)).mode & 0o777).toBe(mode)
+    })
     expect(await fs.readFile(file, 'utf8')).toBe(bytes)
     for (const corrupt of ['{', 'null', JSON.stringify({ ...request, eol: 'invalid' })]) {
       await fs.writeFile(file, corrupt)
-      await fs.chmod(file, 0o640)
+      if (process.platform !== 'win32') await fs.chmod(file, 0o640)
+      const mode = process.platform === 'win32' ? (await fs.stat(file)).mode & 0o777 : 0o640
       expect(await write()).toEqual({ ok: false, code: 'WRITE_FAILED' })
       expect(await fs.readFile(file, 'utf8')).toBe(corrupt)
-      expect((await fs.stat(file)).mode & 0o777).toBe(0o640)
+      expect((await fs.stat(file)).mode & 0o777).toBe(mode)
     }
     expect(await fs.readdir(path.dirname(file))).toEqual([`${id}.json`])
     await fs.writeFile(file, JSON.stringify({ ...request, format: undefined, content: 'old Mermaid' }))

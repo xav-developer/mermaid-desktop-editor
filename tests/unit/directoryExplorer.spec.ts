@@ -504,13 +504,25 @@ it('rev сохраняет монотонность после hide/show и ош
   expect(explorer.snapshot().roots).toMatchObject([{ path: dir }])
 })
 
-it.skipIf(process.platform === 'win32')(
-  'обычные POSIX каталоги с двоеточием и обратной косой чертой доступны',
-  async () => {
-    for (const name of ['a:b', 'a\\b']) await fs.mkdir(path.join(dir, name))
+it('двоеточие и обратная косая черта допустимы в именах POSIX, но запрещены в путях дерева Windows', async () => {
+  const names = ['a:b', 'a\\b']
+  if (process.platform === 'win32') {
+    await fs.mkdir(path.join(dir, 'a', 'b'), { recursive: true })
     const request = await root()
-    displayed(request.rootId, ['', 'a:b', 'a\\b'])
-    for (const relativePath of ['a:b', 'a\\b'])
-      expect(await explorer.read({ ...request, relativePath })).toMatchObject({ ok: true, entries: [] })
+    displayed(request.rootId, ['', 'a/b'])
+    for (const relativePath of names) {
+      expect(() => displayed(request.rootId, ['', relativePath])).toThrow('canceled')
+      expect(await explorer.read({ ...request, relativePath })).toMatchObject({
+        ok: false,
+        error: 'canceled'
+      })
+    }
+    expect(await explorer.read({ ...request, relativePath: 'a/b' })).toMatchObject({ ok: true, entries: [] })
+    return
   }
-)
+  for (const name of names) await fs.mkdir(path.join(dir, name))
+  const request = await root()
+  displayed(request.rootId, ['', ...names])
+  for (const relativePath of names)
+    expect(await explorer.read({ ...request, relativePath })).toMatchObject({ ok: true, entries: [] })
+})

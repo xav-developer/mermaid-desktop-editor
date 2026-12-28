@@ -6,10 +6,40 @@ import path from 'node:path'
 import { launchApp, setContent, state, waitForMainWindow, waitForRender } from './helpers'
 
 const exec = promisify(execFile)
+const windows = process.platform === 'win32'
 type Run = Awaited<ReturnType<typeof launchApp>>
 type ProcessIdentity = { pid: number; parent: number; start: string }
 
+async function windowsProcesses(): Promise<ProcessIdentity[]> {
+  // Только числовые поля. У защищённых процессов CreationDate может отсутствовать.
+  const command = `
+    $ErrorActionPreference = 'Stop'
+    $rows = Get-CimInstance -ClassName Win32_Process -Property ProcessId,ParentProcessId,CreationDate
+    foreach ($row in $rows) {
+      $start = if ($null -eq $row.CreationDate) { '?' } else { $row.CreationDate.ToUniversalTime().Ticks }
+      '{0} {1} {2}' -f $row.ProcessId, $row.ParentProcessId, $start
+    }
+  `
+  const { stdout } = await exec(
+    path.join(process.env['SystemRoot']!, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    ['-NoProfile', '-NonInteractive', '-Command', command],
+    { windowsHide: true, timeout: 10000 }
+  )
+  const rows = stdout
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => {
+      const match = line.match(/^(\d+) (\d+) ([1-9]\d*|\?)$/)
+      if (!match) throw new Error(`Не удалось разобрать Win32_Process: ${line}`)
+      return { pid: Number(match[1]), parent: Number(match[2]), start: match[3]! }
+    })
+  if (!rows.some((item) => item.pid === process.pid && item.start !== '?'))
+    throw new Error('Неполный снимок Win32_Process: не найден процесс теста')
+  return rows
+}
+
 async function processes(): Promise<ProcessIdentity[]> {
+  if (windows) return windowsProcesses()
   const { stdout } = await exec('ps', ['-axo', 'pid=,ppid=,lstart='])
   return stdout
     .trim()
@@ -25,34 +55,65 @@ async function processes(): Promise<ProcessIdentity[]> {
 async function observeExit(run: Run, action: () => Promise<unknown>): Promise<void> {
   const proc = run.app.process()
   const identities = new Map<number, string>()
+  let previous = new Map<number, string>()
   const collect = async (): Promise<ProcessIdentity[]> => {
     const current = await processes()
-    const owned = new Set<number>()
-    if (!identities.size) owned.add(proc.pid!)
-    for (const item of current) if (identities.get(item.pid) === item.start) owned.add(item.pid)
+    if (!identities.size) {
+      const root = current.find((item) => item.pid === proc.pid)
+      if (!root) throw new Error(`В снимке нет корневого процесса PID ${proc.pid}`)
+      identities.set(root.pid, root.start)
+    }
+    const owned = new Map<number, string>()
+    for (const { pid, start } of current) {
+      if (!identities.has(pid)) continue
+      if (start === '?') throw new Error(`Недоступно время создания PID ${pid}`)
+      if (identities.get(pid) === start) owned.set(pid, start)
+      previous.delete(pid)
+    }
     for (let changed = true; changed;) {
       changed = false
       for (const item of current) {
-        if (owned.has(item.parent) && !owned.has(item.pid)) {
-          owned.add(item.pid)
-          changed = true
-        }
+        // Windows сохраняет PPID после выхода родителя между снимками. Не следуем за переиспользованным PID.
+        const parent = owned.get(item.parent) ?? previous.get(item.parent)
+        if (!parent || owned.has(item.pid)) continue
+        if (item.start === '?') throw new Error(`Недоступно время создания потомка PID ${item.pid}`)
+        if (windows && BigInt(item.start) < BigInt(parent)) continue
+        owned.set(item.pid, item.start)
+        changed = true
       }
     }
-    for (const item of current) if (owned.has(item.pid)) identities.set(item.pid, item.start)
-    return current.filter((item) => identities.get(item.pid) === item.start)
+    if (windows) previous = owned
+    for (const [pid, start] of owned) identities.set(pid, start)
+    return current.filter((item) => owned.get(item.pid) === item.start)
   }
-  await collect()
+  const initial = await collect()
   expect(identities.size).toBeGreaterThan(1)
+  if (windows) {
+    // Корнем Playwright может быть cmd.exe: проверяем именно main Electron и его потомков.
+    const mainPid = await run.app.evaluate(() => process.pid)
+    expect(identities.has(mainPid)).toBe(true)
+    expect(initial.some((item) => item.parent === mainPid)).toBe(true)
+  }
   let sampling = Promise.resolve()
-  const timer = setInterval(() => {
-    sampling = sampling.then(async () => {
-      await collect()
-    })
-  }, 50)
+  // Запуск PowerShell дороже интервала ps: на Windows опрашиваем последовательно, без очереди таймеров.
+  const timer = windows
+    ? undefined
+    : setInterval(() => {
+        sampling = sampling.then(async () => {
+          await collect()
+        })
+      }, 50)
   try {
     await action()
-    await expect.poll(() => proc.exitCode, { timeout: 20000 }).toBe(0)
+    await expect
+      .poll(
+        async () => {
+          if (windows && proc.exitCode === null) await collect()
+          return proc.exitCode
+        },
+        { timeout: 20000 }
+      )
+      .toBe(0)
     expect(proc.signalCode).toBeNull()
     await expect.poll(collect, { timeout: 15000 }).toEqual([])
   } finally {
@@ -89,11 +150,6 @@ async function openExplorer(run: Run): Promise<string> {
 }
 
 test.describe('штатный выход main + descendants (PID + start time)', () => {
-  test.skip(
-    process.platform === 'win32',
-    'ps oracle выполняется на macOS/Linux; Windows orchestration покрыта unit tests'
-  )
-
   for (const decision of ['save', 'discard'] as const) {
     test(`${decision}: Quit/крестик со служебным окном завершается без forced cleanup`, async () => {
       const run = await launchApp({ env: { MDE_E2E_CONFIRM: decision } })

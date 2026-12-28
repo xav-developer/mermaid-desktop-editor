@@ -129,18 +129,22 @@ describe('FileService', () => {
     expect(leftovers).toEqual([])
   })
 
-  it.skipIf(process.platform === 'win32')('does not corrupt the target on write errors', async () => {
+  it('не перезаписывает файл в режиме только для чтения', async () => {
     const file = path.join(dir, 'readonly.mmd')
     await fs.writeFile(file, 'original')
     await fs.chmod(file, 0o444)
-    if (process.platform !== 'win32') {
-      await expect(service.writeAtomic(file, 'changed', 'lf', false)).rejects.toBeTruthy()
+    try {
+      expect((await service.readTextFile(file)).readOnly).toBe(true)
+      await expect(service.writeAtomic(file, 'changed', 'lf', false)).rejects.toMatchObject({
+        code: 'SAVE_EACCES'
+      })
       expect(await fs.readFile(file, 'utf8')).toBe('original')
+    } finally {
+      await fs.chmod(file, 0o644)
     }
-    await fs.chmod(file, 0o644)
   })
 
-  it.skipIf(process.platform === 'win32')('resolves realpath for symlinks', async () => {
+  it('resolves realpath for symlinks', async () => {
     const target = path.join(dir, 'target.mmd')
     const link = path.join(dir, 'link.mmd')
     await fs.writeFile(target, 'flowchart LR\n A-->B')
@@ -291,25 +295,36 @@ describe('FileService', () => {
     expect(closed).toBe(3)
   })
 
-  it.skipIf(process.platform === 'win32')('повторяет чтение после замены пути через rename', async () => {
-    const target = path.join(dir, 'replace.mmd')
-    const replacement = path.join(dir, 'replacement.mmd')
-    await fs.writeFile(target, 'old')
-    await fs.writeFile(replacement, 'new content')
-    const open = fs.open.bind(fs)
-    let attempts = 0
-    vi.spyOn(fs, 'open').mockImplementation(async (...args) => {
-      const handle = await open(...args)
-      if (++attempts === 1) await fs.rename(replacement, target)
-      return handle
-    })
-    const result = await service.readTextFile(target)
-    expect(result.content).toBe('new content')
-    expect(result.identity.ino).toBe((await fs.stat(target)).ino)
-    expect(attempts).toBe(2)
-  })
+  // На Windows rename поверх открытой цели может вернуть EPERM.
+  it.each(process.platform === 'win32' ? ['до'] : ['до', 'после'])(
+    'повторяет чтение при замене пути через rename %s первого open',
+    async (when) => {
+      const target = path.join(dir, 'replace.mmd')
+      const replacement = path.join(dir, 'replacement.mmd')
+      await fs.writeFile(target, 'old')
+      await fs.writeFile(replacement, 'new content')
+      const originalIno = (await fs.stat(target)).ino
+      const replacementIno = (await fs.stat(replacement)).ino
+      const open = fs.open.bind(fs)
+      const opening = vi.spyOn(fs, 'open').mockImplementationOnce(async (...args) => {
+        if (when === 'до') {
+          await fs.rename(replacement, target)
+          return open(...args)
+        }
+        const handle = await open(...args)
+        await fs.rename(replacement, target)
+        return handle
+      })
+      const result = await service.readTextFile(target)
+      expect(result.content).toBe('new content')
+      expect(result.identity.ino).not.toBe(originalIno)
+      expect(result.identity.ino).toBe(replacementIno)
+      expect(result.identity.ino).toBe((await fs.stat(target)).ino)
+      expect(opening).toHaveBeenCalledTimes(2)
+    }
+  )
 
-  it.skipIf(process.platform === 'win32')('не принимает перенаправленный symlink на Markdown', async () => {
+  it('не принимает перенаправленный symlink на Markdown', async () => {
     const target = path.join(dir, 'original.mmd')
     const markdown = path.join(dir, 'other.md')
     const link = path.join(dir, 'link.mmd')
@@ -400,9 +415,15 @@ describe('FileService', () => {
     expect(attempts).toBe(2)
   })
 
-  it.skipIf(process.platform === 'win32')('отклоняет FIFO без блокирующего open', async () => {
-    const target = path.join(dir, 'pipe.mmd')
-    await promisify(execFile)('mkfifo', [target])
-    await expect(service.readTextFile(target)).rejects.toMatchObject({ code: 'OPEN_IS_DIRECTORY' })
-  })
+  it.each(process.platform === 'win32' ? ['каталог'] : ['каталог', 'FIFO'])(
+    'отклоняет %s до вызова open',
+    async (kind) => {
+      const target = path.join(dir, 'not-a-file.mmd')
+      if (kind === 'FIFO') await promisify(execFile)('mkfifo', [target])
+      else await fs.mkdir(target)
+      const open = vi.spyOn(fs, 'open')
+      await expect(service.readTextFile(target)).rejects.toMatchObject({ code: 'OPEN_IS_DIRECTORY' })
+      expect(open).not.toHaveBeenCalled()
+    }
+  )
 })
