@@ -32,4 +32,4 @@
 npx playwright test tests/e2e/saveWatcher.spec.ts -g "saveAsSame: post-rename barrier, failure" --repeat-each=10 --retries=0 --trace=retain-on-failure
 ```
 
-В Windows CI добавлены проверки файлов и symlink, запрета чтения recovery через ACL временного файла, путей проводника и штатного выхода дерева процессов по PID и времени создания. Для POSIX FIFO и недопустимых в Windows имён используются отдельные проверки контракта платформы. Сценарии `activate` и закрытия последнего окна на macOS остаются специфичными для macOS.
+В Windows CI добавлены проверки файлов и symlink, отказа чтения recovery при блокировке первого байта временного JSON, путей проводника и штатного выхода дерева процессов по PID и времени создания. Для POSIX FIFO и недопустимых в Windows имён используются отдельные проверки контракта платформы. Сценарии `activate` и закрытия последнего окна на macOS остаются специфичными для macOS.

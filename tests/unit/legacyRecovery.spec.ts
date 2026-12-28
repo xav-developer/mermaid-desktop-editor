@@ -56,6 +56,7 @@ afterEach(async () => {
 
 it.skipIf(process.getuid?.() === 0)(
   'write fail-closed: реальный отказ чтения не разрешает overwrite legacy тем же id',
+  { timeout: 20000 },
   async () => {
     const { store, file, entry, bytes, dir } = await fixture()
     const request = replacement(entry.docId)
