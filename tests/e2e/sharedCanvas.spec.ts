@@ -346,6 +346,62 @@ test('общий холст: локальные маркеры и цвета п�
   }
 })
 
+test('общий холст: две копии step в отдельных Shadow DOM после смены темы и вкладок', async () => {
+  const run = await launchApp()
+  const { page } = run
+  try {
+    const code =
+      '---\nconfig:\n  flowchart:\n    stepNumbers: true\n---\nflowchart LR\nA e1@--> B\ne1@{ step: 1 }'
+    await setContent(page, code)
+    await button(page, 'Новый документ').click()
+    await expect(page.getByRole('tab')).toHaveCount(2)
+    await setContent(page, code)
+    await toggle(page)
+    const diagrams = cards(page).locator('.canvas-diagram__svg')
+    const checkSteps = async () => {
+      await expect(diagrams.locator('.edge-step-badge[data-step="1"] text')).toHaveText(['1', '1'])
+      const ids = await diagrams.evaluateAll((hosts) =>
+        hosts.map((host) => {
+          const root = host.shadowRoot!
+          const svg = root.querySelector('svg')!
+          const dot = svg.querySelector('.edge-step-dot[data-step="1"]')!
+          const motion = dot.querySelector('animateMotion')!
+          const highlight = svg.querySelector('.edge-step-highlight animateTransform')!
+          if (
+            !motion.getAttribute('path')?.trim() ||
+            !motion.id ||
+            root.querySelectorAll(`[id="${motion.id}"]`).length !== 1 ||
+            !motion.getAttribute('begin')?.includes(`${motion.id}.end`) ||
+            dot.querySelector('animateTransform')?.getAttribute('begin') !== `${motion.id}.begin` ||
+            highlight.getAttribute('begin') !== `${motion.id}.begin`
+          )
+            throw new Error(`Нарушена связь анимации step в ${svg.id}`)
+          return svg.id
+        })
+      )
+      expect(new Set(ids).size).toBe(2)
+      return ids
+    }
+    const before = await checkSteps()
+    const theme = await page.locator('html').getAttribute('data-theme')
+    await command(run, 'view.toggleTheme')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark')
+    await expect
+      .poll(async () => (await state(page)).tabs.map((tab) => tab.render.kind))
+      .toEqual(['ok', 'ok'])
+    const after = await checkSteps()
+    expect(after.filter((id) => before.includes(id))).toEqual([])
+    await page.getByRole('tab').first().click()
+    await expect(page.locator('.canvas-diagram.is-active svg')).toHaveAttribute('id', after[0]!)
+    await toggle(page)
+    await expect(page.locator('.preview__canvas svg')).toHaveAttribute('id', after[0]!)
+    await page.getByRole('tab').last().click()
+    await expect(page.locator('.preview__canvas svg')).toHaveAttribute('id', after[1]!)
+  } finally {
+    await run.close()
+  }
+})
+
 test('выбор схемы переводит фокус для стрелок, Delete и закрытия через меню', async () => {
   const run = await launchApp()
   const { page } = run

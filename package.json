@@ -1,7 +1,7 @@
 {
   "name": "mermaid-desktop-editor",
   "productName": "Mermaid Desktop Editor",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Offline cross-platform desktop editor for Mermaid diagrams (Electron + Vue 3 + CodeMirror 6)",
   "author": "Mermaid Desktop Editor contributors",
   "license": "MIT",
@@ -63,7 +63,7 @@
     "@codemirror/view": "6.43.15",
     "@lezer/highlight": "1.2.5",
     "chokidar": "6.0.0",
-    "mermaid": "12.2.0",
+    "mermaid": "12.4.1",
     "vue": "3.5.44"
   },
   "devDependencies": {

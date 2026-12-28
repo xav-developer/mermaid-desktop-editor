@@ -9,6 +9,13 @@
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-26
+
+### Changed
+
+- Mermaid обновлён с `12.2.0` до `12.4.1`, включая [исправление зависания при циклической вложенности](https://github.com/mermaid-js/mermaid/pull/8947). Редактор распознаёт, подсвечивает и предлагает оба заголовка: `agentflow` и `agentflow-beta`. В галерее по-прежнему 34 примера.
+- В `flowchart` символы `[ ] ( ) { } |` больше не допускаются в edge ID. Замените `A one(1)@--> B` на `A e1@--> B` и обновите ссылки на этот ID вручную. Редактор не переписывает исходник автоматически.
+
 ## [0.7.0] — 2026-12-25
 
 ### Added
@@ -279,7 +286,8 @@ Native приёмка новой сборки на Arch Linux/Wayland остаё
   (для максимальной совместимости используйте PNG).
 - Интерфейс на русском языке.
 
-[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.7.0...main
+[Unreleased]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.7.1...main
+[0.7.1]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/xav-developer/mermaid-desktop-editor/compare/v0.5.0...v0.5.1

@@ -93,8 +93,14 @@ export async function packageNotices(root, dir, locked, files) {
     if (name === 'LICENSE-MPL') {
       requireText(text, `${id}/${name}`, ['Mozilla Public License Version 2.0', 'Exhibit B'])
     }
-    if (licenseFile.test(name) && license === 'EPL-2.0') {
-      requireText(text, `${id}/${name}`, ['Eclipse Public License - v 2.0', 'Exhibit A'])
+    if (licenseFile.test(name) && license.includes('EPL-2.0')) {
+      requireText(text, `${id}/${name}`, ['Eclipse Public License - v 2.0'])
+      // В §3.2 есть ссылка на Exhibit A даже при утрате самого приложения.
+      const exhibit = text.split(/^## Exhibit A\b/m)[1]?.split(/^## /m)[0] ?? ''
+      requireText(exhibit, `${id}/${name}: Exhibit A`, [
+        'You may add additional accurate notices of copyright ownership.',
+        ...(license.includes('GPL-3.0-or-later') ? ['GNU General Public License v3.0 or later'] : [])
+      ])
     }
     sections.push(`${name}\n${text}`)
   }
@@ -148,13 +154,13 @@ export async function buildNotices(root) {
 
   // Эти npm-архивы включают чужой код без отдельных записей в lockfile.
   // При смене версии нужно повторить сверку с embedded.txt и указателями на исходники ELK.
-  for (const id of ['mermaid@12.2.0', '@mermaid-js/parser@2.0.1', 'elkjs@0.9.3', 'roughjs@4.6.6']) {
+  for (const id of ['mermaid@12.4.1', '@mermaid-js/parser@2.0.1', 'elkjs@0.12.2', 'roughjs@4.6.6']) {
     if (!bundled.some((item) => item.id === id)) throw new Error(`Нужна сверка встроенных лицензий: ${id}`)
   }
   const embedded = await read(path.join(root, 'scripts/licenses/embedded.txt'))
   if (
     createHash('sha256').update(embedded).digest('hex') !==
-    '435e7c2ec22bc3853ac323cfb1c1fefc9bb9762f1a12ab3a6322ba1540b2ae83'
+    '84c7886c057e46759c1253b14dd6c913c9f206048dc72e1c455db14dc88ccefe'
   ) {
     throw new Error('Изменён комплект исходных уведомлений scripts/licenses/embedded.txt')
   }

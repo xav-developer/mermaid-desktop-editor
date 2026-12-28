@@ -73,6 +73,39 @@ describe('лицензии модулей', () => {
   })
 })
 
+describe('лицензия elkjs', () => {
+  const dir = 'node_modules/elkjs'
+  const dual = 'EPL-2.0 OR GPL-3.0-or-later'
+  const secondary = 'GNU General Public License v3.0 or later'
+  const lastLine = 'You may add additional accurate notices of copyright ownership.'
+
+  async function check(license: string, text: string) {
+    const pkg = { name: 'elkjs', version: '0.12.2', license }
+    await write(`${dir}/package.json`, JSON.stringify(pkg))
+    await write(`${dir}/LICENSE.md`, text)
+    return packageNotices(root, dir, pkg, [])
+  }
+
+  it.each(['EPL-2.0', dual])('%s: требует раздел Exhibit A до последней строки', async (license) => {
+    const original = await fs.readFile(`${dir}/LICENSE.md`, 'utf8')
+    const text =
+      license === dual
+        ? original
+        : original.replace(
+            secondary,
+            '{name license(s),\nversion(s), and exceptions or additional permissions here}.'
+          )
+    expect((await check(license, text)).text).toContain(text)
+    await expect(check(license, text.replace(/^## Exhibit A[\s\S]*/m, ''))).rejects.toThrow('Exhibit A')
+    await expect(check(license, text.replace(lastLine, ''))).rejects.toThrow('Exhibit A')
+  })
+
+  it('требует указания вторичной лицензии именно в Exhibit A', async () => {
+    const text = await fs.readFile(`${dir}/LICENSE.md`, 'utf8')
+    await expect(check(dual, `${secondary}\n${text.replace(secondary, '')}`)).rejects.toThrow(secondary)
+  })
+})
+
 describe('ресурсы целевого Electron', () => {
   const credits = [
     'The Chromium Project',

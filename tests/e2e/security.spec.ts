@@ -1,8 +1,36 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { AuditedSession } from '../../src/main/networkAudit'
-import { launchApp, setContent, waitForRender } from './helpers'
+import { MERMAID_DIAGRAM_TYPES } from '../../src/shared/mermaidTypes'
+import { activeTab, launchApp, setContent, waitForRender } from './helpers'
+
+async function expectSafeKanban(preview: Locator, label: RegExp, ticket: string, file?: string) {
+  const result = await preview.evaluate((svg, file) => {
+    const root =
+      file === undefined ? svg : new DOMParser().parseFromString(file, 'image/svg+xml').documentElement
+    if (!(root instanceof SVGSVGElement) || root.querySelector('parsererror'))
+      throw new Error('Некорректный SVG')
+    const unsafe: string[] = []
+    for (const node of [root, ...root.querySelectorAll('*')]) {
+      if (node.localName.toLowerCase() === 'script') unsafe.push(node.localName)
+      for (const { localName, value } of node.attributes) {
+        if (/^on/i.test(localName) || (/^(href|src)$/i.test(localName) && !value.trim().startsWith('#'))) {
+          unsafe.push(`${localName}=${value}`)
+        }
+      }
+    }
+    return {
+      current: root.id === svg.id && root.getAttribute('aria-roledescription') === 'kanban',
+      labels: [...root.querySelectorAll('text')].map((node) => node.textContent).join('\n'),
+      unsafe
+    }
+  }, file)
+  expect(result.current).toBe(true)
+  expect(result.labels).toMatch(label)
+  expect(result.labels).toContain(ticket)
+  expect(result.unsafe).toEqual([])
+}
 
 test('S-8: запуск, редактирование, рендер и экспорт SVG без внешних запросов', async () => {
   const run = await launchApp({ env: { MDE_E2E_NETWORK_AUDIT: '1', ELECTRON_RENDERER_URL: '' } })
@@ -27,14 +55,9 @@ test('S-8: запуск, редактирование, рендер и эксп�
     const scheme = page.getByRole('dialog').getByRole('img', { name: 'Канбан-доска' })
     // При переносе заголовка карточки между tspan в textContent пропадает пробел.
     const kanban = scheme.locator('svg[aria-roledescription="kanban"]')
-    await expect(kanban).toContainText(/Create\s*Documentation/)
-    await expect(kanban).toContainText('MC-2038')
-    const links = await scheme.evaluate((el) =>
-      [...el.shadowRoot!.querySelectorAll('[href], [src], [*|href]')].map(
-        (node) => node.getAttribute('href') ?? node.getAttribute('xlink:href') ?? node.getAttribute('src')
-      )
-    )
-    expect(links.filter((link) => /^(https?:)?\/\//i.test(link ?? ''))).toEqual([])
+    await expect(kanban).toBeVisible()
+    expect(await kanban.evaluate((svg) => svg.getRootNode() instanceof ShadowRoot)).toBe(true)
+    await expectSafeKanban(kanban, /Create\s*Documentation/, 'MC-2038')
     await page.keyboard.press('Escape')
 
     const audits = await run.app.evaluate(({ BrowserWindow, session }) =>
@@ -78,6 +101,8 @@ test('недоверенный Mermaid-код не исполняет JS и не
     await setContent(page, MALICIOUS)
     const outcome = await waitForRender(page)
     expect(['ok', 'error']).toContain(outcome)
+    expect((await activeTab(page)).content).toBe(MALICIOUS)
+    if (outcome === 'ok') await expect(page.locator('.preview__canvas > svg')).toBeVisible()
 
     const dom = await page.evaluate(() => document.querySelector('.preview__canvas')?.innerHTML ?? '')
     expect(dom).not.toMatch(/<script/i)
@@ -142,6 +167,8 @@ test('директива init не понижает securityLevel', async () => 
     await setContent(page, attack)
     const outcome = await waitForRender(page)
     expect(['ok', 'error']).toContain(outcome)
+    expect((await activeTab(page)).content).toBe(attack)
+    if (outcome === 'ok') await expect(page.locator('.preview__canvas > svg')).toBeVisible()
     const dom = await page.evaluate(() => document.querySelector('.preview__canvas')?.innerHTML ?? '')
     expect(dom).not.toMatch(/onerror=/i)
     expect(dom).not.toMatch(/javascript:/i)
@@ -180,45 +207,65 @@ test('kanban ticketBaseUrl не создаёт активных внешних �
       '---',
       'kanban',
       '  Todo',
-      '    task[Задача]@{ ticket: MC-1 }'
+      '    task[SafeTask42]@{ ticket: MC-1 }'
     ].join('\n')
     await setContent(page, kanban)
     expect(await waitForRender(page)).toBe('ok')
-    const hrefs = await page.evaluate(() =>
-      [...document.querySelectorAll('.preview__canvas a, .preview__canvas image, .preview__canvas use')].map(
-        (element) => element.getAttribute('href') ?? element.getAttribute('xlink:href') ?? ''
-      )
-    )
-    expect(hrefs.filter((href) => /^https?:/i.test(href))).toEqual([])
+    expect(await activeTab(page)).toMatchObject({ content: kanban, render: { diagramType: 'kanban' } })
+    const preview = page.locator('.preview__canvas > svg')
+    await expect(preview).toBeVisible()
+    await expectSafeKanban(preview, /SafeTask42/, 'MC-1')
+    await page.getByRole('button', { name: 'Экспорт…' }).click()
+    await page.getByRole('button', { name: 'Экспортировать' }).click()
+    await expect(page.locator('.toast--success')).toContainText('SVG сохранён:')
+    const files = (await fs.readdir(launched.workDir)).filter((name) => name.endsWith('.svg'))
+    expect(files).toHaveLength(1)
+    const file = await fs.readFile(path.join(launched.workDir, files[0]!), 'utf8')
+    await expectSafeKanban(preview, /SafeTask42/, 'MC-1', file)
   } finally {
     await launched.close()
   }
 })
 
-test('все типы диаграмм рендерятся через матрицу фикстур', async () => {
+test('матрица: 34 примера и три дополнительных id дают актуальный SVG', async () => {
   test.setTimeout(180_000)
   const launched = await launchApp()
   const { page } = launched
-  const failures: string[] = []
   try {
     const dir = path.resolve(process.cwd(), 'tests/fixtures/diagrams')
     const files = (await fs.readdir(dir)).sort()
-    for (const file of files) {
-      const code = await fs.readFile(path.join(dir, file), 'utf8')
+    expect(files).toHaveLength(34)
+    expect(files).toEqual(MERMAID_DIAGRAM_TYPES.map(({ fixture }) => fixture).sort())
+    const cases = [
+      ...(await Promise.all(
+        MERMAID_DIAGRAM_TYPES.map(async ({ id, fixture }) => ({
+          id,
+          code: await fs.readFile(path.join(dir, fixture), 'utf8')
+        }))
+      )),
+      { id: 'flowchart-elk', code: 'flowchart-elk TD\nA --> B' },
+      { id: 'railroad', code: 'railroad-beta\ndigit = terminal("0") ;' },
+      { id: 'railroadPeg', code: 'railroad-peg-beta\nDigit <- "0" ;' }
+    ]
+    const svg = page.locator('.preview__canvas > svg')
+    const seen = new Set<string>()
+    for (const { id, code } of cases) {
       await setContent(page, code)
       const outcome = await waitForRender(page)
-      if (outcome !== 'ok') {
-        const state = await page.evaluate(() =>
-          (
-            window as unknown as {
-              __MDE_TEST__: { getState: () => { tabs: { render: { error: { message: string } | null } }[] } }
-            }
-          ).__MDE_TEST__.getState()
-        )
-        failures.push(`${file}: ${outcome} ${state.tabs[0]?.render.error?.message ?? ''}`)
-      }
+      const { content, render } = await activeTab(page)
+      expect(outcome, `${id}: ${render.error?.message ?? ''}`).toBe('ok')
+      expect(content, id).toBe(code)
+      expect(render, id).toMatchObject({ kind: 'ok', diagramType: id })
+      expect(render.svgLength, id).toBeGreaterThan(0)
+      expect(render.width, id).toBeGreaterThan(0)
+      expect(render.height, id).toBeGreaterThan(0)
+      await expect(svg).toHaveAttribute('aria-roledescription', id)
+      await expect(svg).toBeVisible()
+      const requestId = await svg.evaluate((root) => root.id)
+      expect(requestId, id).toMatch(/^mde-\d+$/)
+      expect(seen.has(requestId), id).toBe(false)
+      seen.add(requestId)
     }
-    expect(failures).toEqual([])
   } finally {
     await launched.close()
   }

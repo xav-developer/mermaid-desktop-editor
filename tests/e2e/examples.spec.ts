@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFile, writeFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { RECOVERY_DEBOUNCE_MS } from '../../src/shared/constants'
+import { getDiagramLabel, MERMAID_DIAGRAM_TYPES } from '../../src/shared/mermaidTypes'
 import { activeTab, crashApp, launchApp, setContent, state, waitForRender, type LaunchedApp } from './helpers'
 
 async function command(run: LaunchedApp, command: string, payload?: string) {
@@ -14,6 +15,104 @@ async function command(run: LaunchedApp, command: string, payload?: string) {
     { command, payload }
   )
 }
+
+for (const [language, theme, title] of [
+  ['ru', 'light', 'Примеры'],
+  ['en', 'dark', 'Examples']
+] as const) {
+  test(`галерея: 34 примера в Shadow DOM, ${language}/${theme}, отмена без новых вкладок`, async () => {
+    const run = await launchApp()
+    const { page } = run
+    try {
+      const html = page.locator('html')
+      if ((await html.getAttribute('data-theme')) !== theme) await command(run, 'view.toggleTheme')
+      await expect(html).toHaveAttribute('data-theme', theme)
+      if (language === 'en') await command(run, 'view.language', language)
+      await expect(html).toHaveAttribute('lang', language)
+      const { activeId, tabs } = await state(page)
+      await page.getByRole('button', { name: title, exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: title })
+      await expect(dialog.getByRole('listbox').getByRole('option')).toHaveCount(34)
+      for (const { id, fixture } of MERMAID_DIAGRAM_TYPES) {
+        await test.step(fixture, async () => {
+          await dialog.locator(`#example-${id}`).click()
+          const image = dialog.getByRole('img', { name: getDiagramLabel(id, language), exact: true })
+          await expect(image).toBeVisible()
+          expect(await dialog.getByRole('region').textContent()).toBe(
+            await readFile(`tests/fixtures/diagrams/${fixture}`, 'utf8')
+          )
+          const result = await image.evaluate((host) => {
+            const svg = host.shadowRoot!.querySelector('svg')!
+            const box = svg.getBoundingClientRect()
+            const panel = host.closest('.drawing')!.getBoundingClientRect()
+            return {
+              type: svg.getAttribute('aria-roledescription'),
+              fits:
+                box.width > 0 &&
+                box.height > 0 &&
+                box.left >= panel.left &&
+                box.top >= panel.top &&
+                box.right <= panel.right &&
+                box.bottom <= panel.bottom
+            }
+          })
+          expect(result).toEqual({ type: id, fits: true })
+        })
+      }
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      expect(await state(page)).toMatchObject({ activeId, tabs })
+    } finally {
+      await run.close()
+    }
+  })
+}
+
+test('agentflow и agentflow-beta: поиск, точная копия примера и оба заголовка в редакторе', async () => {
+  const run = await launchApp()
+  const { page } = run
+  try {
+    const source = await readFile('tests/fixtures/diagrams/agentflow.mmd', 'utf8')
+    expect(source).toMatch(/^agentflow-beta\s/)
+    const svg = page.locator('.preview__canvas svg')
+    for (const query of ['agentflow', 'agentflow-beta']) {
+      const before = await state(page)
+      await page.getByRole('button', { name: 'Примеры', exact: true }).click()
+      const dialog = page.getByRole('dialog')
+      const search = dialog.getByRole('combobox', { name: /Поиск/ })
+      await search.fill(query)
+      await expect(dialog.getByRole('listbox').getByRole('option')).toHaveCount(1)
+      await expect(dialog.getByRole('img').locator('svg')).toContainText('Researcher')
+      await search.press('Enter')
+      await expect(dialog).toHaveCount(0)
+      await expect(svg).toContainText('Researcher')
+      expect(await waitForRender(page)).toBe('ok')
+      const opened = await state(page)
+      expect(opened.tabs).toHaveLength(before.tabs.length + 1)
+      expect(before.tabs.map((tab) => tab.docId)).not.toContain(opened.activeId)
+      expect(await activeTab(page)).toMatchObject({
+        displayName: 'agentflow.mmd',
+        content: source,
+        saveState: 'dirty',
+        render: { kind: 'ok', diagramType: 'agentflow' }
+      })
+      if (query === 'agentflow') {
+        const stable = source.replace(/^agentflow-beta/, 'agentflow').replace('Researcher', 'Reviewer')
+        const editor = page.locator('.cm-content')
+        await editor.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a')
+        await page.keyboard.insertText(stable)
+        await expect(svg).toContainText('Reviewer')
+        expect(await waitForRender(page)).toBe('ok')
+        expect(await activeTab(page)).toMatchObject({
+          content: stable,
+          render: { kind: 'ok', diagramType: 'agentflow' }
+        })
+      }
+    }
+  } finally {
+    await run.close()
+  }
+})
 
 test('поиск и меню не меняют рабочий документ; клавиатура, языки и малое окно', async () => {
   const run = await launchApp()
@@ -482,6 +581,15 @@ test('смена темы и языка при том же выборе убир
       await release(run)
       await expect(image).toBeVisible()
     }
+    // Ответ sequence приходит уже после смены выбора; до ответа agentflow панель остаётся пустой.
+    await page.locator('#example-sequence').click()
+    await expect.poll(() => probe(run)).toHaveLength(4)
+    await page.locator('#example-agentflow').click()
+    await release(run)
+    await expect.poll(() => probe(run)).toHaveLength(5)
+    await expect(image).toHaveCount(0)
+    await release(run)
+    await expect(image.locator('svg')).toContainText('Researcher')
   } finally {
     await run.close()
   }

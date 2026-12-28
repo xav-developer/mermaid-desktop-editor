@@ -7,7 +7,7 @@ export const APP_NAME = 'Mermaid Desktop Editor'
 export const APP_ID = 'app.mermaideditor.desktop'
 
 /** Версия движка Mermaid, закреплённая в package.json и lockfile. */
-export const MERMAID_VERSION = '12.2.0'
+export const MERMAID_VERSION = '12.4.1'
 
 export const SUPPORTED_EXTENSIONS = ['.mmd', '.mermaid'] as const
 export type SupportedExtension = (typeof SUPPORTED_EXTENSIONS)[number]
